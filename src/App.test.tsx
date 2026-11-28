@@ -13,8 +13,8 @@ afterEach(() => {
 });
 test.each([
 	["/sign-in", "Sign in"],
-	["/sign-up", "Create student account"],
-	["/recover", "Recover account"],
+	["/sign-up", "Create account"],
+	["/recover", "Forgot password"],
 ])("%s opens its own auth form", (path, title) => {
 	history.replaceState(null, "", path);
 	render(<App />);

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuth } from "@/components/auth";
 import { LoadingState } from "@/components/loading";
 import { AuthLayout, SignIn } from "@/components/sign-in";
 import { Button } from "@/components/ui";
@@ -6,14 +7,15 @@ import { auth, navigateOAuth } from "@/lib/auth-client";
 
 export function MobileAuthorization() {
 	if (!auth) throw new Error("Missing auth configuration");
-	const session = auth.useSession();
+	const session = useAuth();
 	const query = location.search.slice(1);
 	const params = new URLSearchParams(query);
 	const consent = location.pathname === "/mobile/consent";
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	if (!query) return <p role="alert">Start sign-in from the Android app.</p>;
-	if (session.isPending) return <LoadingState message="Checking session…" />;
+	if (session.isPending && !session.data?.user)
+		return <LoadingState message="Checking session…" />;
 	if (!session.data?.user)
 		return <SignIn oauthQuery={query} onVerified={() => location.reload()} />;
 	async function send(accept: boolean) {
@@ -44,7 +46,6 @@ export function MobileAuthorization() {
 			const result = await auth?.signOut();
 			if (!result || result.error)
 				throw new Error("Could not sign out. Please retry.");
-			location.reload();
 		} catch {
 			setError("Could not sign out. Please retry.");
 			setBusy(false);

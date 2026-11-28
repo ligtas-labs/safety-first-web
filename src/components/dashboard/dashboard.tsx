@@ -5,12 +5,14 @@ import { BrandLogo } from "@/components/branding";
 import { LoadingState } from "@/components/loading";
 import { Badge, Button, Input } from "@/components/ui";
 import { ApiError, api, auth } from "@/lib/auth-client";
+import { requestedTeacherSignup } from "@/lib/signup-intent";
 import { ClassCard } from "./class-card";
 import {
 	clearClassCodes,
 	readClassCode,
 	rememberClassCode,
 } from "./class-code-storage";
+import { OrganizationDirectory } from "./organization-directory";
 
 type Org = { id: string; name: string; description: string };
 type Account = {
@@ -23,6 +25,7 @@ type Account = {
 };
 type Person = { id: string; displayName: string; role: string };
 export type ClassRow = {
+	joinCode?: string | null;
 	id: string;
 	name: string;
 	term: string;
@@ -68,7 +71,7 @@ function detailsFields(org?: { name: string; description: string }) {
 		</>
 	);
 }
-export function Dashboard({ name }: { name: string }) {
+export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const cache = useQueryClient();
 	const [joinCodes, setJoinCodes] = useState<Record<string, string>>({});
 	const [message, setMessage] = useState("");
@@ -111,15 +114,16 @@ export function Dashboard({ name }: { name: string }) {
 	async function signOut() {
 		setLocked(true);
 		setMessage("");
-		if (user?.id) clearClassCodes(user.id);
-		await cache.cancelQueries();
-		cache.clear();
 		try {
 			const result = await auth?.signOut();
 			if (result?.error) throw new Error();
-			location.replace("/");
+			if (user?.id) clearClassCodes(user.id);
+			await cache.cancelQueries();
+			cache.clear();
+			history.replaceState(null, "", "/sign-in");
 		} catch {
-			setMessage("Session sign-out could not finish. Reconnect and retry.");
+			setMessage("Session sign-out could not finish. Try again.");
+			setLocked(false);
 		}
 	}
 	async function change(
@@ -164,24 +168,49 @@ export function Dashboard({ name }: { name: string }) {
 			setBusy(false);
 		}
 	}
-	if (locked || (err instanceof ApiError && err.status === 401))
+
+	if (err instanceof ApiError && err.status === 401) {
 		return (
-			<section>
-				<h1>Session closed</h1>
-				<p role="status">{message || "Sign in again to continue."}</p>
+			<div className="workspace">
+				<p role="alert">Your session expired.</p>
 				<Button type="button" onClick={signOut}>
-					Return to sign-in
+					Sign in again
 				</Button>
-			</section>
+			</div>
 		);
-	if (!user && !err) return <LoadingState message="Loading your account…" />;
+	}
+	if (!user && !err && !message)
+		return <LoadingState message="Loading your account…" />;
+	if (
+		user?.status === "needsOnboarding" &&
+		email &&
+		requestedTeacherSignup(email)
+	) {
+		return (
+			<div className="workspace">
+				<section>
+					<h1>Teacher access</h1>
+					<p>
+						Ask your organization administrator to provision this email for
+						teacher access, then sign in again.
+					</p>
+					<Button onClick={signOut}>Sign out</Button>
+				</section>
+			</div>
+		);
+	}
 	const org = directory.data?.organization;
 	return (
 		<div className="workspace">
 			<header className="workspace-header">
 				<BrandLogo />
-				<Button variant="outline" type="button" onClick={signOut}>
-					Sign out
+				<Button
+					variant="outline"
+					type="button"
+					disabled={locked}
+					onClick={signOut}
+				>
+					{locked ? "Signing out…" : "Sign out"}
 				</Button>
 			</header>
 			{err && (
@@ -318,6 +347,7 @@ export function Dashboard({ name }: { name: string }) {
 									code={
 										teacher
 											? (joinCodes[c.id] ??
+												c.joinCode ??
 												(user.id ? readClassCode(user.id, c.id) : undefined))
 											: undefined
 									}
@@ -402,25 +432,10 @@ export function Dashboard({ name }: { name: string }) {
 											Invite teacher
 										</Button>
 									</form>
-									<h3>Members</h3>
-									<ul>
-										{directory.data.people.map((p) => (
-											<li key={p.id}>
-												{p.displayName} · {p.role}
-											</li>
-										))}
-									</ul>
-									<h3>Classes and approved rosters</h3>
-									{directory.data.classes.map((c) => (
-										<article className="workspace-row" key={c.id}>
-											<strong>{c.name}</strong> · {c.teacherName}
-											<ul>
-												{c.roster.map((p) => (
-													<li key={p.id}>{p.displayName}</li>
-												))}
-											</ul>
-										</article>
-									))}
+									<OrganizationDirectory
+										people={directory.data.people}
+										classes={directory.data.classes}
+									/>
 								</section>
 							)}
 						</TabsPanel>

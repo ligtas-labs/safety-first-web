@@ -28,6 +28,8 @@ vi.mock("@/lib/auth-client", () => ({
 	},
 }));
 beforeAll(() => {
+	if (!document.elementFromPoint)
+		Object.defineProperty(document, "elementFromPoint", { value: () => null });
 	if (!Element.prototype.getAnimations)
 		Object.defineProperty(Element.prototype, "getAnimations", {
 			configurable: true,
@@ -52,11 +54,12 @@ test("signup moves to verification and submits the emailed code for that address
 			onVerified={onVerified}
 		/>,
 	);
-	await user.type(screen.getByLabelText("Display name"), "Sam");
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	await user.type(screen.getByLabelText("Password"), "synthetic123");
+	await user.click(screen.getByRole("button", { name: "Continue" }));
+	await user.type(screen.getByLabelText("Display name"), "Sam");
 	await user.click(
-		screen.getByRole("button", { name: "Create student account" }),
+		screen.getByRole("button", { name: "Send verification code" }),
 	);
 	await user.type(await screen.findByLabelText("Verification code"), "123456");
 	await user.click(screen.getByRole("button", { name: "Verify email" }));
@@ -89,7 +92,7 @@ test("requests recovery without exposing account existence", async () => {
 	mocks.recover.mockResolvedValue({ error: null });
 	render(<SignIn initialMode="recover" />);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
-	await user.click(screen.getByRole("button", { name: "Recover account" }));
+	await user.click(screen.getByRole("button", { name: "Forgot password" }));
 	expect(
 		await screen.findByText(/If the address has an account/),
 	).toBeDefined();
@@ -166,7 +169,7 @@ test("a teacher can see a generated class code again after reloading the dashboa
 		const first = render(view());
 		const user = userEvent.setup();
 		await user.click(
-			await screen.findByRole("button", { name: "Generate new class code" }),
+			await screen.findByRole("button", { name: "Generate class code" }),
 		);
 		expect(await screen.findAllByText(/DEMO3401/)).toHaveLength(2);
 		first.unmount();

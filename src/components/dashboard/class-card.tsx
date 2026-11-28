@@ -34,21 +34,23 @@ export function ClassCard({
 					) : (
 						<p>Generate a code to share with students.</p>
 					)}
-					<Button
-						variant="outline"
-						type="button"
-						disabled={busy}
-						onClick={() => {
-							if (
-								window.confirm(
-									"Generate a new class code? The previous code will stop working.",
+					{!code && (
+						<Button
+							variant="outline"
+							type="button"
+							disabled={busy}
+							onClick={() => {
+								if (
+									window.confirm(
+										"Generate a new class code? The previous code will stop working.",
+									)
 								)
-							)
-								generate();
-						}}
-					>
-						Generate new class code
-					</Button>
+									generate();
+							}}
+						>
+							Generate class code
+						</Button>
+					)}
 				</div>
 			)}
 			{classroom.requests?.map((request) => (
