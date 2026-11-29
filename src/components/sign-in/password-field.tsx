@@ -5,6 +5,7 @@ import { AuthFieldError } from "./auth-field-error";
 
 export function PasswordField({
 	current,
+	confirmation = false,
 	action,
 	value,
 	onChange,
@@ -12,6 +13,7 @@ export function PasswordField({
 	error,
 }: {
 	current: boolean;
+	confirmation?: boolean;
 	action?: ReactNode;
 	value: string;
 	onChange: (value: string) => void;
@@ -19,20 +21,22 @@ export function PasswordField({
 	error?: string;
 }) {
 	const [visible, setVisible] = useState(false);
+	const id = confirmation ? "auth-confirm-password" : "auth-password";
+	const label = confirmation ? "Confirm password" : "Password";
 	return (
 		<div className="password-field">
-			<label htmlFor="auth-password">Password</label>
+			<label htmlFor={id}>{label}</label>
 			<div className="password-control">
 				<Input
-					id="auth-password"
+					id={id}
 					className="aria-invalid:border-red-700!"
-					name="password"
+					name={confirmation ? "confirmPassword" : "password"}
 					type={visible ? "text" : "password"}
 					value={value}
 					onChange={(event) => onChange(event.target.value)}
 					onBlur={onBlur}
 					aria-invalid={error ? true : undefined}
-					aria-describedby={error ? "auth-password-error" : undefined}
+					aria-describedby={error ? `${id}-error` : undefined}
 					required
 					minLength={current ? undefined : 8}
 					autoComplete={current ? "current-password" : "new-password"}
@@ -41,13 +45,13 @@ export function PasswordField({
 					type="button"
 					variant="ghost"
 					className="password-reveal"
-					aria-label={visible ? "Hide password" : "Show password"}
+					aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
 					onClick={() => setVisible(!visible)}
 				>
 					{visible ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
 				</Button>
 			</div>
-			<AuthFieldError id="auth-password" error={error} />
+			<AuthFieldError id={id} error={error} />
 			{action && <div className="password-recovery">{action}</div>}
 		</div>
 	);

@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const authDefaults = { email: "", password: "", name: "", otp: "" };
+export const authDefaults = {
+	email: "",
+	password: "",
+	confirmPassword: "",
+	name: "",
+	otp: "",
+};
 
 const email = z.string().trim().check(z.email("Enter a valid email address."));
 const password = z.string().min(1, "Enter your password.");
@@ -9,13 +15,19 @@ const newPassword = z.string().min(8, "Use at least eight characters.");
 const base = z.object({
 	email: z.string(),
 	password: z.string(),
+	confirmPassword: z.string(),
 	name: z.string(),
 	otp: z.string(),
 });
 
 export const authSchemas = {
 	signin: base.extend({ email, password }),
-	"signup-1": base.extend({ email, password: newPassword }),
+	"signup-1": base
+		.extend({ email, password: newPassword })
+		.refine((value) => value.confirmPassword === value.password, {
+			path: ["confirmPassword"],
+			message: "Passwords do not match.",
+		}),
 	"signup-2": base.extend({
 		name: z
 			.string()

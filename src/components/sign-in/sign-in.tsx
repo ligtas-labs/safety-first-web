@@ -565,6 +565,23 @@ export function SignIn({
 							)}
 						</form.Field>
 					)}
+					{mode === "signup" && !details && (
+						<form.Field name="confirmPassword">
+							{(field) => (
+								<PasswordField
+									current={false}
+									confirmation
+									value={field.state.value}
+									onChange={field.handleChange}
+									onBlur={field.handleBlur}
+									error={
+										fieldError("auth-confirm-password", field.state.meta.errors)
+											.error
+									}
+								/>
+							)}
+						</form.Field>
+					)}
 					{message && (
 						<p
 							className="auth-message"

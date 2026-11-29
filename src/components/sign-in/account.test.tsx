@@ -57,7 +57,17 @@ test("signup moves to verification and submits the emailed code for that address
 	);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	await user.type(screen.getByLabelText("Password"), "synthetic123");
-	await user.click(screen.getByRole("button", { name: "Continue" }));
+	const confirmation = screen.getByLabelText("Confirm password", {
+		exact: true,
+	});
+	await user.type(confirmation, "different123");
+	const continueButton = screen.getByRole("button", { name: "Continue" });
+	await user.click(continueButton);
+	expect(await screen.findByText("Passwords do not match.")).toBeDefined();
+	expect(confirmation).toHaveProperty("value", "different123");
+	await user.clear(confirmation);
+	await user.type(confirmation, "synthetic123");
+	await user.click(continueButton);
 	expect(document.activeElement).toBe(
 		screen.getByRole("heading", { name: "Set up your profile" }),
 	);
