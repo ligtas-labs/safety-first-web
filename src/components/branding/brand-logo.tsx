@@ -1,4 +1,4 @@
-import logo from "@/assets/safety-first-logo.png";
+import logo from "@/assets/safety-first-logo.webp";
 
 export function BrandLogo({ className }: { className?: string }) {
 	return (
@@ -6,8 +6,8 @@ export function BrandLogo({ className }: { className?: string }) {
 			className={className}
 			src={logo}
 			alt="Safety First"
-			width={2112}
-			height={736}
+			width={640}
+			height={224}
 		/>
 	);
 }

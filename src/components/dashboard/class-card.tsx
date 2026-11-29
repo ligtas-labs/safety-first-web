@@ -1,8 +1,10 @@
 import { Badge, Button } from "@/components/ui";
+import { navigate } from "@/lib/client-navigation";
 import type { ClassRow } from "./dashboard";
 
 export function ClassCard({
 	classroom,
+	detail,
 	code,
 	teacher,
 	busy,
@@ -10,6 +12,7 @@ export function ClassCard({
 	approve,
 }: {
 	classroom: ClassRow;
+	detail?: boolean;
 	code?: string;
 	teacher: boolean;
 	busy: boolean;
@@ -18,7 +21,20 @@ export function ClassCard({
 }) {
 	return (
 		<article className="workspace-row">
-			<h3>{classroom.name}</h3>
+			{!detail && (
+				<h3>
+					<a
+						href={`/classes/${encodeURIComponent(classroom.id)}`}
+						onClick={(e) => {
+							if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+							e.preventDefault();
+							navigate(e.currentTarget.pathname);
+						}}
+					>
+						{classroom.name}
+					</a>
+				</h3>
+			)}
 			<p>
 				{classroom.term}{" "}
 				{classroom.status && (

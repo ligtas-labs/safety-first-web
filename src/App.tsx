@@ -26,12 +26,6 @@ function SignedIn({ name, email }: { name: string; email: string }) {
 		</QueryClientProvider>
 	);
 }
-const workspacePaths = [
-	"/dashboard",
-	"/account/settings",
-	"/organization/settings",
-];
-
 function Session() {
 	const session = useAuth();
 	const path = usePathname();
@@ -43,12 +37,12 @@ function Session() {
 			)
 		)
 			return;
-		if (session.data?.user && !workspacePaths.includes(path))
+		if (session.data?.user && ["/", "/sign-in", "/sign-up"].includes(path))
 			history.replaceState(null, "", "/dashboard");
 		if (
 			!session.data?.user &&
 			!session.isPending &&
-			workspacePaths.includes(path)
+			!["/", "/sign-in", "/sign-up"].includes(path)
 		)
 			history.replaceState(null, "", "/sign-in");
 	}, [path, session.data?.user, session.isPending]);

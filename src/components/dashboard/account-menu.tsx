@@ -1,17 +1,22 @@
 import { Menu } from "@base-ui/react/menu";
-import { Building2, LogOut, Settings } from "lucide-react";
+import { LogOut, Settings } from "lucide-react";
+import type { RefObject } from "react";
 import { navigate } from "@/lib/client-navigation";
 
 export function AccountMenu({
 	name,
 	active,
-	isManager,
+	role,
+	collapsed,
+	container,
 	busy,
 	onSignOut,
 }: {
 	name: string;
 	active: boolean;
-	isManager: boolean;
+	role?: string;
+	collapsed?: boolean;
+	container?: RefObject<HTMLDialogElement | null>;
 	busy: boolean;
 	onSignOut: () => void;
 }) {
@@ -30,12 +35,30 @@ export function AccountMenu({
 			<Menu.Trigger
 				aria-label="Account menu"
 				disabled={busy}
-				className="grid size-11 shrink-0 place-items-center rounded-full bg-[#0b2545] text-sm font-semibold text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-700"
+				title={collapsed ? name : undefined}
+				className="flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
 			>
-				{initials}
+				<span className="grid size-11 shrink-0 place-items-center rounded-full bg-slate-100 font-bold text-[#0b2545]">
+					{initials}
+				</span>
+				{!collapsed && (
+					<span className="min-w-0">
+						<span className="block truncate text-sm font-semibold">{name}</span>
+						{role && (
+							<span className="block text-xs capitalize opacity-80">
+								{role}
+							</span>
+						)}
+					</span>
+				)}
 			</Menu.Trigger>
-			<Menu.Portal>
-				<Menu.Positioner align="end" sideOffset={8} className="z-50">
+			<Menu.Portal container={container}>
+				<Menu.Positioner
+					align="start"
+					side={collapsed ? "right" : "top"}
+					sideOffset={8}
+					className="z-50"
+				>
 					<Menu.Popup className="min-w-52 rounded-lg border border-slate-200 bg-white p-1 text-slate-900 shadow-lg">
 						{active && (
 							<Menu.Item
@@ -43,16 +66,7 @@ export function AccountMenu({
 								onClick={() => navigate("/account/settings")}
 							>
 								<Settings size={16} aria-hidden="true" />
-								Account settings
-							</Menu.Item>
-						)}
-						{isManager && (
-							<Menu.Item
-								className={item}
-								onClick={() => navigate("/organization/settings")}
-							>
-								<Building2 size={16} aria-hidden="true" />
-								Organization management
+								Profile
 							</Menu.Item>
 						)}
 						<Menu.Item className={item} onClick={onSignOut}>

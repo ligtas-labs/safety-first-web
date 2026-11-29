@@ -98,12 +98,14 @@ test("signup moves to verification and submits the emailed code for that address
 });
 test("a failed sign-in displays the provider error", async () => {
 	const user = userEvent.setup();
-	mocks.signin.mockResolvedValue({ error: { message: "Invalid credentials" } });
+	mocks.signin.mockResolvedValue({
+		error: { status: 401, message: "Invalid credentials" },
+	});
 	render(<SignIn />);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	await user.type(screen.getByLabelText("Password"), "wrong");
 	await user.click(screen.getByRole("button", { name: "Sign in" }));
-	expect(await screen.findByText("Invalid credentials")).toBeDefined();
+	expect(await screen.findByText("Invalid email or password.")).toBeDefined();
 });
 test("invalid sign-in inputs show their reason and clear as they are corrected", async () => {
 	const user = userEvent.setup();
@@ -214,7 +216,9 @@ test.each(["student", "teacher"])(
 			}),
 		).toBeDefined();
 		expect(
-			screen.getByLabelText(role === "student" ? "Class code" : "Class name"),
+			screen.getByRole("link", {
+				name: role === "student" ? "My Classes" : "Classes",
+			}),
 		).toBeDefined();
 		const user = userEvent.setup();
 		expect(screen.queryByLabelText("Display name")).toBeNull();
@@ -222,9 +226,7 @@ test.each(["student", "teacher"])(
 		expect(
 			screen.queryByRole("menuitem", { name: "Organization management" }),
 		).toBeNull();
-		await user.click(
-			await screen.findByRole("menuitem", { name: "Account settings" }),
-		);
+		await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
 		expect(location.pathname).toBe("/account/settings");
 		await user.clear(await screen.findByLabelText("Display name"));
 		await user.type(screen.getByLabelText("Display name"), "New name");
@@ -237,7 +239,7 @@ test.each(["student", "teacher"])(
 	},
 );
 
-test("a manager opens organization settings from the avatar without loading them on the dashboard", async () => {
+test("a manager opens organization settings from the sidebar without loading them on the dashboard", async () => {
 	mocks.api.mockImplementation(async (path) => {
 		if (path === "account")
 			return {
@@ -261,10 +263,7 @@ test("a manager opens organization settings from the avatar without loading them
 	await screen.findByRole("heading", { name: "Teacher dashboard" });
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
 	const user = userEvent.setup();
-	await user.click(screen.getByRole("button", { name: "Account menu" }));
-	await user.click(
-		await screen.findByRole("menuitem", { name: "Organization management" }),
-	);
+	await user.click(screen.getByRole("link", { name: "Organization" }));
 	expect(
 		await screen.findByRole("heading", { name: "Organization management" }),
 	).toBeDefined();
@@ -308,6 +307,7 @@ test("a teacher can see a class code again in a dashboard with an empty cache", 
 			<Dashboard name="Casey" />
 		</QueryClientProvider>
 	);
+	history.replaceState(null, "", "/classes");
 	const first = render(view());
 	const user = userEvent.setup();
 	await user.click(

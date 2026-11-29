@@ -45,6 +45,23 @@ function needsEmailVerification(error: unknown): boolean {
 		error.error.code === "EMAIL_NOT_VERIFIED"
 	);
 }
+
+function rejectedCredentials(error: unknown) {
+	if (!error || typeof error !== "object") return false;
+	const response = error as {
+		status?: number;
+		statusCode?: number;
+		code?: string;
+	};
+	const status = response.status ?? response.statusCode;
+	return (
+		status === 400 ||
+		status === 401 ||
+		status === 403 ||
+		response.code === "INVALID_EMAIL_OR_PASSWORD" ||
+		response.code === "INVALID_PASSWORD"
+	);
+}
 export function SignIn({
 	reset = false,
 	initialMode = "signin",
@@ -118,7 +135,9 @@ export function SignIn({
 			const resetToken = new URLSearchParams(location.search).get("token");
 			if (mode === "reset" && !resetToken)
 				throw new Error("This reset link is invalid. Request a new one.");
-			let result: { error: { code?: string; message?: string } | null };
+			let result: {
+				error: { code?: string; message?: string; status?: number } | null;
+			};
 			switch (mode) {
 				case "signup":
 					result = await auth.signUp.email({
@@ -173,6 +192,15 @@ export function SignIn({
 					setMessage("Check your email for a verification code.");
 					return;
 				}
+				if (mode === "signin") {
+					setFailed(true);
+					setMessage(
+						rejectedCredentials(result.error)
+							? "Invalid email or password."
+							: "Sign-in is temporarily unavailable. Check your connection and try again.",
+					);
+					return;
+				}
 				throw new Error(result.error.message || "Request failed. Try again.");
 			}
 			if (mode === "signup") {
@@ -207,9 +235,13 @@ export function SignIn({
 			}
 			setFailed(true);
 			setMessage(
-				error instanceof Error
-					? error.message
-					: "Unable to connect. Try again.",
+				mode === "signin"
+					? rejectedCredentials(error)
+						? "Invalid email or password."
+						: "Sign-in is temporarily unavailable. Check your connection and try again."
+					: error instanceof Error
+						? error.message
+						: "Unable to connect. Try again.",
 			);
 		} finally {
 			setBusy(false);

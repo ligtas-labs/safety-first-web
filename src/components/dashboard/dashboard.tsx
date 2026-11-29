@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { BrandLogo } from "@/components/branding";
 import { LoadingState } from "@/components/loading";
 import { Badge, Button, Input } from "@/components/ui";
 import { ApiError, api, auth } from "@/lib/auth-client";
@@ -9,6 +8,7 @@ import { requestedTeacherSignup } from "@/lib/signup-intent";
 import { AccountMenu } from "./account-menu";
 import { ClassCard } from "./class-card";
 import { OrganizationDirectory } from "./organization-directory";
+import { Sidebar, studentPages, teacherPages } from "./sidebar";
 
 type Org = { id: string; name: string; description: string };
 type Account = {
@@ -72,7 +72,16 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const path = usePathname();
 	const accountSettings = path === "/account/settings";
 	const organizationSettings = path === "/organization/settings";
-	const settings = accountSettings || organizationSettings;
+	const overview = [
+		"/dashboard",
+		"/",
+		"/sign-in",
+		"/sign-up",
+		"/invite",
+	].includes(path);
+	const detail = path.startsWith("/classes/");
+	const classPage = path === "/classes" || detail;
+	const studentsPage = path === "/students";
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [locked, setLocked] = useState(false);
@@ -98,18 +107,20 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const classes = useQuery({
 		queryKey: ["classes"],
 		queryFn: () => api<ClassRow[]>("classes"),
-		enabled: active && !settings && !locked,
+		enabled:
+			active && (classPage || overview || (studentsPage && teacher)) && !locked,
 	});
 	const directory = useQuery({
 		queryKey: ["directory"],
 		queryFn: () => api<Directory>("organization/directory"),
-		enabled: organizationSettings && isManager && !locked,
+		enabled:
+			teacher && (organizationSettings || studentsPage) && isManager && !locked,
 	});
 	const err = [
 		account.error,
 		organizations.error,
-		settings ? null : classes.error,
-		organizationSettings ? directory.error : null,
+		classPage || overview || (studentsPage && teacher) ? classes.error : null,
+		organizationSettings || studentsPage ? directory.error : null,
 	].find(Boolean);
 	async function signOut() {
 		setLocked(true);
@@ -178,7 +189,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		);
 	}
 	if (!user && !err && !message)
-		return <LoadingState message="Loading your account…" />;
+		return <LoadingState message="Loading your accountâ€¦" />;
 	if (
 		user?.status === "needsOnboarding" &&
 		email &&
@@ -198,244 +209,379 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		);
 	}
 	const org = directory.data?.organization;
+	const page = (teacher ? teacherPages : studentPages).find(
+		(item) => item.path === path,
+	);
+	const selectedClass = classes.data?.find(
+		(row) => `/classes/${encodeURIComponent(row.id)}` === path,
+	);
+	const accountMenu = (
+		collapsed: boolean,
+		container?: import("react").RefObject<HTMLDialogElement | null>,
+	) => (
+		<AccountMenu
+			name={user?.displayName ?? name}
+			active={active}
+			role={user?.role}
+			collapsed={collapsed}
+			container={container}
+			busy={locked}
+			onSignOut={signOut}
+		/>
+	);
 	return (
-		<div className="workspace">
-			<header className="workspace-header">
-				<BrandLogo />
-				<AccountMenu
-					name={user?.displayName ?? name}
-					active={active}
-					isManager={isManager}
-					busy={locked}
-					onSignOut={signOut}
-				/>
-			</header>
-			{err && (
-				<p role="alert">
-					{err.message}{" "}
-					<Button type="button" onClick={() => cache.invalidateQueries()}>
-						Retry
-					</Button>
-				</p>
-			)}
+		<Sidebar
+			teacher={teacher}
+			path={overview ? "/dashboard" : path}
+			account={accountMenu}
+		>
+			<div className="workspace">
+				{err && (
+					<p role="alert">
+						{err.message}{" "}
+						<Button type="button" onClick={() => cache.invalidateQueries()}>
+							Retry
+						</Button>
+					</p>
+				)}
 
-			{user && !active && (
-				<section>
-					<h1>
-						{teacher ? "Set up your organization" : "Choose your organization"}
-					</h1>
-					{teacher ? (
-						<>
-							{invite && (
+				{user && !active && (
+					<section>
+						<h1>
+							{teacher
+								? "Set up your organization"
+								: "Choose your organization"}
+						</h1>
+						{teacher ? (
+							<>
+								{invite && (
+									<Button
+										disabled={busy}
+										type="button"
+										onClick={() =>
+											change("organization/invitations/accept", {
+												token: invite,
+											})
+										}
+									>
+										Accept teacher invitation
+									</Button>
+								)}
+								<form onSubmit={(e) => change("organization", formValues(e))}>
+									{detailsFields()}
+									<Button disabled={busy} type="submit">
+										Create organization
+									</Button>
+								</form>
+							</>
+						) : (
+							<form onSubmit={(e) => change("account/student", formValues(e))}>
+								<label htmlFor="dashboard-field-2">
+									Display name
+									<Input
+										id="dashboard-field-2"
+										name="displayName"
+										required
+										maxLength={120}
+										defaultValue={name}
+									/>
+								</label>
+								<label>
+									Organization
+									<select name="organizationId" defaultValue="" required>
+										<option value="" disabled>
+											Select an organization
+										</option>
+										{organizations.data?.map((o) => (
+											<option key={o.id} value={o.id}>
+												{o.name} — {o.description}
+											</option>
+										))}
+									</select>
+								</label>
 								<Button
-									disabled={busy}
-									type="button"
-									onClick={() =>
-										change("organization/invitations/accept", { token: invite })
-									}
+									disabled={busy || !organizations.data?.length}
+									type="submit"
 								>
-									Accept teacher invitation
-								</Button>
-							)}
-							<form onSubmit={(e) => change("organization", formValues(e))}>
-								{detailsFields()}
-								<Button disabled={busy} type="submit">
-									Create organization
+									Join organization
 								</Button>
 							</form>
-						</>
-					) : (
-						<form onSubmit={(e) => change("account/student", formValues(e))}>
-							<label htmlFor="dashboard-field-2">
+						)}
+					</section>
+				)}
+				{active && overview && (
+					<div className="workspace-heading">
+						<div>
+							<h1>{teacher ? "Teacher dashboard" : "Student dashboard"}</h1>
+						</div>
+					</div>
+				)}
+				{active && (accountSettings || (organizationSettings && teacher)) && (
+					<Button
+						type="button"
+						variant="ghost"
+						onClick={() => navigate("/dashboard")}
+					>
+						Back to dashboard
+					</Button>
+				)}
+				{active && accountSettings && (
+					<section>
+						<h1 className="text-2xl font-bold">Account settings</h1>
+						<p>{user.email}</p>
+						{user.organization?.name && <p>{user.organization.name}</p>}
+						<Badge variant="secondary">
+							{isManager
+								? "Organization manager"
+								: teacher
+									? "Teacher"
+									: "Student"}
+						</Badge>
+						<form onSubmit={(e) => change("account", formValues(e), "PATCH")}>
+							<label htmlFor="dashboard-field-3">
 								Display name
 								<Input
-									id="dashboard-field-2"
+									id="dashboard-field-3"
 									name="displayName"
+									defaultValue={user.displayName}
 									required
 									maxLength={120}
-									defaultValue={name}
 								/>
 							</label>
-							<label>
-								Organization
-								<select name="organizationId" defaultValue="" required>
-									<option value="" disabled>
-										Select an organization
-									</option>
-									{organizations.data?.map((o) => (
-										<option key={o.id} value={o.id}>
-											{o.name} — {o.description}
-										</option>
-									))}
-								</select>
-							</label>
-							<Button
-								disabled={busy || !organizations.data?.length}
-								type="submit"
-							>
-								Join organization
-							</Button>
-						</form>
-					)}
-				</section>
-			)}
-			{active && !settings && (
-				<div className="workspace-heading">
-					<div>
-						<h1>{teacher ? "Teacher dashboard" : "Student dashboard"}</h1>
-					</div>
-				</div>
-			)}
-			{active && settings && (
-				<Button
-					type="button"
-					variant="ghost"
-					onClick={() => navigate("/dashboard")}
-				>
-					Back to dashboard
-				</Button>
-			)}
-			{active && accountSettings && (
-				<section>
-					<h1 className="text-2xl font-bold">Account settings</h1>
-					<p>{user.email}</p>
-					{user.organization?.name && <p>{user.organization.name}</p>}
-					<Badge variant="secondary">
-						{isManager
-							? "Organization manager"
-							: teacher
-								? "Teacher"
-								: "Student"}
-					</Badge>
-					<form onSubmit={(e) => change("account", formValues(e), "PATCH")}>
-						<label htmlFor="dashboard-field-3">
-							Display name
-							<Input
-								id="dashboard-field-3"
-								name="displayName"
-								defaultValue={user.displayName}
-								required
-								maxLength={120}
-							/>
-						</label>
-						<Button disabled={busy} type="submit">
-							Save profile
-						</Button>
-					</form>
-				</section>
-			)}
-			{active && !settings && (
-				<section>
-					<h2>My classes</h2>
-					{classes.isPending && (
-						<LoadingState inline message="Loading classes…" />
-					)}
-					{classes.data?.length === 0 && (
-						<p className="empty-state">
-							{teacher
-								? "Create your first class to share a join code."
-								: "Enter a class code to request access."}
-						</p>
-					)}
-					{classes.data?.map((c) => (
-						<ClassCard
-							key={c.id}
-							classroom={c}
-							code={teacher ? (c.joinCode ?? undefined) : undefined}
-							teacher={teacher}
-							busy={busy}
-							generate={() => change(`classes/${c.id}/join-code`, undefined)}
-							approve={(id) =>
-								change(`classes/${c.id}/enrollments/${id}/approve`, undefined)
-							}
-						/>
-					))}
-					{teacher ? (
-						<form onSubmit={(e) => change("classes", formValues(e))}>
-							<label htmlFor="dashboard-field-4">
-								Class name
-								<Input id="dashboard-field-4" required name="name" />
-							</label>
-							<label htmlFor="dashboard-field-5">
-								Term
-								<Input id="dashboard-field-5" name="term" required />
-							</label>
 							<Button disabled={busy} type="submit">
-								Create class
+								Save profile
 							</Button>
 						</form>
-					) : (
-						<form onSubmit={(e) => change("classes/join", formValues(e))}>
-							<label htmlFor="dashboard-field-6">
-								Class code
-								<Input id="dashboard-field-6" required name="code" />
-							</label>
-							<Button disabled={busy} type="submit">
-								Request class access
+					</section>
+				)}
+				{active && classPage && (
+					<section>
+						<h1 className="text-2xl font-bold">
+							{detail
+								? (selectedClass?.name ?? "Class details")
+								: teacher
+									? "Classes"
+									: "My Classes"}
+						</h1>
+						{detail && (
+							<Button variant="ghost" onClick={() => navigate("/classes")}>
+								Back to classes
 							</Button>
-						</form>
-					)}
-				</section>
-			)}
-			{active &&
-				organizationSettings &&
-				(isManager ? (
-					<>
-						{directory.isPending && (
-							<LoadingState inline message="Loading organization…" />
 						)}
-						{directory.data && (
-							<section>
-								<h1 className="text-2xl font-bold">Organization management</h1>
-								<form
-									onSubmit={(e) =>
-										change("organization", formValues(e), "PATCH")
-									}
-								>
-									{detailsFields(org)}
-									<Button disabled={busy} type="submit">
-										Save organization
-									</Button>
-								</form>
-								<form
-									onSubmit={(e) =>
-										change(
-											"organization/invitations",
-											formValues(e),
-											"POST",
-											"Invitation sent.",
-										)
-									}
-								>
-									<label htmlFor="dashboard-field-7">
-										Teacher email
-										<Input
-											id="dashboard-field-7"
-											type="email"
-											required
-											name="email"
-										/>
+						{detail && classes.isSuccess && !selectedClass && (
+							<p>This class is unavailable.</p>
+						)}
+						{classes.isPending && (
+							<LoadingState inline message="Loading classes…" />
+						)}
+						{!detail && classes.data?.length === 0 && (
+							<p className="empty-state">
+								{teacher
+									? "Create your first class to share a join code."
+									: "Enter a class code to request access."}
+							</p>
+						)}
+						{(detail
+							? selectedClass
+								? [selectedClass]
+								: []
+							: classes.data
+						)?.map((c) => (
+							<ClassCard
+								key={c.id}
+								detail={detail}
+								classroom={c}
+								code={teacher ? (c.joinCode ?? undefined) : undefined}
+								teacher={teacher}
+								busy={busy}
+								generate={() => change(`classes/${c.id}/join-code`, undefined)}
+								approve={(id) =>
+									change(`classes/${c.id}/enrollments/${id}/approve`, undefined)
+								}
+							/>
+						))}
+						{!detail &&
+							(teacher ? (
+								<form onSubmit={(e) => change("classes", formValues(e))}>
+									<label htmlFor="dashboard-field-4">
+										Class name
+										<Input id="dashboard-field-4" required name="name" />
+									</label>
+									<label htmlFor="dashboard-field-5">
+										Term
+										<Input id="dashboard-field-5" name="term" required />
 									</label>
 									<Button disabled={busy} type="submit">
-										Invite teacher
+										Create class
 									</Button>
 								</form>
-								<OrganizationDirectory
-									people={directory.data.people}
-									classes={directory.data.classes}
-								/>
-							</section>
-						)}
-					</>
-				) : (
-					<section>
-						<h1 className="text-2xl font-bold">Organization management</h1>
-						<p>Only organization managers can access these settings.</p>
+							) : (
+								<form onSubmit={(e) => change("classes/join", formValues(e))}>
+									<label htmlFor="dashboard-field-6">
+										Class code
+										<Input id="dashboard-field-6" required name="code" />
+									</label>
+									<Button disabled={busy} type="submit">
+										Request class access
+									</Button>
+								</form>
+							))}
 					</section>
-				))}
-			<p className="workspace-status" role="status">
-				{message}
-			</p>
-		</div>
+				)}
+				{active &&
+					organizationSettings &&
+					teacher &&
+					(isManager ? (
+						<>
+							{directory.isPending && (
+								<LoadingState inline message="Loading organization…" />
+							)}
+							{directory.data && (
+								<section>
+									<h1 className="text-2xl font-bold">
+										Organization management
+									</h1>
+									<form
+										onSubmit={(e) =>
+											change("organization", formValues(e), "PATCH")
+										}
+									>
+										{detailsFields(org)}
+										<Button disabled={busy} type="submit">
+											Save organization
+										</Button>
+									</form>
+									<form
+										onSubmit={(e) =>
+											change(
+												"organization/invitations",
+												formValues(e),
+												"POST",
+												"Invitation sent.",
+											)
+										}
+									>
+										<label htmlFor="dashboard-field-7">
+											Teacher email
+											<Input
+												id="dashboard-field-7"
+												type="email"
+												required
+												name="email"
+											/>
+										</label>
+										<Button disabled={busy} type="submit">
+											Invite teacher
+										</Button>
+									</form>
+									<OrganizationDirectory
+										people={directory.data.people}
+										classes={directory.data.classes}
+									/>
+								</section>
+							)}
+						</>
+					) : (
+						<section>
+							<h1 className="text-2xl font-bold">Organization management</h1>
+							<p>Only organization managers can access these settings.</p>
+						</section>
+					))}
+				{active && overview && (
+					<section>
+						<h2>Overview</h2>
+						<p>
+							{classes.data
+								? `${classes.data.length} classes`
+								: "Find your classes and training resources in the sidebar."}
+						</p>
+						<Button onClick={() => navigate("/classes")}>View classes</Button>
+					</section>
+				)}
+				{active && studentsPage && teacher && (
+					<section>
+						<h1 className="text-2xl font-bold">Students</h1>
+						<p>Pending enrollment requests for your classes.</p>
+						{classes.isPending && (
+							<LoadingState inline message="Loading students…" />
+						)}
+						{classes.isSuccess &&
+							!classes.data.some((row) => row.requests?.length) && (
+								<p>No pending requests.</p>
+							)}
+						{classes.data
+							?.filter((row) => row.requests?.length)
+							.map((row) => (
+								<article key={row.id}>
+									<h2>{row.name}</h2>
+									<ul>
+										{row.requests?.map((request) => (
+											<li key={request.id}>{request.displayName}</li>
+										))}
+									</ul>
+									<Button
+										variant="link"
+										onClick={() =>
+											navigate(`/classes/${encodeURIComponent(row.id)}`)
+										}
+									>
+										Manage enrollment
+									</Button>
+								</article>
+							))}
+						{isManager && directory.data && (
+							<>
+								<h2>Approved students</h2>
+								{directory.data.classes
+									.filter((row) =>
+										classes.data?.some((owned) => owned.id === row.id),
+									)
+									.map((row) => (
+										<article key={row.id}>
+											<h3>{row.name}</h3>
+											{row.roster.length ? (
+												<ul>
+													{row.roster.map((student) => (
+														<li key={student.id}>{student.displayName}</li>
+													))}
+												</ul>
+											) : (
+												<p>No approved students.</p>
+											)}
+										</article>
+									))}
+							</>
+						)}
+					</section>
+				)}
+				{active && page && "placeholder" in page && (
+					<section>
+						<h1 className="text-2xl font-bold">{page.label}</h1>
+						<p>
+							{path === "/modules"
+								? "Modules will be listed here. Simulation practice takes place in the Safety First Android app."
+								: path === "/training-manuals"
+									? "Training manuals will be available to read here on the web."
+									: "This page is not available yet."}
+						</p>
+						<Button variant="link" onClick={() => navigate("/dashboard")}>
+							Back to overview
+						</Button>
+					</section>
+				)}
+				{active && !overview && !classPage && !accountSettings && !page && (
+					<section>
+						<h1 className="text-2xl font-bold">Page unavailable</h1>
+						<p>This page could not be found for your account.</p>
+						<Button variant="link" onClick={() => navigate("/dashboard")}>
+							Back to overview
+						</Button>
+					</section>
+				)}
+				<p className="workspace-status" role="status">
+					{message}
+				</p>
+			</div>
+		</Sidebar>
 	);
 }
