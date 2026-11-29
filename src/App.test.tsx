@@ -1,16 +1,35 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import App from "./App";
 
-const mock = vi.hoisted(() => ({ pending: false }));
+const mock = vi.hoisted(() => ({
+	pending: false,
+	user: null as { id: string; email: string; name: string } | null,
+}));
 vi.mock("@/lib/auth-client", () => ({
-	auth: { useSession: () => ({ data: null, isPending: mock.pending }) },
+	auth: {
+		useSession: () => ({
+			data: mock.user ? { user: mock.user } : null,
+			isPending: mock.pending,
+		}),
+	},
+	api: (path: string) =>
+		Promise.resolve(
+			path === "account"
+				? {
+						status: "active",
+						role: "student",
+						displayName: "Synthetic Student",
+					}
+				: [],
+		),
 	ApiError: class extends Error {},
 }));
 afterEach(() => {
 	cleanup();
 	mock.pending = false;
+	mock.user = null;
 	history.replaceState(null, "", "/");
 });
 test.each([
@@ -33,4 +52,29 @@ test("keeps the auth form mounted during a background session check", () => {
 	mock.pending = true;
 	rerender(<App />);
 	expect(screen.getByLabelText("Email")).toBe(email);
+});
+
+test("a signed-out visitor opening the dashboard is sent to sign-in", async () => {
+	history.replaceState(null, "", "/dashboard");
+	render(<App />);
+	expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
+	expect(location.pathname).toBe("/sign-in");
+});
+
+test("an expired session removes the signed-in dashboard", async () => {
+	history.replaceState(null, "", "/dashboard");
+	mock.user = {
+		id: "synthetic-student",
+		email: "sam@example.test",
+		name: "Synthetic Student",
+	};
+	const { rerender } = render(<App />);
+	await screen.findByRole("heading", { name: "Student dashboard" });
+	mock.user = null;
+	rerender(<App />);
+	await screen.findByRole("heading", { name: "Sign in" });
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(
+		screen.queryByRole("heading", { name: "Student dashboard" }),
+	).toBeNull();
 });

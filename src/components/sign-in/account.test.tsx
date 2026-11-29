@@ -167,6 +167,25 @@ test("requests recovery without exposing account existence", async () => {
 		await screen.findByText(/If the address has an account/),
 	).toBeDefined();
 });
+test("shows a recovery service error and allows another request", async () => {
+	const user = userEvent.setup();
+	mocks.recover
+		.mockResolvedValueOnce({
+			error: { message: "Recovery is temporarily unavailable." },
+		})
+		.mockResolvedValueOnce({ error: null });
+	render(<SignIn initialMode="recover" />);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	const submit = screen.getByRole("button", { name: "Forgot password" });
+	await user.click(submit);
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Recovery is temporarily unavailable.",
+	);
+	await user.click(submit);
+	expect(
+		await screen.findByText(/If the address has an account/),
+	).toBeDefined();
+});
 test.each(["student", "teacher"])(
 	"active %s sees their role-specific class controls",
 	async (role) => {
