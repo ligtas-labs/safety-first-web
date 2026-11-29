@@ -7,11 +7,6 @@ import { Badge, Button, Input } from "@/components/ui";
 import { ApiError, api, auth } from "@/lib/auth-client";
 import { requestedTeacherSignup } from "@/lib/signup-intent";
 import { ClassCard } from "./class-card";
-import {
-	clearClassCodes,
-	readClassCode,
-	rememberClassCode,
-} from "./class-code-storage";
 import { OrganizationDirectory } from "./organization-directory";
 
 type Org = { id: string; name: string; description: string };
@@ -73,7 +68,6 @@ function detailsFields(org?: { name: string; description: string }) {
 }
 export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const cache = useQueryClient();
-	const [joinCodes, setJoinCodes] = useState<Record<string, string>>({});
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [locked, setLocked] = useState(false);
@@ -117,7 +111,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		try {
 			const result = await auth?.signOut();
 			if (result?.error) throw new Error();
-			if (user?.id) clearClassCodes(user.id);
 			await cache.cancelQueries();
 			cache.clear();
 			history.replaceState(null, "", "/sign-in");
@@ -139,16 +132,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				| {
 						id?: string;
 						joinCode?: string;
-						codeExpiresAt?: string;
 						status?: string;
 				  }
 				| undefined
 			>(path, method, body);
 			if (result?.id && result.joinCode) {
-				const { id, joinCode, codeExpiresAt } = result;
-				if (user?.id && codeExpiresAt)
-					rememberClassCode(user.id, id, joinCode, codeExpiresAt);
-				setJoinCodes((current) => ({ ...current, [id]: joinCode }));
+				const { id, joinCode } = result;
+				cache.setQueryData<ClassRow[]>(["classes"], (current) =>
+					current?.map((row) => (row.id === id ? { ...row, joinCode } : row)),
+				);
 			}
 			setMessage(
 				result?.joinCode
@@ -344,13 +336,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 								<ClassCard
 									key={c.id}
 									classroom={c}
-									code={
-										teacher
-											? (joinCodes[c.id] ??
-												c.joinCode ??
-												(user.id ? readClassCode(user.id, c.id) : undefined))
-											: undefined
-									}
+									code={teacher ? (c.joinCode ?? undefined) : undefined}
 									teacher={teacher}
 									busy={busy}
 									generate={() =>

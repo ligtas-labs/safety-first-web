@@ -32,23 +32,16 @@ export function ClassCard({
 							Class code <code>{code}</code>
 						</p>
 					) : (
-						<p>Generate a code to share with students.</p>
+						<p>Set up a class code to share with students.</p>
 					)}
 					{!code && (
 						<Button
 							variant="outline"
 							type="button"
 							disabled={busy}
-							onClick={() => {
-								if (
-									window.confirm(
-										"Generate a new class code? The previous code will stop working.",
-									)
-								)
-									generate();
-							}}
+							onClick={generate}
 						>
-							Generate class code
+							Set up class code
 						</Button>
 					)}
 				</div>

@@ -1,4 +1,6 @@
-import { type FormEvent, useState } from "react";
+import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { ArrowLeft } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import {
 	InputOTP,
@@ -7,9 +9,12 @@ import {
 } from "@/components/ui/input-otp";
 import { auth, navigateOAuth } from "@/lib/auth-client";
 import { rememberTeacherSignup } from "@/lib/signup-intent";
+import { AuthFieldError } from "./auth-field-error";
 import { AuthLayout } from "./auth-layout";
+import { authDefaults, authSchemas, fieldError } from "./auth-validation";
 import { PasswordField } from "./password-field";
 import { SignInButton } from "./sign-in-button";
+import { SignupProgress } from "./signup-progress";
 
 const authPaths = {
 	signin: "/sign-in",
@@ -24,15 +29,33 @@ const titles = {
 	verify: "Verify email",
 };
 
+function needsEmailVerification(error: unknown): boolean {
+	if (!error || typeof error !== "object") return false;
+	if (
+		"code" in error &&
+		(error.code === "EMAIL_NOT_VERIFIED" ||
+			error.code === "email_not_confirmed")
+	)
+		return true;
+	return (
+		"error" in error &&
+		!!error.error &&
+		typeof error.error === "object" &&
+		"code" in error.error &&
+		error.error.code === "EMAIL_NOT_VERIFIED"
+	);
+}
 export function SignIn({
 	reset = false,
 	initialMode = "signin",
 	onVerified,
+	onOAuthSignedIn,
 	oauthQuery,
 }: {
 	reset?: boolean;
 	initialMode?: keyof typeof authPaths;
 	onVerified?: () => void;
+	onOAuthSignedIn?: () => void;
 	oauthQuery?: string;
 }) {
 	const [mode, setMode] = useState<keyof typeof titles>(
@@ -46,15 +69,45 @@ export function SignIn({
 	const [message, setMessage] = useState("");
 	const [address, setAddress] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [signupVerification, setSignupVerification] = useState(false);
+	const [failed, setFailed] = useState(false);
+	const heading = useRef<HTMLHeadingElement>(null);
+	const currentStep =
+		mode === "signup"
+			? signupStep
+			: mode === "verify" && signupVerification
+				? 3
+				: undefined;
+	const screen = currentStep ? `signup-${currentStep}` : mode;
+	const previousScreen = useRef(screen);
+	useEffect(() => {
+		if (previousScreen.current !== screen) heading.current?.focus();
+		previousScreen.current = screen;
+	}, [screen]);
 
-	async function submit(event: FormEvent<HTMLFormElement>) {
-		event.preventDefault();
+	const form = useForm({
+		defaultValues: authDefaults,
+		validationLogic: revalidateLogic(),
+		validators: {
+			onDynamic:
+				mode === "signup"
+					? authSchemas[`signup-${signupStep}`]
+					: authSchemas[mode],
+		},
+		onSubmit: ({ value }) => submit(value),
+	});
+
+	async function submit(values: typeof authDefaults) {
 		if (!auth) return;
-		const data = new FormData(event.currentTarget);
-		const email = address.trim();
-		const password = String(data.get("password") ?? "");
-		const name = String(data.get("name") ?? "").trim();
+		const email =
+			mode === "verify" || (mode === "signup" && signupStep === 2)
+				? address
+				: values.email.trim();
+		const password = values.password;
+		const name = values.name.trim();
+		setAddress(email);
 		setMessage("");
+		setFailed(false);
 		if (mode === "signup" && signupStep === 1) {
 			setSignupPassword(password);
 			setSignupStep(2);
@@ -86,14 +139,17 @@ export function SignIn({
 								body: { email, password, oauth_query: oauthQuery },
 							},
 						);
-						if (response.data?.url) navigateOAuth(response.data.url);
+						if (!response.error) {
+							if (response.data?.url) navigateOAuth(response.data.url);
+							else onOAuthSignedIn?.();
+						}
 						result = response;
 					} else result = await auth.signIn.email({ email, password });
 					break;
 				case "verify":
 					result = await auth.$fetch("/email-otp/verify-email", {
 						method: "POST",
-						body: { email, otp: String(data.get("otp") ?? "") },
+						body: { email, otp: values.otp },
 					});
 					break;
 				case "recover":
@@ -110,7 +166,9 @@ export function SignIn({
 					break;
 			}
 			if (result.error) {
-				if (mode === "signin" && result.error.code === "EMAIL_NOT_VERIFIED") {
+				if (mode === "signin" && needsEmailVerification(result.error)) {
+					setSignupVerification(false);
+					form.reset({ ...authDefaults, email });
 					setMode("verify");
 					setMessage("Check your email for a verification code.");
 					return;
@@ -120,10 +178,12 @@ export function SignIn({
 			if (mode === "signup") {
 				if (accountType === "teacher") rememberTeacherSignup(email);
 				setSignupPassword("");
+				form.reset({ ...authDefaults, email });
+				setSignupVerification(true);
 				setMode("verify");
-				setMessage("Enter the six-digit code sent to your email.");
 			}
 			if (mode === "verify") {
+				form.reset({ ...authDefaults, email });
 				setMode("signin");
 				setMessage("Email verified. You can now sign in.");
 				onVerified?.();
@@ -133,11 +193,19 @@ export function SignIn({
 					"If the address has an account, check your email for a reset link.",
 				);
 			if (mode === "reset") {
+				form.reset();
 				history.replaceState(null, "", "/sign-in");
 				setMode("signin");
 				setMessage("Password updated. Sign in to continue.");
 			}
 		} catch (error) {
+			if (mode === "signin" && needsEmailVerification(error)) {
+				setSignupVerification(false);
+				form.reset({ ...authDefaults, email });
+				setMode("verify");
+				return;
+			}
+			setFailed(true);
 			setMessage(
 				error instanceof Error
 					? error.message
@@ -149,152 +217,286 @@ export function SignIn({
 	}
 
 	const details = mode === "signup" && signupStep === 2;
-	const options = (["signin", "signup", "recover"] as const).filter(
-		(option) => option !== mode,
-	);
+	function goTo(option: keyof typeof authPaths) {
+		setMode(option);
+		setSignupStep(1);
+		setSignupPassword("");
+		form.reset({ ...authDefaults, email: form.getFieldValue("email") });
+		setSignupVerification(false);
+		setAccountType("student");
+		setMessage("");
+		setFailed(false);
+	}
+
+	function accountLink(
+		option: keyof typeof authPaths,
+		label: string,
+		back = false,
+	) {
+		const content = (
+			<>
+				{back && <ArrowLeft size={15} aria-hidden="true" />}
+				{label}
+			</>
+		);
+		return oauthQuery ? (
+			<Button
+				type="button"
+				variant="link"
+				className="auth-text-link"
+				disabled={busy}
+				onClick={() => goTo(option)}
+			>
+				{content}
+			</Button>
+		) : (
+			<a
+				className="auth-text-link"
+				href={authPaths[option]}
+				onClick={(event) => {
+					if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
+						return;
+					event.preventDefault();
+					history.pushState(null, "", authPaths[option]);
+					window.dispatchEvent(new PopStateEvent("popstate"));
+				}}
+			>
+				{content}
+			</a>
+		);
+	}
+
 	return (
 		<AuthLayout>
-			<h1>{details ? "Choose your account type" : titles[mode]}</h1>
-			{mode === "signup" && <p className="auth-step">Step {signupStep} of 3</p>}
-			{mode === "verify" && <p className="auth-step">Code sent to {address}</p>}
-			<form onSubmit={submit}>
-				{details && (
-					<>
-						<label htmlFor="auth-name">
-							Display name
-							<Input
-								id="auth-name"
-								name="name"
-								maxLength={120}
-								required
-								autoComplete="name"
-							/>
-						</label>
-						{!oauthQuery && (
-							<fieldset className="account-types">
-								<legend>Account type</legend>
-								<label>
-									<input
-										type="radio"
-										name="accountType"
-										value="student"
-										checked={accountType === "student"}
-										onChange={() => setAccountType("student")}
-									/>{" "}
-									Student
-								</label>
-								<label>
-									<input
-										type="radio"
-										name="accountType"
-										value="teacher"
-										checked={accountType === "teacher"}
-										onChange={() => setAccountType("teacher")}
-									/>{" "}
-									Teacher
-								</label>
-								{accountType === "teacher" && (
-									<p>Teacher access requires a provisioned account.</p>
-								)}
-							</fieldset>
-						)}
-					</>
-				)}
-				{!details && mode !== "reset" && mode !== "verify" && (
-					<label htmlFor="auth-email">
-						Email
-						<Input
-							id="auth-email"
-							name="email"
-							type="email"
-							value={address}
-							onChange={(e) => setAddress(e.target.value)}
-							required
-							autoComplete="email"
-						/>
-					</label>
-				)}
-				{mode === "verify" && (
-					<div className="otp-field">
-						<label htmlFor="auth-otp">Verification code</label>
-						<InputOTP
-							id="auth-otp"
-							name="otp"
-							maxLength={6}
-							pattern="[0-9]*"
-							required
-							autoComplete="one-time-code"
-						>
-							<InputOTPGroup>
-								{[0, 1, 2, 3, 4, 5].map((index) => (
-									<InputOTPSlot key={index} index={index} />
-								))}
-							</InputOTPGroup>
-						</InputOTP>
+			<div className="auth-screen" key={screen}>
+				{currentStep && <SignupProgress current={currentStep} />}
+				{mode !== "signin" && mode !== "signup" && (
+					<div className="auth-back">
+						{accountLink("signin", "Back to sign in", true)}
 					</div>
 				)}
-				{!details && mode !== "recover" && mode !== "verify" && (
-					<PasswordField current={mode === "signin"} />
+				<h1 ref={heading} tabIndex={-1}>
+					{details ? "Set up your profile" : titles[mode]}
+				</h1>
+				{mode === "signin" && (
+					<p className="auth-description">
+						Enter your email and password to continue.
+					</p>
 				)}
-				<SignInButton busy={busy}>
-					{mode === "signup"
-						? details
-							? "Send verification code"
-							: "Continue"
-						: titles[mode]}
-				</SignInButton>
-				{details && (
-					<Button
-						type="button"
-						variant="outline"
-						disabled={busy}
-						onClick={() => setSignupStep(1)}
-					>
-						Back
-					</Button>
+				{mode === "signup" && (
+					<p className="auth-description">
+						{details
+							? "Tell us what to call you and how youÃ¢â‚¬â„¢ll use Safety First."
+							: "Start with your email and a password."}
+					</p>
 				)}
-			</form>
-			<p role="status">{message}</p>
-			<nav className="auth-links" aria-label="Account options">
-				{options.map((option) =>
-					oauthQuery ? (
+				{mode === "recover" && (
+					<p className="auth-description">
+						WeÃ¢â‚¬â„¢ll send a link to reset your password.
+					</p>
+				)}
+				{mode === "reset" && (
+					<p className="auth-description">
+						Choose a new password of at least eight characters.
+					</p>
+				)}
+				{mode === "verify" && (
+					<p className="auth-description">
+						Enter the six-digit code sent to <strong>{address.trim()}</strong>.
+					</p>
+				)}
+				<form
+					noValidate
+					onSubmit={(event) => {
+						event.preventDefault();
+						const element = event.currentTarget;
+						void form.handleSubmit().then(() => {
+							requestAnimationFrame(() =>
+								element
+									.querySelector<HTMLElement>('[aria-invalid="true"]')
+									?.focus(),
+							);
+						});
+					}}
+				>
+					{details && (
+						<>
+							<form.Field name="name">
+								{(field) => {
+									const { error, ...attributes } = fieldError(
+										"auth-name",
+										field.state.meta.errors,
+									);
+									return (
+										<div className="grid gap-2">
+											<label htmlFor="auth-name">Display name</label>
+											<Input
+												id="auth-name"
+												className="aria-invalid:border-red-700!"
+												name={field.name}
+												value={field.state.value}
+												onChange={(e) => field.handleChange(e.target.value)}
+												onBlur={field.handleBlur}
+												autoComplete="name"
+												{...attributes}
+											/>
+											<AuthFieldError id="auth-name" error={error} />
+										</div>
+									);
+								}}
+							</form.Field>
+							{!oauthQuery && (
+								<fieldset className="account-types">
+									<legend>Account type</legend>
+									<div className="account-type-options">
+										{(["student", "teacher"] as const).map((type) => (
+											<label key={type} data-selected={accountType === type}>
+												<input
+													type="radio"
+													name="accountType"
+													value={type}
+													checked={accountType === type}
+													onChange={() => setAccountType(type)}
+												/>
+												<span>
+													<strong>
+														{type === "student" ? "Student" : "Teacher"}
+													</strong>
+													<span>
+														{type === "student"
+															? "Join an organization and enroll in classes."
+															: "Manage classes. An administrator must provision access."}
+													</span>
+												</span>
+											</label>
+										))}
+									</div>
+								</fieldset>
+							)}
+						</>
+					)}
+					{!details && mode !== "reset" && mode !== "verify" && (
+						<form.Field name="email" defaultValue={address}>
+							{(field) => {
+								const { error, ...attributes } = fieldError(
+									"auth-email",
+									field.state.meta.errors,
+								);
+								return (
+									<div className="grid gap-2">
+										<label htmlFor="auth-email">Email</label>
+										<Input
+											id="auth-email"
+											className="aria-invalid:border-red-700!"
+											name={field.name}
+											type="email"
+											value={field.state.value}
+											onChange={(e) => field.handleChange(e.target.value)}
+											onBlur={field.handleBlur}
+											autoComplete="email"
+											{...attributes}
+										/>
+										<AuthFieldError id="auth-email" error={error} />
+									</div>
+								);
+							}}
+						</form.Field>
+					)}
+					{mode === "verify" && (
+						<form.Field name="otp">
+							{(field) => {
+								const { error, ...attributes } = fieldError(
+									"auth-otp",
+									field.state.meta.errors,
+								);
+								return (
+									<div
+										className="otp-field data-[invalid=true]:[&_[data-slot=input-otp-slot]]:border-red-700!"
+										data-invalid={error ? true : undefined}
+									>
+										<label htmlFor="auth-otp">Verification code</label>
+										<InputOTP
+											id="auth-otp"
+											name="otp"
+											maxLength={6}
+											value={field.state.value}
+											onChange={field.handleChange}
+											onBlur={field.handleBlur}
+											{...attributes}
+											pattern="[0-9]{6}"
+											required
+											autoComplete="one-time-code"
+										>
+											<InputOTPGroup>
+												{[0, 1, 2, 3, 4, 5].map((index) => (
+													<InputOTPSlot key={index} index={index} />
+												))}
+											</InputOTPGroup>
+										</InputOTP>
+										<AuthFieldError id="auth-otp" error={error} />
+									</div>
+								);
+							}}
+						</form.Field>
+					)}
+					{!details && mode !== "recover" && mode !== "verify" && (
+						<form.Field name="password">
+							{(field) => (
+								<PasswordField
+									current={mode === "signin"}
+									value={field.state.value}
+									onChange={field.handleChange}
+									onBlur={field.handleBlur}
+									error={
+										fieldError("auth-password", field.state.meta.errors).error
+									}
+									action={
+										mode === "signin"
+											? accountLink("recover", "Forgot password?")
+											: undefined
+									}
+								/>
+							)}
+						</form.Field>
+					)}
+					{message && (
+						<p
+							className="auth-message"
+							data-error={failed || undefined}
+							role={failed ? "alert" : "status"}
+						>
+							{message}
+						</p>
+					)}
+					<SignInButton busy={busy}>
+						{mode === "signup"
+							? details
+								? "Send verification code"
+								: "Continue"
+							: titles[mode]}
+					</SignInButton>
+					{details && (
 						<Button
-							key={option}
 							type="button"
-							variant="link"
+							variant="outline"
 							disabled={busy}
-							onClick={() => {
-								setMode(option);
-								setSignupStep(1);
-								setSignupPassword("");
-								setMessage("");
-							}}
+							onClick={() => setSignupStep(1)}
 						>
-							{titles[option]}
+							Back
 						</Button>
-					) : (
-						<a
-							key={option}
-							href={authPaths[option]}
-							onClick={(event) => {
-								if (
-									event.metaKey ||
-									event.ctrlKey ||
-									event.shiftKey ||
-									event.altKey ||
-									(option === "signin" && location.pathname === "/invite")
-								)
-									return;
-								event.preventDefault();
-								history.pushState(null, "", authPaths[option]);
-								window.dispatchEvent(new PopStateEvent("popstate"));
-							}}
-						>
-							{titles[option]}
-						</a>
-					),
+					)}
+				</form>
+				{mode === "signin" && (
+					<p className="auth-links">
+						New to Safety First? {accountLink("signup", "Create an account")}
+					</p>
 				)}
-			</nav>
+				{mode === "signup" && (
+					<p className="auth-links">
+						Already have an account? {accountLink("signin", "Sign in")}
+					</p>
+				)}
+			</div>
 		</AuthLayout>
 	);
 }

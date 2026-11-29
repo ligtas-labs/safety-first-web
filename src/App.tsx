@@ -67,7 +67,7 @@ function Session() {
 	if (path === "/reset-password") return <SignIn reset />;
 	if (["/recover", "/forgot-password"].includes(path))
 		return <SignIn initialMode="recover" />;
-	if (session.isPending && !session.data?.user)
+	if (session.isInitializing && !session.data?.user)
 		return <LoadingState message="Checking your session…" />;
 	if (!session.data?.user) {
 		return (

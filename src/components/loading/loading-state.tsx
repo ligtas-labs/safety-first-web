@@ -9,23 +9,24 @@ export function LoadingState({
 }) {
 	return (
 		<div
-			className={inline ? "loading-state loading-inline" : "loading-state"}
+			className={
+				inline
+					? "grid justify-items-start py-3"
+					: "grid min-h-svh place-items-center bg-slate-50 p-6"
+			}
 			role="status"
 			aria-busy="true"
 		>
-			<div className="loading-card">
-				{!inline && <BrandLogo className="loading-logo" />}
+			<div
+				className={`grid gap-3 text-sm text-muted-foreground motion-safe:animate-[loading-enter_180ms_ease-out_100ms_both] ${inline ? "justify-items-start" : "justify-items-center text-center"}`}
+			>
+				{!inline && <BrandLogo className="h-auto w-40" />}
 				<p>{message}</p>
-				<div className="loading-preview" aria-hidden="true">
-					<div className="loading-bar loading-title" />
-					<div className="loading-row">
-						<div className="loading-bar" />
-						<div className="loading-bar loading-chip" />
-					</div>
-					<div className="loading-row">
-						<div className="loading-bar" />
-						<div className="loading-bar loading-chip" />
-					</div>
+				<div
+					className="h-1 w-36 overflow-hidden rounded-full bg-slate-200"
+					aria-hidden="true"
+				>
+					<span className="block h-full w-[45%] rounded-full bg-amber-700 motion-safe:animate-[loading-slide_1.15s_ease-in-out_infinite_alternate]" />
 				</div>
 			</div>
 		</div>

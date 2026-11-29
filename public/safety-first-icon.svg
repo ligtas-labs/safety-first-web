@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="icon-title">
+  <title id="icon-title">Safety First hard hat and shield</title>
   <rect width="64" height="64" rx="13" fill="#171d27"/>
   <path d="M13 29h38v13c0 6-9 13-19 17-10-4-19-11-19-17z" fill="#f7c641" stroke="#faf1d2" stroke-width="2"/>
   <path d="M14 38l11-10h11L17 46zm10 15l26-24v10L32 57z" fill="#171d27"/>
