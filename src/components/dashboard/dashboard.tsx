@@ -198,7 +198,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		return (
 			<div className="workspace">
 				<section>
-					<h1>Teacher access</h1>
+					<header className="workspace-heading">
+						<h1>Teacher access</h1>
+					</header>
 					<p>
 						Ask your organization administrator to provision this email for
 						teacher access, then sign in again.
@@ -215,6 +217,22 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const selectedClass = classes.data?.find(
 		(row) => `/classes/${encodeURIComponent(row.id)}` === path,
 	);
+	let heading = page?.label ?? "Page unavailable";
+	if (!active) {
+		heading = user
+			? teacher
+				? "Set up your organization"
+				: "Choose your organization"
+			: "Account";
+	} else if (overview) {
+		heading = teacher ? "Teacher dashboard" : "Student dashboard";
+	} else if (accountSettings) {
+		heading = "Account settings";
+	} else if (detail) {
+		heading = selectedClass?.name ?? "Class details";
+	} else if (organizationSettings && teacher) {
+		heading = "Organization management";
+	}
 	const accountMenu = (
 		collapsed: boolean,
 		container?: import("react").RefObject<HTMLDialogElement | null>,
@@ -236,6 +254,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			account={accountMenu}
 		>
 			<div className="workspace">
+				<header className="workspace-heading">
+					<h1>{heading}</h1>
+				</header>
 				{err && (
 					<p role="alert">
 						{err.message}{" "}
@@ -247,11 +268,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 				{user && !active && (
 					<section>
-						<h1>
-							{teacher
-								? "Set up your organization"
-								: "Choose your organization"}
-						</h1>
 						{teacher ? (
 							<>
 								{invite && (
@@ -309,13 +325,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						)}
 					</section>
 				)}
-				{active && overview && (
-					<div className="workspace-heading">
-						<div>
-							<h1>{teacher ? "Teacher dashboard" : "Student dashboard"}</h1>
-						</div>
-					</div>
-				)}
 				{active && (accountSettings || (organizationSettings && teacher)) && (
 					<Button
 						type="button"
@@ -327,7 +336,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				)}
 				{active && accountSettings && (
 					<section>
-						<h1 className="text-2xl font-bold">Account settings</h1>
 						<p>{user.email}</p>
 						{user.organization?.name && <p>{user.organization.name}</p>}
 						<Badge variant="secondary">
@@ -356,13 +364,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				)}
 				{active && classPage && (
 					<section>
-						<h1 className="text-2xl font-bold">
-							{detail
-								? (selectedClass?.name ?? "Class details")
-								: teacher
-									? "Classes"
-									: "My Classes"}
-						</h1>
 						{detail && (
 							<Button variant="ghost" onClick={() => navigate("/classes")}>
 								Back to classes
@@ -438,9 +439,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							)}
 							{directory.data && (
 								<section>
-									<h1 className="text-2xl font-bold">
-										Organization management
-									</h1>
 									<form
 										onSubmit={(e) =>
 											change("organization", formValues(e), "PATCH")
@@ -483,7 +481,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						</>
 					) : (
 						<section>
-							<h1 className="text-2xl font-bold">Organization management</h1>
 							<p>Only organization managers can access these settings.</p>
 						</section>
 					))}
@@ -500,7 +497,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				)}
 				{active && studentsPage && teacher && (
 					<section>
-						<h1 className="text-2xl font-bold">Students</h1>
 						<p>Pending enrollment requests for your classes.</p>
 						{classes.isPending && (
 							<LoadingState inline message="Loading students…" />
@@ -556,7 +552,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				)}
 				{active && page && "placeholder" in page && (
 					<section>
-						<h1 className="text-2xl font-bold">{page.label}</h1>
 						<p>
 							{path === "/modules"
 								? "Modules will be listed here. Simulation practice takes place in the Safety First Android app."
@@ -571,7 +566,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				)}
 				{active && !overview && !classPage && !accountSettings && !page && (
 					<section>
-						<h1 className="text-2xl font-bold">Page unavailable</h1>
 						<p>This page could not be found for your account.</p>
 						<Button variant="link" onClick={() => navigate("/dashboard")}>
 							Back to overview

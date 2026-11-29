@@ -1,4 +1,4 @@
-﻿import {
+import {
 	BookOpen,
 	Building2,
 	ClipboardList,
@@ -7,8 +7,6 @@
 	House,
 	Layers,
 	Menu,
-	PanelLeftClose,
-	PanelLeftOpen,
 	TrendingUp,
 	Users,
 	X,
@@ -141,27 +139,6 @@ export function Sidebar({
 			<aside
 				className={`sticky top-0 hidden h-svh shrink-0 flex-col gap-4 overflow-y-auto bg-[#0b2545] p-3 text-white md:flex ${collapsed ? "w-18" : "w-60"}`}
 			>
-				<a
-					href="/dashboard"
-					aria-label="Safety First overview"
-					onClick={(e) => {
-						if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-						e.preventDefault();
-						navigate("/dashboard");
-					}}
-					className="grid h-12 place-items-center"
-				>
-					{collapsed ? (
-						<img
-							src="/safety-first-icon.svg"
-							alt="Safety First"
-							width={40}
-							height={40}
-						/>
-					) : (
-						<BrandLogo className="h-auto w-38" />
-					)}
-				</a>
 				<button
 					type="button"
 					aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
@@ -179,12 +156,17 @@ export function Sidebar({
 							// The sidebar still works when browser storage is unavailable.
 						}
 					}}
-					className="grid min-h-11 place-items-center rounded-md hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-amber-300"
+					className="grid min-h-12 place-items-center rounded-md hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-amber-300"
 				>
 					{collapsed ? (
-						<PanelLeftOpen size={20} />
+						<img
+							src="/safety-first-icon.svg"
+							alt="Safety First"
+							width={40}
+							height={40}
+						/>
 					) : (
-						<PanelLeftClose size={20} />
+						<BrandLogo className="h-auto w-38" />
 					)}
 				</button>
 				{links(collapsed)}
