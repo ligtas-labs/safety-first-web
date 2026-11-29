@@ -79,32 +79,6 @@
 	font-size: 0.9rem;
 	overflow-wrap: anywhere;
 }
-.workspace-heading p {
-	font-size: 0.875rem;
-	font-weight: 650;
-	color: #465773;
-	margin-bottom: 0.4rem;
-	overflow-wrap: anywhere;
-}
-.workspace-tab-list {
-	display: flex;
-	gap: 0.25rem;
-	flex-wrap: wrap;
-	border-bottom: 1px solid var(--border);
-	margin-bottom: 1rem;
-}
-.workspace-tab-list [role="tab"] {
-	cursor: pointer;
-	padding: 0.65rem 0.9rem;
-	min-height: 44px;
-	color: #465773;
-	border-bottom: 2px solid transparent;
-	font-weight: 650;
-}
-.workspace-tab-list [aria-selected="true"] {
-	color: var(--primary);
-	border-color: var(--primary);
-}
 .workspace section {
 	border: 1px solid var(--border);
 	border-radius: var(--radius-lg);

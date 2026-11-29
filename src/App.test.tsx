@@ -54,12 +54,17 @@ test("keeps the auth form mounted during a background session check", () => {
 	expect(screen.getByLabelText("Email")).toBe(email);
 });
 
-test("a signed-out visitor opening the dashboard is sent to sign-in", async () => {
-	history.replaceState(null, "", "/dashboard");
-	render(<App />);
-	expect(await screen.findByRole("heading", { name: "Sign in" })).toBeDefined();
-	expect(location.pathname).toBe("/sign-in");
-});
+test.each(["/dashboard", "/account/settings", "/organization/settings"])(
+	"a signed-out visitor opening %s is sent to sign-in",
+	async (path) => {
+		history.replaceState(null, "", path);
+		render(<App />);
+		expect(
+			await screen.findByRole("heading", { name: "Sign in" }),
+		).toBeDefined();
+		expect(location.pathname).toBe("/sign-in");
+	},
+);
 
 test("an expired session removes the signed-in dashboard", async () => {
 	history.replaceState(null, "", "/dashboard");

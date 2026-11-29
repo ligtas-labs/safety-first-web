@@ -1,16 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import {
-	lazy,
-	Suspense,
-	useEffect,
-	useState,
-	useSyncExternalStore,
-} from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "@/components/auth";
 import { LoadingState } from "@/components/loading";
 import { MobileAuthorization } from "@/components/mobile-authorization";
 import { SignIn } from "@/components/sign-in";
 import { auth } from "@/lib/auth-client";
+import { usePathname } from "@/lib/client-navigation";
 import "./App.css";
 
 const Dashboard = lazy(() =>
@@ -31,17 +26,15 @@ function SignedIn({ name, email }: { name: string; email: string }) {
 		</QueryClientProvider>
 	);
 }
-function subscribeToPath(change: () => void) {
-	window.addEventListener("popstate", change);
-	return () => window.removeEventListener("popstate", change);
-}
+const workspacePaths = [
+	"/dashboard",
+	"/account/settings",
+	"/organization/settings",
+];
 
-function readPath() {
-	return location.pathname;
-}
 function Session() {
 	const session = useAuth();
-	const path = useSyncExternalStore(subscribeToPath, readPath);
+	const path = usePathname();
 	useEffect(() => {
 		if (
 			path.startsWith("/mobile/") ||
@@ -50,9 +43,13 @@ function Session() {
 			)
 		)
 			return;
-		if (session.data?.user && path !== "/dashboard")
+		if (session.data?.user && !workspacePaths.includes(path))
 			history.replaceState(null, "", "/dashboard");
-		if (!session.data?.user && !session.isPending && path === "/dashboard")
+		if (
+			!session.data?.user &&
+			!session.isPending &&
+			workspacePaths.includes(path)
+		)
 			history.replaceState(null, "", "/sign-in");
 	}, [path, session.data?.user, session.isPending]);
 	if (["/mobile/login", "/mobile/consent"].includes(path))
