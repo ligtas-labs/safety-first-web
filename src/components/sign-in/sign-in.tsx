@@ -17,6 +17,8 @@ import { PasswordField } from "./password-field";
 import { SignInButton } from "./sign-in-button";
 import { SignupProgress } from "./signup-progress";
 
+const resendDelaySeconds = 60;
+
 const authPaths = {
 	signin: "/sign-in",
 	signup: "/sign-up",
@@ -89,7 +91,23 @@ export function SignIn({
 	const [busy, setBusy] = useState(false);
 	const [signupVerification, setSignupVerification] = useState(false);
 	const [failed, setFailed] = useState(false);
+	const [resendAvailableAt, setResendAvailableAt] = useState(0);
+	const [resendSeconds, setResendSeconds] = useState(0);
+	const [resending, setResending] = useState(false);
 	const heading = useRef<HTMLHeadingElement>(null);
+
+	useEffect(() => {
+		if (mode !== "verify" || !resendAvailableAt) return;
+		const interval = window.setInterval(() => {
+			const seconds = Math.max(
+				0,
+				Math.ceil((resendAvailableAt - Date.now()) / 1000),
+			);
+			setResendSeconds(seconds);
+			if (!seconds) window.clearInterval(interval);
+		}, 1000);
+		return () => window.clearInterval(interval);
+	}, [mode, resendAvailableAt]);
 	const currentStep =
 		mode === "signup"
 			? signupStep
@@ -115,7 +133,54 @@ export function SignIn({
 		onSubmit: ({ value }) => submit(value),
 	});
 
+	function startResendCooldown() {
+		setResendAvailableAt(Date.now() + resendDelaySeconds * 1000);
+		setResendSeconds(resendDelaySeconds);
+	}
+
+	async function resendVerification() {
+		if (
+			!auth ||
+			!address ||
+			busy ||
+			resending ||
+			Date.now() < resendAvailableAt
+		)
+			return;
+
+		setResending(true);
+		setMessage("");
+		setFailed(false);
+		try {
+			const { error } = await auth.$fetch("/email-otp/send-verification-otp", {
+				method: "POST",
+				body: { email: address, type: "email-verification" },
+			});
+			if (error) {
+				if (error.status === 429) startResendCooldown();
+				setFailed(true);
+				setMessage(
+					error.status === 429
+						? "Too many requests. Wait before requesting another code."
+						: "Could not resend the code. Try again.",
+				);
+				return;
+			}
+			startResendCooldown();
+			form.setFieldValue("otp", "");
+			setMessage("New code requested. Check your inbox and spam folder.");
+		} catch {
+			setFailed(true);
+			setMessage(
+				"Could not resend the code. Check your connection and try again.",
+			);
+		} finally {
+			setResending(false);
+		}
+	}
+
 	async function submit(values: typeof authDefaults) {
+		if (resending) return;
 		if (!auth) return;
 		const email =
 			mode === "verify" || (mode === "signup" && signupStep === 2)
@@ -188,6 +253,8 @@ export function SignIn({
 			if (result.error) {
 				if (mode === "signin" && needsEmailVerification(result.error)) {
 					setSignupVerification(false);
+					setResendAvailableAt(0);
+					setResendSeconds(0);
 					form.reset({ ...authDefaults, email });
 					setMode("verify");
 					setMessage("Check your email for a verification code.");
@@ -209,6 +276,7 @@ export function SignIn({
 				setSignupPassword("");
 				form.reset({ ...authDefaults, email });
 				setSignupVerification(true);
+				startResendCooldown();
 				setMode("verify");
 			}
 			if (mode === "verify") {
@@ -230,6 +298,8 @@ export function SignIn({
 		} catch (error) {
 			if (mode === "signin" && needsEmailVerification(error)) {
 				setSignupVerification(false);
+				setResendAvailableAt(0);
+				setResendSeconds(0);
 				form.reset({ ...authDefaults, email });
 				setMode("verify");
 				return;
@@ -253,6 +323,8 @@ export function SignIn({
 	function goTo(option: keyof typeof authPaths) {
 		setMode(option);
 		setSignupStep(1);
+		setResendAvailableAt(0);
+		setResendSeconds(0);
 		setSignupPassword("");
 		form.reset({ ...authDefaults, email: form.getFieldValue("email") });
 		setSignupVerification(false);
@@ -502,7 +574,7 @@ export function SignIn({
 							{message}
 						</p>
 					)}
-					<SignInButton busy={busy}>
+					<SignInButton busy={busy || resending}>
 						{mode === "signup"
 							? details
 								? "Send verification code"
@@ -524,6 +596,22 @@ export function SignIn({
 					<p className="auth-links">
 						New to Safety First? {accountLink("signup", "Create an account")}
 					</p>
+				)}
+				{mode === "verify" && (
+					<div className="auth-links">
+						<Button
+							type="button"
+							variant="link"
+							className="auth-text-link"
+							disabled={busy || resending || resendSeconds > 0}
+							onClick={() => void resendVerification()}
+						>
+							{resending ? "Sending code…" : "Resend verification code"}
+						</Button>
+						{resendSeconds > 0 && (
+							<p>Request another code in {resendSeconds}s.</p>
+						)}
+					</div>
 				)}
 				{mode === "signup" && (
 					<p className="auth-links">
