@@ -189,7 +189,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		);
 	}
 	if (!user && !err && !message)
-		return <LoadingState message="Loading your accountâ€¦" />;
+		return <LoadingState message="Loading your account..." />;
 	if (
 		user?.status === "needsOnboarding" &&
 		email &&
