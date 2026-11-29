@@ -1,4 +1,5 @@
 import { revalidateLogic, useForm } from "@tanstack/react-form";
+import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, Input } from "@/components/ui";
@@ -301,12 +302,12 @@ export function SignIn({
 	return (
 		<AuthLayout>
 			<div className="auth-screen" key={screen}>
-				{currentStep && <SignupProgress current={currentStep} />}
-				{mode !== "signin" && mode !== "signup" && (
+				{mode !== "signin" && (
 					<div className="auth-back">
 						{accountLink("signin", "Back to sign in", true)}
 					</div>
 				)}
+				{currentStep && <SignupProgress current={currentStep} />}
 				<h1 ref={heading} tabIndex={-1}>
 					{details ? "Set up your profile" : titles[mode]}
 				</h1>
@@ -318,13 +319,13 @@ export function SignIn({
 				{mode === "signup" && (
 					<p className="auth-description">
 						{details
-							? "Tell us what to call you and how youÃ¢â‚¬â„¢ll use Safety First."
+							? "Tell us what to call you and how you plan to use Safety First."
 							: "Start with your email and a password."}
 					</p>
 				)}
 				{mode === "recover" && (
 					<p className="auth-description">
-						WeÃ¢â‚¬â„¢ll send a link to reset your password.
+						We will send a link to reset your password.
 					</p>
 				)}
 				{mode === "reset" && (
@@ -455,7 +456,8 @@ export function SignIn({
 											onChange={field.handleChange}
 											onBlur={field.handleBlur}
 											{...attributes}
-											pattern="[0-9]{6}"
+											pattern={REGEXP_ONLY_DIGITS}
+											inputMode="numeric"
 											required
 											autoComplete="one-time-code"
 										>

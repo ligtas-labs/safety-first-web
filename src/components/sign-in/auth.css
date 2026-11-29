@@ -156,7 +156,7 @@
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr);
 	align-content: start;
-	align-items: start;
+	align-items: center;
 	gap: 0.3rem;
 	color: var(--auth-secondary);
 	font-size: 0.72rem;
@@ -171,7 +171,17 @@
 	border-color: #718398;
 }
 .auth-progress-number {
+	display: grid;
+	place-items: center;
+	width: 1.4rem;
+	height: 1.4rem;
+	border: 1px solid currentColor;
+	border-radius: 50%;
 	font-weight: 750;
+}
+.auth-progress li[aria-current="step"] .auth-progress-number {
+	border-color: var(--auth-amber);
+	background: var(--auth-amber);
 }
 .account-types {
 	min-width: 0;

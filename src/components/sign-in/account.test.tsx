@@ -88,12 +88,14 @@ test("signup moves to verification and submits the emailed code for that address
 			?.getAttribute("aria-current"),
 	).toBe("step");
 	await user.click(codeInput);
-	await user.paste("123456");
+	await user.type(codeInput, "01x2");
+	expect(codeInput).toHaveProperty("value", "012");
+	await user.paste("345");
 	await user.click(screen.getByRole("button", { name: "Verify email" }));
 	await waitFor(() => expect(onVerified).toHaveBeenCalledOnce());
 	expect(mocks.verify).toHaveBeenCalledWith("/email-otp/verify-email", {
 		method: "POST",
-		body: { email: "sam@example.test", otp: "123456" },
+		body: { email: "sam@example.test", otp: "012345" },
 	});
 });
 test("a failed sign-in displays the provider error", async () => {
