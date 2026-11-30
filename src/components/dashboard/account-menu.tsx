@@ -29,14 +29,14 @@ export function AccountMenu({
 			.join("")
 			.toUpperCase() || "SF";
 	const item =
-		"flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-slate-100";
+		"flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-sidebar-accent";
 	return (
 		<Menu.Root>
 			<Menu.Trigger
 				aria-label="Account menu"
 				disabled={busy}
 				title={collapsed ? name : undefined}
-				className="flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+				className="flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				<span className="grid size-11 shrink-0 place-items-center rounded-full bg-slate-100 font-bold text-[#0b2545]">
 					{initials}

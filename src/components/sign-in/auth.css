@@ -1,32 +1,32 @@
 .auth-layout {
 	--auth-navy: #0b2545;
-	--auth-amber: #ffb400;
+	--auth-amber: var(--primary);
 	--auth-ink: #0b2545;
 	--auth-secondary: #46566a;
 	display: grid;
 	min-height: 100svh;
 	grid-template-columns: minmax(0, 1fr);
 	grid-template-rows: auto 1fr;
-	background: #fcfcfa;
+	background: var(--background);
 	color: var(--auth-ink);
 }
 .auth-brand {
 	display: grid;
 	grid-template-rows: auto minmax(0, 1fr) auto;
 	overflow: hidden;
-	background: var(--auth-navy);
-	color: white;
+	background: var(--sidebar);
+	color: var(--auth-navy);
+	border-inline-end: 1px solid var(--sidebar-border);
 	padding: 1rem 1.25rem;
 }
 .auth-logo {
 	width: 11.25rem;
 	justify-self: center;
 }
-@media (width < 768px) {
+@media (width < 52rem) {
 	.auth-brand {
-		background: #f0f6fc;
-		border-radius: 0 0 1rem 1rem;
-		padding: 1.5rem 1rem;
+		border-inline-end: 0;
+		border-bottom: 1px solid var(--sidebar-border);
 	}
 }
 .auth-art,
@@ -307,7 +307,7 @@
 		background-image: url("../../assets/auth-construction.webp");
 		background-position: center;
 		background-size: cover;
-		mask-image: linear-gradient(transparent, black 12%, black 80%, transparent);
+		border-block: 1px solid var(--sidebar-border);
 	}
 	.auth-brand-copy {
 		display: block;
@@ -323,7 +323,7 @@
 	}
 	.auth-brand-copy p {
 		margin-top: 0.8rem;
-		color: #dce5f0;
+		color: var(--auth-secondary);
 		line-height: 1.6;
 		max-width: 34rem;
 	}

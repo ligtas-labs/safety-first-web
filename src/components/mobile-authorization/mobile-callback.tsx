@@ -25,8 +25,8 @@ export function MobileCallback() {
 	}
 
 	return (
-		<div className="grid min-h-svh place-items-center bg-slate-50 p-4 sm:p-8">
-			<section className="grid w-full max-w-md justify-items-center gap-5 rounded-2xl bg-white p-6 text-center shadow-sm sm:p-8">
+		<div className="grid min-h-svh place-items-center bg-background p-4 sm:p-8">
+			<section className="grid w-full max-w-md justify-items-center gap-5 rounded-xl border bg-card p-6 text-center sm:p-8">
 				<BrandLogo className="h-auto w-48 max-w-full" />
 				<div aria-live="polite" className="grid justify-items-center gap-3">
 					{opening ? (
@@ -44,7 +44,7 @@ export function MobileCallback() {
 									? "Sign-in was declined"
 									: "Return to Safety First"}
 							</h1>
-							<p className="text-sm text-slate-600">
+							<p className="text-sm text-muted-foreground">
 								Open the Safety First app from your Android home screen. If it
 								asks you to sign in again, start there.
 							</p>
@@ -56,7 +56,7 @@ export function MobileCallback() {
 						<Button type="button" onClick={openApp}>
 							Open Safety First
 						</Button>
-						<details className="text-sm text-slate-600">
+						<details className="text-sm text-muted-foreground">
 							<summary className="cursor-pointer">App link help</summary>
 							<p className="mt-2">
 								In Android settings, allow Safety First to open supported links.

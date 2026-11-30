@@ -486,10 +486,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					))}
 				{active && overview && (
 					<section>
-						<h2>Overview</h2>
+						<h2>{teacher ? "Your classes" : "My classes"}</h2>
 						<p>
 							{classes.data
-								? `${classes.data.length} classes`
+								? `${classes.data.length} ${classes.data.length === 1 ? "class" : "classes"}`
 								: "Find your classes and training resources in the sidebar."}
 						</p>
 						<Button onClick={() => navigate("/classes")}>View classes</Button>

@@ -124,7 +124,7 @@ export function Sidebar({
 								if (drawer.current?.open) drawer.current.close();
 								navigate(href);
 							}}
-							className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-amber-300 ${active ? "bg-amber-300 text-[#0b2545] hover:bg-amber-300" : ""} ${rail ? "justify-center" : ""}`}
+							className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring ${active ? "bg-sidebar-accent font-semibold" : ""} ${rail ? "justify-center" : ""}`}
 						>
 							<Icon size={20} aria-hidden="true" />
 							{!rail && label}
@@ -135,9 +135,9 @@ export function Sidebar({
 		);
 	}
 	return (
-		<div className="min-h-svh bg-slate-50 md:flex">
+		<div className="min-h-svh bg-background lg:flex">
 			<aside
-				className={`sticky top-0 hidden h-svh shrink-0 flex-col gap-4 overflow-y-auto bg-[#0b2545] p-3 text-white md:flex ${collapsed ? "w-18" : "w-60"}`}
+				className={`sticky top-0 hidden h-svh shrink-0 flex-col gap-4 overflow-y-auto border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground lg:flex ${collapsed ? "w-18" : "w-60"}`}
 			>
 				<button
 					type="button"
@@ -156,7 +156,7 @@ export function Sidebar({
 							// The sidebar still works when browser storage is unavailable.
 						}
 					}}
-					className="grid min-h-12 place-items-center rounded-md hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-amber-300"
+					className="grid min-h-12 place-items-center rounded-md hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring"
 				>
 					{collapsed ? (
 						<img
@@ -170,18 +170,18 @@ export function Sidebar({
 					)}
 				</button>
 				{links(collapsed)}
-				<div className="mt-auto border-t border-white/25 pt-3">
+				<div className="mt-auto border-t border-sidebar-border pt-3">
 					{account(collapsed)}
 				</div>
 			</aside>
 			<div className="min-w-0 flex-1">
-				<header className="sticky top-0 z-10 flex items-center gap-4 bg-[#0b2545] px-4 py-2 text-white md:hidden">
+				<header className="sticky top-0 z-10 flex items-center gap-3 border-b border-sidebar-border bg-sidebar px-3 py-2 text-sidebar-foreground lg:hidden">
 					<button
 						ref={trigger}
 						type="button"
 						aria-label="Open navigation"
 						onClick={() => drawer.current?.showModal()}
-						className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-amber-300"
+						className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sidebar-ring"
 					>
 						<Menu />
 					</button>
@@ -193,7 +193,7 @@ export function Sidebar({
 				ref={drawer}
 				aria-label="Navigation"
 				onClose={() => trigger.current?.focus()}
-				className="fixed inset-y-0 left-0 m-0 h-svh max-h-none w-72 max-w-[90vw] bg-[#0b2545] p-4 text-white backdrop:bg-black/50"
+				className="fixed inset-y-0 left-0 m-0 h-svh max-h-none w-72 max-w-[90vw] overflow-y-auto bg-sidebar p-4 text-sidebar-foreground backdrop:bg-black/50"
 			>
 				<div className="flex min-h-full flex-col gap-4">
 					<div className="flex items-center justify-between">
@@ -202,13 +202,13 @@ export function Sidebar({
 							type="button"
 							aria-label="Close navigation"
 							onClick={() => drawer.current?.close()}
-							className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-amber-300"
+							className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sidebar-ring"
 						>
 							<X />
 						</button>
 					</div>
 					{links(false)}
-					<div className="mt-auto border-t border-white/25 pt-3">
+					<div className="mt-auto border-t border-sidebar-border pt-3">
 						{account(false, drawer)}
 					</div>
 				</div>

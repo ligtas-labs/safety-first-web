@@ -1,6 +1,6 @@
 .app-shell {
 	min-height: 100svh;
-	background: #f4f5f7;
+	background: var(--background);
 	color: var(--foreground);
 }
 .app-shell :is(form, label) {
@@ -39,12 +39,12 @@
 	padding-inline: 1rem;
 }
 .app-shell :focus-visible {
-	outline: 2px solid var(--primary);
+	outline: 2px solid var(--ring);
 	outline-offset: 3px;
 }
 .workspace {
 	width: min(100%, 75rem);
-	padding: 0 clamp(0.9rem, 4vw, 3rem) 2rem;
+	padding: 0 clamp(1rem, 3.5vw, 3rem) 2rem;
 	margin-inline: auto;
 }
 .workspace-header {
@@ -75,7 +75,7 @@
 }
 .workspace-status {
 	margin-top: 0.5rem;
-	color: #40506a;
+	color: var(--muted-foreground);
 	font-size: 0.9rem;
 	overflow-wrap: anywhere;
 }
@@ -83,6 +83,29 @@
 	margin-block: 1rem;
 	min-width: 0;
 }
+.workspace > section {
+	display: grid;
+	gap: 0.75rem;
+	padding: clamp(1rem, 3vw, 1.5rem);
+	background: var(--card);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-lg);
+}
+
+.workspace [data-slot="button"] {
+	max-width: 100%;
+	white-space: normal;
+}
+.workspace > section > [data-slot="button"],
+.workspace form > [data-slot="button"] {
+	justify-self: start;
+}
+
+.workspace > section > form {
+	width: min(100%, 32rem);
+	margin-block: 0;
+}
+
 .workspace h2 {
 	font-size: 1.3rem;
 	font-weight: 720;
@@ -101,6 +124,11 @@
 	margin-top: 0.85rem;
 	padding: 0.75rem 0;
 }
+.workspace-row h3 a {
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+}
+
 .workspace-row code {
 	background: var(--muted);
 	padding: 0.15rem 0.4rem;
@@ -108,7 +136,7 @@
 	overflow-wrap: anywhere;
 }
 .empty-state {
-	color: #465773;
+	color: var(--muted-foreground);
 	padding-block: 0.65rem;
 }
 .class-code-actions,
@@ -197,4 +225,14 @@
 	.directory-grid {
 		grid-template-columns: 1fr 1.25fr;
 	}
+}
+
+.workspace,
+.workspace-row,
+.directory-person {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.workspace > section {
+	grid-template-columns: minmax(0, 1fr);
 }
