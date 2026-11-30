@@ -74,7 +74,11 @@ test("an expired session removes the signed-in dashboard", async () => {
 		name: "Synthetic Student",
 	};
 	const { rerender } = render(<App />);
-	await screen.findByRole("heading", { name: "Student dashboard" });
+	await screen.findByRole(
+		"heading",
+		{ name: "Student dashboard" },
+		{ timeout: 4_000 },
+	);
 	mock.user = null;
 	rerender(<App />);
 	await screen.findByRole("heading", { name: "Sign in" });

@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { AuthProvider, useAuth } from "@/components/auth";
 import { LoadingState } from "@/components/loading";
 import { MobileAuthorization } from "@/components/mobile-authorization";
+import { MobileCallback } from "@/components/mobile-authorization/mobile-callback";
 import { SignIn } from "@/components/sign-in";
 import { auth } from "@/lib/auth-client";
 import { usePathname } from "@/lib/client-navigation";
@@ -48,13 +49,6 @@ function Session() {
 	}, [path, session.data?.user, session.isPending]);
 	if (["/mobile/login", "/mobile/consent"].includes(path))
 		return <MobileAuthorization />;
-	if (path === "/mobile/callback")
-		return (
-			<p role="status">
-				Return to the Safety First Android app. If it did not open, check its
-				supported links setting and restart sign-in.
-			</p>
-		);
 	if (path === "/reset-password") return <SignIn reset />;
 	if (["/recover", "/forgot-password"].includes(path))
 		return <SignIn initialMode="recover" />;
@@ -78,9 +72,12 @@ function Session() {
 	);
 }
 export default function App() {
+	const path = usePathname();
 	return (
 		<main className="app-shell">
-			{auth ? (
+			{path === "/mobile/callback" ? (
+				<MobileCallback />
+			) : auth ? (
 				<AuthProvider>
 					<Session />
 				</AuthProvider>

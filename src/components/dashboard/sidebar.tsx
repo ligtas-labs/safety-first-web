@@ -160,13 +160,13 @@ export function Sidebar({
 				>
 					{collapsed ? (
 						<img
-							src="/safety-first-icon.svg"
+							src="/safety-first-icon.png"
 							alt="Safety First"
 							width={40}
 							height={40}
 						/>
 					) : (
-						<BrandLogo className="h-auto w-38" />
+						<BrandLogo className="h-auto w-38 max-w-full rounded-md bg-white px-2 py-1" />
 					)}
 				</button>
 				{links(collapsed)}
@@ -185,7 +185,7 @@ export function Sidebar({
 					>
 						<Menu />
 					</button>
-					<BrandLogo className="h-auto w-32" />
+					<BrandLogo className="h-auto w-32 max-w-full rounded-md bg-white px-2 py-1" />
 				</header>
 				{children}
 			</div>
@@ -197,7 +197,7 @@ export function Sidebar({
 			>
 				<div className="flex min-h-full flex-col gap-4">
 					<div className="flex items-center justify-between">
-						<BrandLogo className="h-auto w-36" />
+						<BrandLogo className="h-auto w-36 max-w-full rounded-md bg-white px-2 py-1" />
 						<button
 							type="button"
 							aria-label="Close navigation"

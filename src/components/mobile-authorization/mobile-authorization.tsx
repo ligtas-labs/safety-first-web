@@ -9,7 +9,6 @@ export function MobileAuthorization() {
 	if (!auth) throw new Error("Missing auth configuration");
 	const session = useAuth();
 	const query = location.search.slice(1);
-	const params = new URLSearchParams(query);
 	const consent = location.pathname === "/mobile/consent";
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -60,20 +59,15 @@ export function MobileAuthorization() {
 	return (
 		<AuthLayout>
 			<div className="auth-authorization">
-				<h1>
-					{consent
-						? "Authorize Safety First Android"
-						: "Continue to Safety First Android"}
-				</h1>
+				<h1>Continue to Safety First</h1>
 				<p className="auth-description">
-					Signed in as {session.data.user.email}.
+					You’re signed in as {session.data.user.email}.
 				</p>
 				{consent && (
-					<>
-						<p>Requested permissions: {params.get("scope")}</p>
-						<p>Service: {params.get("resource")}</p>
-						<p>Return address: {params.get("redirect_uri")}</p>
-					</>
+					<p>
+						Allow the Android app to use your name and email and keep you signed
+						in.
+					</p>
 				)}
 				<div className="auth-authorization-actions">
 					<Button
@@ -82,7 +76,7 @@ export function MobileAuthorization() {
 						disabled={busy}
 						onClick={() => send(true)}
 					>
-						{consent ? "Allow and return to app" : "Continue"}
+						{busy ? "Please wait…" : "Continue to app"}
 					</Button>
 					{consent && (
 						<Button
