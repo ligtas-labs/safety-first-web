@@ -19,12 +19,15 @@
 	padding: 1rem 1.25rem;
 }
 .auth-logo {
-	width: 9.75rem;
-	max-width: 100%;
-	border-radius: 0.5rem;
-	background: white;
-	padding: 0.25rem 0.5rem;
-	height: auto;
+	width: 11.25rem;
+	justify-self: center;
+}
+@media (width < 768px) {
+	.auth-brand {
+		background: #f0f6fc;
+		border-radius: 0 0 1rem 1rem;
+		padding: 1.5rem 1rem;
+	}
 }
 .auth-art,
 .auth-brand-copy {
@@ -294,6 +297,7 @@
 		grid-template-rows: auto minmax(clamp(11.5rem, 30svh, 19rem), 1fr) auto;
 	}
 	.auth-logo {
+		justify-self: start;
 		width: clamp(10rem, 15vw, 15rem);
 	}
 	.auth-art {

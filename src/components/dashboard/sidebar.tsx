@@ -166,7 +166,7 @@ export function Sidebar({
 							height={40}
 						/>
 					) : (
-						<BrandLogo className="h-auto w-38 max-w-full rounded-md bg-white px-2 py-1" />
+						<BrandLogo className="w-38" />
 					)}
 				</button>
 				{links(collapsed)}
@@ -185,7 +185,7 @@ export function Sidebar({
 					>
 						<Menu />
 					</button>
-					<BrandLogo className="h-auto w-32 max-w-full rounded-md bg-white px-2 py-1" />
+					<BrandLogo className="w-32" />
 				</header>
 				{children}
 			</div>
@@ -197,7 +197,7 @@ export function Sidebar({
 			>
 				<div className="flex min-h-full flex-col gap-4">
 					<div className="flex items-center justify-between">
-						<BrandLogo className="h-auto w-36 max-w-full rounded-md bg-white px-2 py-1" />
+						<BrandLogo className="w-36" />
 						<button
 							type="button"
 							aria-label="Close navigation"
