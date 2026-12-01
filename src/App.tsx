@@ -1,32 +1,18 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { lazy, Suspense, useEffect, useState } from "react";
-import { AuthProvider, useAuth } from "@/components/auth";
-import { LoadingState } from "@/components/loading";
-import { MobileAuthorization } from "@/components/mobile-authorization";
-import { MobileCallback } from "@/components/mobile-authorization/mobile-callback";
-import { SignIn } from "@/components/sign-in";
+import { useEffect } from "react";
+import { LoadingState } from "@/components/shared/loading";
+import { AuthProvider, useAuth } from "@/features/auth";
 import { auth } from "@/lib/auth-client";
 import { usePathname } from "@/lib/client-navigation";
+import {
+	DashboardPage,
+	MobileAuthorizationPage,
+	MobileCallbackPage,
+	RecoverPasswordPage,
+	ResetPasswordPage,
+	SignInPage,
+} from "@/pages";
 import "./App.css";
 
-const Dashboard = lazy(() =>
-	import("@/components/dashboard").then(({ Dashboard }) => ({
-		default: Dashboard,
-	})),
-);
-
-function SignedIn({ name, email }: { name: string; email: string }) {
-	const [client] = useState(
-		() => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
-	);
-	return (
-		<QueryClientProvider client={client}>
-			<Suspense fallback={<LoadingState message="Loading dashboard…" />}>
-				<Dashboard name={name} email={email} />
-			</Suspense>
-		</QueryClientProvider>
-	);
-}
 function Session() {
 	const session = useAuth();
 	const path = usePathname();
@@ -48,23 +34,18 @@ function Session() {
 			history.replaceState(null, "", "/sign-in");
 	}, [path, session.data?.user, session.isPending]);
 	if (["/mobile/login", "/mobile/consent"].includes(path))
-		return <MobileAuthorization />;
-	if (path === "/reset-password") return <SignIn reset />;
+		return <MobileAuthorizationPage />;
+	if (path === "/reset-password") return <ResetPasswordPage />;
 	if (["/recover", "/forgot-password"].includes(path))
-		return <SignIn initialMode="recover" />;
+		return <RecoverPasswordPage />;
 	if (session.isInitializing && !session.data?.user)
 		return <LoadingState message="Checking your session…" />;
 	if (!session.data?.user) {
-		return (
-			<SignIn
-				key={path}
-				initialMode={path === "/sign-up" ? "signup" : "signin"}
-			/>
-		);
+		return <SignInPage key={path} signup={path === "/sign-up"} />;
 	}
 
 	return (
-		<SignedIn
+		<DashboardPage
 			key={session.data.user.id}
 			name={session.data.user.name}
 			email={session.data.user.email}
@@ -76,7 +57,7 @@ export default function App() {
 	return (
 		<main className="app-shell">
 			{path === "/mobile/callback" ? (
-				<MobileCallback />
+				<MobileCallbackPage />
 			) : auth ? (
 				<AuthProvider>
 					<Session />

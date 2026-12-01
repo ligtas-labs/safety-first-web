@@ -50,11 +50,11 @@ Use Vitest for pure logic and React Testing Library for rendered behavior. Coloc
 
 ## Code organization
 
-Place feature-owned components, hooks, queries, validation and types in `src/features/<feature>/` as each workflow lands. Colocate tests with the behavior. Move genuinely shared UI and API configuration to `src/shared/ui/` and `src/shared/api/` when multiple callers need them. Keep Vite's entry points and the route tree at the app boundary. Preserve existing URLs and deep-link refresh.
+Name route screens in `src/pages/` with PascalCase and a `Page` suffix. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh.
 
 Use PascalCase for components and types, camelCase for hooks and functions, and kebab-case for URL paths. Follow TypeScript and Biome configuration. Keep server state in TanStack Query when wiring the API, scope cache keys by the relevant account and resource, and clear protected cached data on logout or revoked access.
 
-Reference: [React + TypeScript folder structure](https://dev.to/pramod_boda/industry-standard-react-typescript-folder-structure-c7d).
+[React + Vite folder structure guide](https://sandeshrathnayake.medium.com/mastering-modern-react-vite-folder-structure-a-production-ready-guide-for-scalable-applications-9ad8e233f8b9)
 
 ## Pull request checklist
 

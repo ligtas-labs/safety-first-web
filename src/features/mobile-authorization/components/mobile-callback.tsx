@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BrandLogo } from "@/components/branding";
+import { BrandLogo } from "@/components/shared/branding";
 import { Button } from "@/components/ui";
 
 export function MobileCallback() {

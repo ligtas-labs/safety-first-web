@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
-import { Dashboard } from "@/components/dashboard";
-import { SignIn } from "@/components/sign-in";
+import { SignIn } from "@/features/auth";
+import { Dashboard } from "@/features/dashboard";
 
 const mocks = vi.hoisted(() => ({
 	api: vi.fn(),

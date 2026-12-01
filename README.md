@@ -66,12 +66,14 @@ The smoke test verifies the starter's visible counter interaction without a back
 | Path | Purpose |
 | --- | --- |
 | `index.html`, `src/main.tsx` | Vite entry and React mount |
-| `src/App.tsx`, `src/App.test.tsx` | Starter app and interaction test |
+| `src/App.tsx`, `src/App.test.tsx` | Route selection and app-level interaction tests |
+| `src/pages/`, `src/layouts/`, `src/features/` | Route screens, persistent shells and product features |
+| `src/components/ui/`, `src/components/shared/` | Reusable primitives, branding and loading |
 | `src/index.css`, `src/assets/`, `public/` | Global styles, imported assets and static files |
 | `Dockerfile`, `nginx.conf`, `.github/workflows/image.yml` | Build checks and SPA serving |
 | `docs/` | Product requirements and technical design |
 
-Add new product features under `src/features/<feature>/` as they land and keep cross-feature code in `src/shared/` when needed. See the [React + TypeScript folder structure reference](https://dev.to/pramod_boda/industry-standard-react-typescript-folder-structure-c7d).
+Name route screens in `src/pages/` with PascalCase and a `Page` suffix. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh. [React + Vite folder structure guide](https://sandeshrathnayake.medium.com/mastering-modern-react-vite-folder-structure-a-production-ready-guide-for-scalable-applications-9ad8e233f8b9)
 
 ## Deployment
 
@@ -80,7 +82,7 @@ docker build -t safety-first-web:local .
 docker run --rm -p 8080:8080 safety-first-web:local
 ```
 
-Open `http://localhost:8080`. The image build runs lint, type checking, tests and the production build. Web and API images run behind Caddy on the Ubuntu VPS. Coordinate deployments using the [API deployment runbook](https://github.com/ligtas-labs/safety-first-api/blob/setup/lig-7-foundation/docs/deployment.md).
+Open `http://localhost:8080`. The image build runs lint, type checking, tests and the production build. Web and API images run behind Caddy on the Ubuntu VPS. Coordinate deployments using the [API deployment runbook](https://github.com/ligtas-labs/safety-first-api/blob/development/docs/deployment.md).
 
 ## Contributing
 
@@ -94,6 +96,22 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Linear issue workflow, testing e
 
 ## Authentication
 
-Set VITE_NEON_AUTH_URL to the public Neon Auth base URL for the same branch as the API. Set VITE_API_BASE_URL to the API origin. Local builds read these variables at build time. Container builds accept both as build arguments. The image workflow reads STAGING_NEON_AUTH_URL and PRODUCTION_NEON_AUTH_URL from repository variables.
+Set VITE_NEON_AUTH_URL to the public Neon Auth base URL for the same branch as the API. Set VITE_API_BASE_URL to the API origin. Local builds read these variables at build time. Container builds accept both as build arguments.
+
+### GitHub Actions configuration
+
+In the web repository, open **Settings ? Secrets and variables ? Actions ? Variables** and set:
+
+| Repository variable | Value |
+| --- | --- |
+| `STAGING_API_URL` | Public HTTPS origin of the development API |
+| `STAGING_NEON_AUTH_URL` | Public Neon Auth base URL for the development API?s Neon branch |
+| `PRODUCTION_NEON_AUTH_URL` | Public Neon Auth base URL for the production API?s Neon branch |
+| `IMAGE_PLATFORM` | VPS architecture. The workflow defaults to `linux/amd64`. Use `linux/arm64` for ARM64. |
+| `DEPLOY_DEVELOPMENT` | Set to `true` to deploy web automatically after a successful image build on `development`. |
+
+For automatic development delivery, open **Settings ? Environments ? development**. Set the environment variable `VPS_HOST` and add environment secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`. The workflow connects as `deploy` and invokes `/opt/safety-first/release.sh`. Keep the SSH key in GitHub secrets and use the host key verified through the VPS provider console.
+
+The production API origin is set in the web image workflow. GitHub variable changes take effect in a fresh build because Vite embeds those values in the image. Rerun the relevant branch?s Container workflow after changing a build variable, then verify the new image digest. Development deploys automatically when enabled. Production uses the API repository?s release workflow with the tested web and API image digests.
 
 Use the Neon branch email verification code during student signup. Organization selection follows verification. Teachers must be provisioned operationally before creating an organization or accepting an email invitation. API authorization controls which account, classes, and directory entries appear.

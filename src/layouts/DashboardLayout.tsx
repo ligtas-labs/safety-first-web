@@ -18,7 +18,7 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { BrandLogo } from "@/components/branding";
+import { BrandLogo } from "@/components/shared/branding";
 import { navigate } from "@/lib/client-navigation";
 
 const overview = { path: "/dashboard", label: "Overview", icon: House };
@@ -71,7 +71,7 @@ export const studentPages = [
 	},
 ];
 
-export function Sidebar({
+export function DashboardLayout({
 	teacher,
 	path,
 	children,

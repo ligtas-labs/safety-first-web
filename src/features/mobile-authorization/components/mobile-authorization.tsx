@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useAuth } from "@/components/auth";
-import { LoadingState } from "@/components/loading";
-import { AuthLayout, SignIn } from "@/components/sign-in";
+import { LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
+import { SignIn, useAuth } from "@/features/auth";
+import { AuthLayout } from "@/layouts/AuthLayout";
 import { auth, navigateOAuth } from "@/lib/auth-client";
 
 export function MobileAuthorization() {

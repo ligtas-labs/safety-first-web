@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BrandLogo } from "@/components/branding";
+import { BrandLogo } from "@/components/shared/branding";
 import "./auth.css";
 
 export function AuthLayout({ children }: { children: ReactNode }) {

@@ -1,14 +1,18 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
-import { LoadingState } from "@/components/loading";
+import { LoadingState } from "@/components/shared/loading";
 import { Badge, Button, Input } from "@/components/ui";
+import {
+	DashboardLayout,
+	studentPages,
+	teacherPages,
+} from "@/layouts/DashboardLayout";
 import { ApiError, api, auth } from "@/lib/auth-client";
 import { navigate, usePathname } from "@/lib/client-navigation";
 import { requestedTeacherSignup } from "@/lib/signup-intent";
 import { AccountMenu } from "./account-menu";
 import { ClassCard } from "./class-card";
 import { OrganizationDirectory } from "./organization-directory";
-import { Sidebar, studentPages, teacherPages } from "./sidebar";
 
 type Org = { id: string; name: string; description: string };
 type Account = {
@@ -248,7 +252,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		/>
 	);
 	return (
-		<Sidebar
+		<DashboardLayout
 			teacher={teacher}
 			path={overview ? "/dashboard" : path}
 			account={accountMenu}
@@ -576,6 +580,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					{message}
 				</p>
 			</div>
-		</Sidebar>
+		</DashboardLayout>
 	);
 }

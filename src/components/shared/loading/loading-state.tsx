@@ -1,4 +1,4 @@
-import { BrandLogo } from "@/components/branding";
+import { BrandLogo } from "@/components/shared/branding";
 
 export function LoadingState({
 	message,

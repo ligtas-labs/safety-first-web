@@ -8,10 +8,10 @@ import {
 	InputOTPGroup,
 	InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { AuthLayout } from "@/layouts/AuthLayout";
 import { auth, navigateOAuth } from "@/lib/auth-client";
 import { rememberTeacherSignup } from "@/lib/signup-intent";
 import { AuthFieldError } from "./auth-field-error";
-import { AuthLayout } from "./auth-layout";
 import { authDefaults, authSchemas, fieldError } from "./auth-validation";
 import { PasswordField } from "./password-field";
 import { SignInButton } from "./sign-in-button";

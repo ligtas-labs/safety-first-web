@@ -12,7 +12,8 @@ import { MobileAuthorization } from "./mobile-authorization";
 import { MobileCallback } from "./mobile-callback";
 
 const mocks = vi.hoisted(() => ({ fetch: vi.fn(), navigate: vi.fn() }));
-vi.mock("@/components/auth", () => ({
+vi.mock("@/features/auth", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/features/auth")>()),
 	useAuth: () => ({ data: { user: { email: "student@example.test" } } }),
 }));
 vi.mock("@/lib/auth-client", () => ({

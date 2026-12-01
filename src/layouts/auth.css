@@ -304,7 +304,7 @@
 		display: block;
 		align-self: stretch;
 		margin-inline: calc(clamp(1.5rem, 3.6vw, 4rem) * -1);
-		background-image: url("../../assets/auth-construction.webp");
+		background-image: url("../assets/auth-construction.webp");
 		background-position: center;
 		background-size: cover;
 		border-block: 1px solid var(--sidebar-border);

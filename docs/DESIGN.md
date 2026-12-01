@@ -2,7 +2,7 @@
 
 ## Implemented foundation and feature layout
 
-Keep `index.html`, `src/main.tsx`, global styles and assets in their Vite locations. The starter view has no product route definitions. When routing lands, use a route tree composed at the app entry and preserve URLs and deep-link refresh. Place owned UI, queries and validation under `src/features/<feature>/` as classes, assignments, progress and feedback land. Add shared UI and API client configuration in `src/shared/ui/` and `src/shared/api/` when a caller needs them.
+Name route screens in `src/pages/` with PascalCase and a `Page` suffix. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh.
 
 ## Planned integration
 
