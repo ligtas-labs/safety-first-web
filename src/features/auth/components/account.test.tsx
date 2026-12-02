@@ -1,0 +1,437 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeAll, expect, test, vi } from "vitest";
+import { SignIn } from "@/features/auth";
+import { Dashboard } from "@/features/dashboard";
+
+import { ApiError } from "@/lib/auth-client";
+
+const mocks = vi.hoisted(() => ({
+	api: vi.fn(),
+	signup: vi.fn(),
+	verify: vi.fn(),
+	signin: vi.fn(),
+	recover: vi.fn(),
+	reset: vi.fn(),
+	logout: vi.fn(),
+}));
+vi.mock("@/lib/auth-client", () => ({
+	api: mocks.api,
+	ApiError: class extends Error {
+		readonly status: number;
+		constructor(status: number) {
+			super("Access denied");
+			this.status = status;
+		}
+	},
+	auth: {
+		signUp: { email: mocks.signup },
+		signIn: { email: mocks.signin },
+		$fetch: mocks.verify,
+		requestPasswordReset: mocks.recover,
+		resetPassword: mocks.reset,
+		signOut: mocks.logout,
+	},
+}));
+beforeAll(() => {
+	if (!document.elementFromPoint)
+		Object.defineProperty(document, "elementFromPoint", { value: () => null });
+	if (!Element.prototype.getAnimations)
+		Object.defineProperty(Element.prototype, "getAnimations", {
+			configurable: true,
+			value: () => [],
+		});
+});
+afterEach(() => {
+	cleanup();
+	vi.restoreAllMocks();
+	vi.resetAllMocks();
+	history.replaceState(null, "", "/");
+});
+test("signup moves to verification and submits the emailed code for that address", async () => {
+	const user = userEvent.setup();
+	mocks.signup.mockResolvedValue({ error: null });
+	mocks.verify.mockResolvedValue({ error: null });
+	const onVerified = vi.fn();
+	history.replaceState(null, "", "/mobile/login?state=fixture");
+	render(
+		<SignIn
+			initialMode="signup"
+			oauthQuery="state=fixture"
+			onVerified={onVerified}
+		/>,
+	);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	await user.type(screen.getByLabelText("Password"), "synthetic123");
+	const confirmation = screen.getByLabelText("Confirm password", {
+		exact: true,
+	});
+	await user.type(confirmation, "different123");
+	const continueButton = screen.getByRole("button", { name: "Continue" });
+	await user.click(continueButton);
+	expect(await screen.findByText("Passwords do not match.")).toBeDefined();
+	expect(confirmation).toHaveProperty("value", "different123");
+	await user.clear(confirmation);
+	await user.type(confirmation, "synthetic123");
+	await user.click(continueButton);
+	expect(document.activeElement).toBe(
+		screen.getByRole("heading", { name: "Set up your profile" }),
+	);
+	expect(
+		screen
+			.getByText("Profile details")
+			.closest("li")
+			?.getAttribute("aria-current"),
+	).toBe("step");
+	await user.type(screen.getByLabelText("Display name"), "Sam");
+	await user.click(
+		screen.getByRole("button", { name: "Send verification code" }),
+	);
+	const codeInput = await screen.findByLabelText("Verification code");
+	expect(mocks.signup).toHaveBeenCalledWith(
+		expect.objectContaining({
+			email: "sam@example.test",
+			password: "synthetic123",
+			name: "Sam",
+		}),
+	);
+	expect(document.activeElement).toBe(
+		screen.getByRole("heading", { name: "Verify email" }),
+	);
+	expect(
+		screen
+			.getByText("Verify email", { selector: "li span" })
+			.closest("li")
+			?.getAttribute("aria-current"),
+	).toBe("step");
+	const resend = screen.getByRole("button", {
+		name: "Resend verification code",
+	});
+	expect(resend).toHaveProperty("disabled", true);
+	expect(screen.getByText(/Request another code in \d+s/)).toBeDefined();
+	const time = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 61_000);
+	await waitFor(() => expect(resend).toHaveProperty("disabled", false), {
+		timeout: 2000,
+	});
+	await user.click(resend);
+	expect(mocks.verify).toHaveBeenCalledWith(
+		"/email-otp/send-verification-otp",
+		{
+			method: "POST",
+			body: { email: "sam@example.test", type: "email-verification" },
+		},
+	);
+	expect(await screen.findByText(/New code requested/)).toBeDefined();
+	expect(resend).toHaveProperty("disabled", true);
+	time.mockRestore();
+	await user.click(codeInput);
+	await user.type(codeInput, "01x2");
+	expect(codeInput).toHaveProperty("value", "012");
+	await user.paste("345");
+	await user.click(screen.getByRole("button", { name: "Verify email" }));
+	await waitFor(() => expect(onVerified).toHaveBeenCalledOnce());
+	expect(mocks.verify).toHaveBeenCalledWith("/email-otp/verify-email", {
+		method: "POST",
+		body: { email: "sam@example.test", otp: "012345" },
+	});
+});
+test("a failed sign-in displays the provider error", async () => {
+	const user = userEvent.setup();
+	mocks.signin.mockResolvedValue({
+		error: { status: 401, message: "Invalid credentials" },
+	});
+	render(<SignIn />);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	await user.type(screen.getByLabelText("Password"), "wrong");
+	await user.click(screen.getByRole("button", { name: "Sign in" }));
+	expect(await screen.findByText("Invalid email or password.")).toBeDefined();
+});
+test("invalid sign-in inputs show their reason and clear as they are corrected", async () => {
+	const user = userEvent.setup();
+	mocks.signin.mockResolvedValue({ error: null });
+	render(<SignIn />);
+	const email = screen.getByLabelText("Email");
+	const password = screen.getByLabelText("Password");
+	await user.type(email, "invalid");
+	await user.click(screen.getByRole("button", { name: "Sign in" }));
+	expect(email.getAttribute("aria-invalid")).toBe("true");
+	expect(password.getAttribute("aria-invalid")).toBe("true");
+	expect(screen.getByText("Enter a valid email address.")).toBeDefined();
+	expect(screen.getByText("Enter your password.")).toBeDefined();
+	expect(mocks.signin).not.toHaveBeenCalled();
+	await user.clear(email);
+	await user.type(email, "sam@example.test");
+	await user.type(password, "synthetic123");
+	expect(email.getAttribute("aria-invalid")).toBeNull();
+	expect(password.getAttribute("aria-invalid")).toBeNull();
+	await user.click(screen.getByRole("button", { name: "Sign in" }));
+	await waitFor(() => expect(mocks.signin).toHaveBeenCalledOnce());
+});
+test("signing out clears private query data and returns to the sign-in route", async () => {
+	mocks.api.mockImplementation(async (path) =>
+		path === "account"
+			? { status: "active", role: "student", displayName: "Sample Student" }
+			: [],
+	);
+	mocks.logout.mockResolvedValue({ error: null });
+	const cache = new QueryClient();
+	render(
+		<QueryClientProvider client={cache}>
+			<Dashboard name="Sample Student" />
+		</QueryClientProvider>,
+	);
+	await screen.findByRole("heading", { name: "Student dashboard" });
+	expect(cache.getQueryData(["account"])).toBeDefined();
+	const user = userEvent.setup();
+	await user.click(screen.getByRole("button", { name: "Account menu" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(cache.getQueryData(["account"])).toBeUndefined();
+	expect(cache.getQueryData(["classes"])).toBeUndefined();
+});
+test("an expired recovery link displays the provider error", async () => {
+	history.replaceState(null, "", "/reset-password?token=expired-fixture");
+	mocks.reset.mockResolvedValue({ error: { message: "Link expired" } });
+	const user = userEvent.setup();
+	render(<SignIn reset />);
+	await user.type(screen.getByLabelText("Password"), "replacement123");
+	await user.click(screen.getByRole("button", { name: "Set new password" }));
+	expect(await screen.findByText("Link expired")).toBeDefined();
+});
+test("requests recovery without exposing account existence", async () => {
+	const user = userEvent.setup();
+	mocks.recover.mockResolvedValue({ error: null });
+	render(<SignIn initialMode="recover" />);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	await user.click(screen.getByRole("button", { name: "Forgot password" }));
+	expect(
+		await screen.findByText(/If the address has an account/),
+	).toBeDefined();
+});
+test("shows a recovery service error and allows another request", async () => {
+	const user = userEvent.setup();
+	mocks.recover
+		.mockResolvedValueOnce({
+			error: { message: "Recovery is temporarily unavailable." },
+		})
+		.mockResolvedValueOnce({ error: null });
+	render(<SignIn initialMode="recover" />);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	const submit = screen.getByRole("button", { name: "Forgot password" });
+	await user.click(submit);
+	expect((await screen.findByRole("alert")).textContent).toBe(
+		"Recovery is temporarily unavailable.",
+	);
+	await user.click(submit);
+	expect(
+		await screen.findByText(/If the address has an account/),
+	).toBeDefined();
+});
+test.each(["student", "teacher"])(
+	"active %s sees their role-specific class controls",
+	async (role) => {
+		mocks.api.mockImplementation(async (path) =>
+			path === "account"
+				? {
+						status: "active",
+						role,
+						email: "user@example.test",
+						displayName: "Casey",
+						organization: { name: "School", isManager: false },
+					}
+				: [],
+		);
+		const cache = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+		render(
+			<QueryClientProvider client={cache}>
+				<Dashboard name="Casey" />
+			</QueryClientProvider>,
+		);
+		expect(
+			await screen.findByRole("heading", {
+				name: role === "student" ? "Student dashboard" : "Teacher dashboard",
+			}),
+		).toBeDefined();
+		expect(
+			screen.getByRole("link", {
+				name: role === "student" ? "My Classes" : "Classes",
+			}),
+		).toBeDefined();
+		const user = userEvent.setup();
+		expect(screen.queryByLabelText("Display name")).toBeNull();
+		await user.click(screen.getByRole("button", { name: "Account menu" }));
+		expect(
+			screen.queryByRole("menuitem", { name: "Organization management" }),
+		).toBeNull();
+		await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
+		expect(location.pathname).toBe("/account/settings");
+		await user.clear(await screen.findByLabelText("Display name"));
+		await user.type(screen.getByLabelText("Display name"), "New name");
+		await user.click(screen.getByRole("button", { name: "Save profile" }));
+		await waitFor(() =>
+			expect(mocks.api).toHaveBeenCalledWith("account", "PATCH", {
+				displayName: "New name",
+			}),
+		);
+	},
+);
+
+test("a manager opens organization settings from the sidebar without loading them on the dashboard", async () => {
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { name: "School", isManager: true },
+			};
+		if (path === "organization/directory")
+			return {
+				organization: { name: "School", description: "Training" },
+				classes: [],
+				people: [],
+			};
+		return [];
+	});
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Sample Teacher" />
+		</QueryClientProvider>,
+	);
+	await screen.findByRole("heading", { name: "Teacher dashboard" });
+	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
+	const user = userEvent.setup();
+	await user.click(screen.getByRole("link", { name: "Organization" }));
+	expect(
+		await screen.findByRole("heading", { name: "Organization management" }),
+	).toBeDefined();
+	expect(location.pathname).toBe("/organization/settings");
+	expect(screen.queryByRole("heading", { name: "My classes" })).toBeNull();
+});
+
+test("Android browser sign-in resumes the handoff when Neon returns a session without a redirect", async () => {
+	const user = userEvent.setup();
+	const onOAuthSignedIn = vi.fn();
+	mocks.verify.mockResolvedValue({ data: {}, error: null });
+	render(
+		<SignIn oauthQuery="state=fixture" onOAuthSignedIn={onOAuthSignedIn} />,
+	);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	await user.type(screen.getByLabelText("Password"), "synthetic123");
+	await user.click(screen.getByRole("button", { name: "Sign in" }));
+	await waitFor(() => expect(onOAuthSignedIn).toHaveBeenCalledOnce());
+});
+
+test("a teacher can see a class code again in a dashboard with an empty cache", async () => {
+	const classroom = { id: "class-1", name: "Site inspection", term: "Term 1" };
+	let joinCode: string | null = null;
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				id: "teacher-1",
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "classes") return [{ ...classroom, joinCode }];
+		if (path === "classes/class-1/join-code") {
+			joinCode = "DEMO3401";
+			return { id: classroom.id, joinCode };
+		}
+		throw new Error("Unexpected request");
+	});
+	const view = () => (
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>
+	);
+	history.replaceState(null, "", "/classes");
+	const first = render(view());
+	const user = userEvent.setup();
+	await user.click(
+		await screen.findByRole("button", { name: "Set up class code" }),
+	);
+	expect(await screen.findByText("DEMO3401")).toBeDefined();
+	first.unmount();
+	render(view());
+	expect(await screen.findByText("DEMO3401")).toBeDefined();
+	expect(
+		screen.queryByRole("button", { name: "Set up class code" }),
+	).toBeNull();
+});
+
+test.each(["classes", "organization/directory"])(
+	"hides cached records after %s access is revoked",
+	async (resource) => {
+		const cache = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+		const isClasses = resource === "classes";
+		history.replaceState(
+			null,
+			"",
+			isClasses ? "/classes/private" : "/organization/settings",
+		);
+		cache.setQueryData(
+			[isClasses ? "classes" : "directory"],
+			isClasses
+				? [{ id: "private", name: "Private class", term: "Fall" }]
+				: {
+						organization: { name: "Private school", description: "" },
+						people: [],
+						classes: [],
+					},
+		);
+		mocks.api.mockImplementation(async (path) => {
+			if (path === resource) throw new ApiError(403);
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { isManager: true },
+			};
+		});
+		render(
+			<QueryClientProvider client={cache}>
+				<Dashboard name="Casey" />
+			</QueryClientProvider>,
+		);
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			isClasses ? "access to this class" : "access to this page",
+		);
+		await waitFor(() =>
+			expect(
+				cache.getQueryData([isClasses ? "classes" : "directory"]),
+			).toBeUndefined(),
+		);
+		expect(mocks.logout).not.toHaveBeenCalled();
+		if (isClasses) {
+			await userEvent.click(
+				screen.getByRole("button", { name: "Back to classes" }),
+			);
+			expect(location.pathname).toBe("/classes");
+		}
+		expect(screen.queryAllByText("Private class")).toHaveLength(0);
+		expect(screen.queryByDisplayValue("Private school")).toBeNull();
+	},
+);
+
+test("an expired API session clears protected data and redirects to sign-in", async () => {
+	history.replaceState(null, "", "/classes");
+	const cache = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
+	cache.setQueryData(["directory"], { private: true });
+	mocks.api.mockRejectedValue(new ApiError(401));
+	mocks.logout.mockRejectedValue(new Error("Offline"));
+	render(
+		<QueryClientProvider client={cache}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(history.state.sessionExpired).toBe(true);
+	expect(cache.getQueryData(["directory"])).toBeUndefined();
+});

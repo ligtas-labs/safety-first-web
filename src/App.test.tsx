@@ -1,17 +1,89 @@
 // @vitest-environment jsdom
-
-import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, expect, test } from "vitest";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
 import App from "./App";
 
-afterEach(cleanup);
-
-test("increments the visible count when the counter is clicked", async () => {
-	const user = userEvent.setup();
+const mock = vi.hoisted(() => ({
+	pending: false,
+	user: null as { id: string; email: string; name: string } | null,
+}));
+vi.mock("@/lib/auth-client", () => ({
+	auth: {
+		useSession: () => ({
+			data: mock.user ? { user: mock.user } : null,
+			isPending: mock.pending,
+		}),
+	},
+	api: (path: string) =>
+		Promise.resolve(
+			path === "account"
+				? {
+						status: "active",
+						role: "student",
+						displayName: "Synthetic Student",
+					}
+				: [],
+		),
+	ApiError: class extends Error {},
+}));
+afterEach(() => {
+	cleanup();
+	mock.pending = false;
+	mock.user = null;
+	history.replaceState(null, "", "/");
+});
+test.each([
+	["/sign-in", "Sign in"],
+	["/sign-up", "Create account"],
+	["/recover", "Forgot password"],
+])("%s opens its own auth form", (path, title) => {
+	history.replaceState(null, "", path);
 	render(<App />);
+	expect(screen.getByRole("heading", { name: title })).toBeDefined();
+	expect(screen.getByLabelText("Email")).toBeDefined();
+	expect(Boolean(screen.queryByLabelText("Password"))).toBe(
+		path !== "/recover",
+	);
+});
 
-	await user.click(screen.getByRole("button", { name: "Count is 0" }));
+test("keeps the auth form mounted during a background session check", () => {
+	const { rerender } = render(<App />);
+	const email = screen.getByLabelText("Email");
+	mock.pending = true;
+	rerender(<App />);
+	expect(screen.getByLabelText("Email")).toBe(email);
+});
 
-	expect(screen.getByRole("button", { name: "Count is 1" })).toBeDefined();
+test.each(["/dashboard", "/account/settings", "/organization/settings"])(
+	"a signed-out visitor opening %s is sent to sign-in",
+	async (path) => {
+		history.replaceState(null, "", path);
+		render(<App />);
+		expect(
+			await screen.findByRole("heading", { name: "Sign in" }),
+		).toBeDefined();
+		expect(location.pathname).toBe("/sign-in");
+	},
+);
+
+test("an expired session removes the signed-in dashboard", async () => {
+	history.replaceState(null, "", "/dashboard");
+	mock.user = {
+		id: "synthetic-student",
+		email: "sam@example.test",
+		name: "Synthetic Student",
+	};
+	const { rerender } = render(<App />);
+	await screen.findByRole(
+		"heading",
+		{ name: "Student dashboard" },
+		{ timeout: 4_000 },
+	);
+	mock.user = null;
+	rerender(<App />);
+	await screen.findByRole("heading", { name: "Sign in" });
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(
+		screen.queryByRole("heading", { name: "Student dashboard" }),
+	).toBeNull();
 });
