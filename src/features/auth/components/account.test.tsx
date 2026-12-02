@@ -398,8 +398,40 @@ test.each(["classes", "organization/directory"])(
 				<Dashboard name="Casey" />
 			</QueryClientProvider>,
 		);
-		await screen.findByRole("alert");
+		expect((await screen.findByRole("alert")).textContent).toContain(
+			isClasses ? "access to this class" : "access to this page",
+		);
+		await waitFor(() =>
+			expect(
+				cache.getQueryData([isClasses ? "classes" : "directory"]),
+			).toBeUndefined(),
+		);
+		expect(mocks.logout).not.toHaveBeenCalled();
+		if (isClasses) {
+			await userEvent.click(
+				screen.getByRole("button", { name: "Back to classes" }),
+			);
+			expect(location.pathname).toBe("/classes");
+		}
 		expect(screen.queryAllByText("Private class")).toHaveLength(0);
 		expect(screen.queryByDisplayValue("Private school")).toBeNull();
 	},
 );
+
+test("an expired API session clears protected data and redirects to sign-in", async () => {
+	history.replaceState(null, "", "/classes");
+	const cache = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
+	cache.setQueryData(["directory"], { private: true });
+	mocks.api.mockRejectedValue(new ApiError(401));
+	mocks.logout.mockRejectedValue(new Error("Offline"));
+	render(
+		<QueryClientProvider client={cache}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(history.state.sessionExpired).toBe(true);
+	expect(cache.getQueryData(["directory"])).toBeUndefined();
+});

@@ -229,7 +229,13 @@ export function SignIn({
 							else onOAuthSignedIn?.();
 						}
 						result = response;
-					} else result = await auth.signIn.email({ email, password });
+					} else {
+						result = await auth.signIn.email({ email, password });
+						if (!result.error && history.state?.sessionExpired === true) {
+							history.replaceState(null, "", "/dashboard");
+							window.dispatchEvent(new PopStateEvent("popstate"));
+						}
+					}
 					break;
 				case "verify":
 					result = await auth.$fetch("/email-otp/verify-email", {

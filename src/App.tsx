@@ -16,8 +16,10 @@ import "./App.css";
 function Session() {
 	const session = useAuth();
 	const path = usePathname();
+	const expired = path === "/sign-in" && history.state?.sessionExpired === true;
 	useEffect(() => {
 		if (
+			expired ||
 			path.startsWith("/mobile/") ||
 			["/reset-password", "/forgot-password", "/recover", "/invite"].includes(
 				path,
@@ -32,7 +34,7 @@ function Session() {
 			!["/", "/sign-in", "/sign-up"].includes(path)
 		)
 			history.replaceState(null, "", "/sign-in");
-	}, [path, session.data?.user, session.isPending]);
+	}, [expired, path, session.data?.user, session.isPending]);
 	if (["/mobile/login", "/mobile/consent"].includes(path))
 		return <MobileAuthorizationPage />;
 	if (path === "/reset-password") return <ResetPasswordPage />;
@@ -40,8 +42,10 @@ function Session() {
 		return <RecoverPasswordPage />;
 	if (session.isInitializing && !session.data?.user)
 		return <LoadingState message="Checking your session…" />;
-	if (!session.data?.user) {
-		return <SignInPage key={path} signup={path === "/sign-up"} />;
+	if (expired || !session.data?.user) {
+		return (
+			<SignInPage key={path} signup={path === "/sign-up"} expired={expired} />
+		);
 	}
 
 	return (

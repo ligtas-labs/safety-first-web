@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Badge, Button, Input } from "@/components/ui";
 import {
@@ -131,6 +131,30 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			(error) => error instanceof ApiError && error.status === status,
 		);
 	const err = denied(401) ?? denied(403) ?? errors.find(Boolean);
+	const [expired, setExpired] = useState(false);
+	const unauthorized = expired || !!denied(401);
+	const forbidden = !!denied(403);
+	useEffect(() => {
+		if (!unauthorized) return;
+		void cache.cancelQueries();
+		cache.clear();
+		history.replaceState({ sessionExpired: true }, "", "/sign-in");
+		window.dispatchEvent(new PopStateEvent("popstate"));
+		void auth?.signOut().catch(() => {});
+	}, [cache, unauthorized]);
+	useEffect(() => {
+		if (!forbidden || unauthorized) return;
+		for (const query of cache.getQueryCache().findAll()) {
+			const { error, data } = query.state;
+			if (
+				error instanceof ApiError &&
+				error.status === 403 &&
+				data !== undefined
+			) {
+				query.setState({ data: undefined });
+			}
+		}
+	});
 	async function signOut() {
 		setLocked(true);
 		setMessage("");
@@ -178,7 +202,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			await cache.invalidateQueries();
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
-				await signOut();
+				setExpired(true);
 				return;
 			}
 			setMessage(e instanceof Error ? e.message : "Unable to save.");
@@ -187,22 +211,20 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		}
 	}
 
-	if (err instanceof ApiError && err.status === 401) {
+	if (unauthorized) return <LoadingState message="Returning to sign-in?" />;
+	if (forbidden) {
 		return (
 			<div className="workspace">
-				<p role="alert">Your session expired.</p>
-				<Button type="button" onClick={signOut}>
-					Sign in again
-				</Button>
-			</div>
-		);
-	}
-	if (err instanceof ApiError && err.status === 403) {
-		return (
-			<div className="workspace">
-				<p role="alert">{err.message}</p>
+				<h1>Access denied</h1>
+				<p role="alert">
+					{detail
+						? "You don?t have access to this class."
+						: "You don?t have access to this page."}
+				</p>
+				{detail && (
+					<Button onClick={() => navigate("/classes")}>Back to classes</Button>
+				)}
 				<Button onClick={() => cache.invalidateQueries()}>Retry</Button>
-				<Button onClick={signOut}>Sign out</Button>
 			</div>
 		);
 	}
