@@ -6,6 +6,8 @@ import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { SignIn } from "@/features/auth";
 import { Dashboard } from "@/features/dashboard";
 
+import { ApiError } from "@/lib/auth-client";
+
 const mocks = vi.hoisted(() => ({
 	api: vi.fn(),
 	signup: vi.fn(),
@@ -17,7 +19,13 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/auth-client", () => ({
 	api: mocks.api,
-	ApiError: class extends Error {},
+	ApiError: class extends Error {
+		readonly status: number;
+		constructor(status: number) {
+			super("Access denied");
+			this.status = status;
+		}
+	},
 	auth: {
 		signUp: { email: mocks.signup },
 		signIn: { email: mocks.signin },
@@ -354,3 +362,44 @@ test("a teacher can see a class code again in a dashboard with an empty cache", 
 		screen.queryByRole("button", { name: "Set up class code" }),
 	).toBeNull();
 });
+
+test.each(["classes", "organization/directory"])(
+	"hides cached records after %s access is revoked",
+	async (resource) => {
+		const cache = new QueryClient({
+			defaultOptions: { queries: { retry: false } },
+		});
+		const isClasses = resource === "classes";
+		history.replaceState(
+			null,
+			"",
+			isClasses ? "/classes/private" : "/organization/settings",
+		);
+		cache.setQueryData(
+			[isClasses ? "classes" : "directory"],
+			isClasses
+				? [{ id: "private", name: "Private class", term: "Fall" }]
+				: {
+						organization: { name: "Private school", description: "" },
+						people: [],
+						classes: [],
+					},
+		);
+		mocks.api.mockImplementation(async (path) => {
+			if (path === resource) throw new ApiError(403);
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { isManager: true },
+			};
+		});
+		render(
+			<QueryClientProvider client={cache}>
+				<Dashboard name="Casey" />
+			</QueryClientProvider>,
+		);
+		await screen.findByRole("alert");
+		expect(screen.queryAllByText("Private class")).toHaveLength(0);
+		expect(screen.queryByDisplayValue("Private school")).toBeNull();
+	},
+);

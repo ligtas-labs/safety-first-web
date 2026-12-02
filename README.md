@@ -98,6 +98,10 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Linear issue workflow, testing e
 
 Set VITE_NEON_AUTH_URL to the public Neon Auth base URL for the same branch as the API. Set VITE_API_BASE_URL to the API origin. Local builds read these variables at build time. Container builds accept both as build arguments.
 
+### Android App Links
+
+For deployments that serve the Android callback, mount the environment's approved Digital Asset Links statement read-only at `/usr/share/nginx/html/.well-known/assetlinks.json`, or serve the statement at the same URL from the HTTPS reverse proxy. Use the installed app's package name and SHA-256 app-signing certificate fingerprint. After deploying, verify that `https://<callback-host>/.well-known/assetlinks.json` returns HTTP 200 and the expected JSON without a redirect. The stock web image returns 404 until the deployment supplies the statement.
+
 ### GitHub Actions configuration
 
 In the web repository, open **Settings ? Secrets and variables ? Actions ? Variables** and set:

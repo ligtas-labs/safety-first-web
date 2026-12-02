@@ -120,12 +120,17 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		enabled:
 			teacher && (organizationSettings || studentsPage) && isManager && !locked,
 	});
-	const err = [
+	const errors = [
 		account.error,
-		organizations.error,
-		classPage || overview || (studentsPage && teacher) ? classes.error : null,
-		organizationSettings || studentsPage ? directory.error : null,
-	].find(Boolean);
+		organizations.isEnabled ? organizations.error : null,
+		classes.isEnabled ? classes.error : null,
+		directory.isEnabled ? directory.error : null,
+	];
+	const denied = (status: number) =>
+		errors.find(
+			(error) => error instanceof ApiError && error.status === status,
+		);
+	const err = denied(401) ?? denied(403) ?? errors.find(Boolean);
 	async function signOut() {
 		setLocked(true);
 		setMessage("");
@@ -189,6 +194,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				<Button type="button" onClick={signOut}>
 					Sign in again
 				</Button>
+			</div>
+		);
+	}
+	if (err instanceof ApiError && err.status === 403) {
+		return (
+			<div className="workspace">
+				<p role="alert">{err.message}</p>
+				<Button onClick={() => cache.invalidateQueries()}>Retry</Button>
+				<Button onClick={signOut}>Sign out</Button>
 			</div>
 		);
 	}
