@@ -88,6 +88,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const studentsPage = path === "/students";
 	const [message, setMessage] = useState("");
 	const [busy, setBusy] = useState(false);
+	const [archiveCandidate, setArchiveCandidate] = useState<string>();
 	const [locked, setLocked] = useState(false);
 	const [invite] = useState(() =>
 		location.pathname === "/invite"
@@ -441,6 +442,84 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 								}
 							/>
 						))}
+						{detail && teacher && selectedClass && (
+							<div className="workspace-row" key={selectedClass.id}>
+								<form
+									onSubmit={(e) =>
+										change(
+											`classes/${selectedClass.id}`,
+											formValues(e),
+											"PATCH",
+											"Class details saved.",
+										)
+									}
+								>
+									<label htmlFor="edit-class-name">
+										Class name
+										<Input
+											id="edit-class-name"
+											name="name"
+											required
+											maxLength={160}
+											defaultValue={selectedClass.name}
+										/>
+									</label>
+									<label htmlFor="edit-class-term">
+										Term
+										<Input
+											id="edit-class-term"
+											name="term"
+											required
+											maxLength={80}
+											defaultValue={selectedClass.term}
+										/>
+									</label>
+									<Button disabled={busy} type="submit">
+										Save class details
+									</Button>
+								</form>
+								{archiveCandidate === selectedClass.id ? (
+									<fieldset>
+										<legend>Confirm class archive</legend>
+										<p>
+											Archiving removes the class from active views and
+											preserves its records.
+										</p>
+										<Button
+											type="button"
+											disabled={busy}
+											onClick={() =>
+												change(
+													`classes/${selectedClass.id}/archive`,
+													undefined,
+													"POST",
+													"Class archived.",
+												)
+											}
+										>
+											Confirm archive
+										</Button>
+										<Button
+											type="button"
+											variant="ghost"
+											disabled={busy}
+											onClick={() => setArchiveCandidate(undefined)}
+										>
+											Cancel
+										</Button>
+									</fieldset>
+								) : (
+									<Button
+										type="button"
+										variant="outline"
+										disabled={busy}
+										onClick={() => setArchiveCandidate(selectedClass.id)}
+									>
+										Archive class
+									</Button>
+								)}
+							</div>
+						)}
 						{!detail &&
 							(teacher ? (
 								<form onSubmit={(e) => change("classes", formValues(e))}>

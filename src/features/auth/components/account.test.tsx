@@ -435,3 +435,50 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	expect(history.state.sessionExpired).toBe(true);
 	expect(cache.getQueryData(["directory"])).toBeUndefined();
 });
+
+test("a teacher can edit and archive a class opened directly", async () => {
+	let classroom = { id: "class-1", name: "Site inspection", term: "Term 1" };
+	let archived = false;
+	mocks.api.mockImplementation(async (path, method, body) => {
+		if (path === "account")
+			return {
+				id: "teacher-1",
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "classes") return archived ? [] : [classroom];
+		if (path === "classes/class-1" && method === "PATCH") {
+			classroom = { ...classroom, ...(body as { name: string; term: string }) };
+			return undefined;
+		}
+		if (path === "classes/class-1/archive" && method === "POST") {
+			archived = true;
+			return undefined;
+		}
+		throw new Error("Unexpected request");
+	});
+	history.replaceState(null, "", "/classes/class-1");
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	const name = await screen.findByRole("textbox", { name: "Class name" });
+	await user.clear(name);
+	await user.type(name, "Revised inspection");
+	await user.click(screen.getByRole("button", { name: "Save class details" }));
+	expect(
+		await screen.findByRole("heading", { name: "Revised inspection" }),
+	).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Archive class" }));
+	await user.click(screen.getByRole("button", { name: "Cancel" }));
+	expect(archived).toBe(false);
+	await user.click(screen.getByRole("button", { name: "Archive class" }));
+	await user.click(screen.getByRole("button", { name: "Confirm archive" }));
+	expect(await screen.findByText("This class is unavailable.")).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Back to classes" }));
+	expect(location.pathname).toBe("/classes");
+	expect(screen.queryByRole("link", { name: "Revised inspection" })).toBeNull();
+});
