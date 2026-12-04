@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeAll, expect, test, vi } from "vitest";
 import { SignIn } from "@/features/auth";
@@ -36,6 +43,20 @@ vi.mock("@/lib/auth-client", () => ({
 	},
 }));
 beforeAll(() => {
+	if (!HTMLDialogElement.prototype.showModal) {
+		Object.defineProperties(HTMLDialogElement.prototype, {
+			showModal: {
+				value(this: HTMLDialogElement) {
+					this.open = true;
+				},
+			},
+			close: {
+				value(this: HTMLDialogElement) {
+					this.open = false;
+				},
+			},
+		});
+	}
 	if (!document.elementFromPoint)
 		Object.defineProperty(document, "elementFromPoint", { value: () => null });
 	if (!Element.prototype.getAnimations)
@@ -257,8 +278,8 @@ test.each(["student", "teacher"])(
 			}),
 		).toBeDefined();
 		expect(
-			screen.getByRole("link", {
-				name: role === "student" ? "My Classes" : "Classes",
+			screen.getByRole("heading", {
+				name: role === "student" ? "My classes" : "Your classes",
 			}),
 		).toBeDefined();
 		const user = userEvent.setup();
@@ -310,6 +331,13 @@ test("a manager opens organization settings from the sidebar without loading the
 	).toBeDefined();
 	expect(location.pathname).toBe("/organization/settings");
 	expect(screen.queryByRole("heading", { name: "My classes" })).toBeNull();
+	const classes = screen.getByRole("button", { name: "Classes" });
+	await user.click(classes);
+	expect(screen.getByRole("complementary", { name: "Classes" })).toBeDefined();
+	expect(location.pathname).toBe("/organization/settings");
+	await user.click(classes);
+	expect(screen.queryByRole("complementary", { name: "Classes" })).toBeNull();
+	expect(location.pathname).toBe("/organization/settings");
 });
 
 test("Android browser sign-in resumes the handoff when Neon returns a session without a redirect", async () => {
@@ -348,7 +376,7 @@ test("a teacher can see a class code again in a dashboard with an empty cache", 
 			<Dashboard name="Casey" />
 		</QueryClientProvider>
 	);
-	history.replaceState(null, "", "/classes");
+	history.replaceState(null, "", "/classes/class-1");
 	const first = render(view());
 	const user = userEvent.setup();
 	await user.click(
@@ -419,7 +447,7 @@ test.each(["classes", "organization/directory"])(
 );
 
 test("an expired API session clears protected data and redirects to sign-in", async () => {
-	history.replaceState(null, "", "/classes");
+	history.replaceState(null, "", "/classes/class-1");
 	const cache = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
@@ -468,10 +496,27 @@ test("a teacher can edit and archive a class opened directly", async () => {
 	const name = await screen.findByRole("textbox", { name: "Class name" });
 	await user.clear(name);
 	await user.type(name, "Revised inspection");
+	const edit = within(
+		screen
+			.getByRole("button", { name: "Save class details" })
+			.closest("form") as HTMLFormElement,
+	);
+	fireEvent.change(edit.getByLabelText("Start date"), {
+		target: { value: "2026-12-01" },
+	});
+	fireEvent.change(edit.getByLabelText("End date"), {
+		target: { value: "2026-12-30" },
+	});
 	await user.click(screen.getByRole("button", { name: "Save class details" }));
 	expect(
 		await screen.findByRole("heading", { name: "Revised inspection" }),
 	).toBeDefined();
+	expect(mocks.api).toHaveBeenCalledWith("classes/class-1", "PATCH", {
+		name: "Revised inspection",
+		startsOn: "2026-12-01",
+		endsOn: "2026-12-30",
+		term: "2026-12-01 to 2026-12-30",
+	});
 	await user.click(screen.getByRole("button", { name: "Archive class" }));
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
 	expect(archived).toBe(false);
@@ -480,5 +525,69 @@ test("a teacher can edit and archive a class opened directly", async () => {
 	expect(await screen.findByText("This class is unavailable.")).toBeDefined();
 	await user.click(screen.getByRole("button", { name: "Back to classes" }));
 	expect(location.pathname).toBe("/classes");
+	expect(screen.getByRole("complementary", { name: "Classes" })).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Close classes" }));
+	expect(location.pathname).toBe("/dashboard");
+	expect(screen.queryByRole("complementary", { name: "Classes" })).toBeNull();
 	expect(screen.queryByRole("link", { name: "Revised inspection" })).toBeNull();
+});
+
+test("class creation sends the date range and the legacy term label", async () => {
+	mocks.api.mockImplementation(async (path, method) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "classes" && method === "POST")
+			return { id: "class-1", joinCode: "DEMO3401" };
+		return [];
+	});
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Sample Teacher" />
+		</QueryClientProvider>,
+	);
+	const user = userEvent.setup();
+	await user.click(await screen.findByRole("button", { name: "Classes" }));
+	await user.click(screen.getByRole("button", { name: "Create class" }));
+	await user.type(screen.getByLabelText("Class name"), "December class");
+	fireEvent.change(screen.getByLabelText("Start date"), {
+		target: { value: "2026-12-01" },
+	});
+	fireEvent.change(screen.getByLabelText("End date"), {
+		target: { value: "2026-11-30" },
+	});
+	const dialog = within(screen.getByRole("dialog", { name: "Create class" }));
+	await user.click(dialog.getByRole("button", { name: "Create class" }));
+	expect(dialog.getByRole("alert").textContent).toContain(
+		"End date must be on or after the start date.",
+	);
+	expect(
+		mocks.api.mock.calls.some(
+			([path, method]) => path === "classes" && method === "POST",
+		),
+	).toBe(false);
+	fireEvent.change(screen.getByLabelText("End date"), {
+		target: { value: "2026-12-30" },
+	});
+	await user.click(
+		within(screen.getByRole("dialog", { name: "Create class" })).getByRole(
+			"button",
+			{ name: "Create class" },
+		),
+	);
+	await waitFor(() =>
+		expect(mocks.api).toHaveBeenCalledWith("classes", "POST", {
+			name: "December class",
+			startsOn: "2026-12-01",
+			endsOn: "2026-12-30",
+			term: "2026-12-01 to 2026-12-30",
+		}),
+	);
+	await waitFor(() =>
+		expect(screen.queryByRole("dialog", { name: "Create class" })).toBeNull(),
+	);
+	expect(screen.getByRole("status").textContent).toContain("DEMO3401");
 });

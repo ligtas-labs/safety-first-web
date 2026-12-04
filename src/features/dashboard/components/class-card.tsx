@@ -1,10 +1,14 @@
+import { ArrowRight } from "lucide-react";
+import classBanner from "@/assets/auth-construction.webp";
 import { Badge, Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
+import { formatClassDates } from "./class-dates";
 import type { ClassRow } from "./dashboard";
 
 export function ClassCard({
 	classroom,
 	detail,
+	preview = false,
 	code,
 	teacher,
 	busy,
@@ -13,14 +17,18 @@ export function ClassCard({
 }: {
 	classroom: ClassRow;
 	detail?: boolean;
+	preview?: boolean;
 	code?: string;
 	teacher: boolean;
-	busy: boolean;
-	generate: () => void;
-	approve: (id: string) => void;
+	busy?: boolean;
+	generate?: () => void;
+	approve?: (id: string) => void;
 }) {
 	return (
-		<article className="workspace-row">
+		<article className={detail ? "workspace-row" : "workspace-row class-tile"}>
+			{!detail && (
+				<img className="class-tile-banner" src={classBanner} alt="" />
+			)}
 			{!detail && (
 				<h3>
 					<a
@@ -35,13 +43,34 @@ export function ClassCard({
 					</a>
 				</h3>
 			)}
-			<p>
-				{classroom.term}{" "}
-				{classroom.status && (
-					<Badge variant="secondary">{classroom.status}</Badge>
+			<dl className="class-card-facts">
+				{classroom.teacherName && (
+					<div>
+						<dt>Instructor</dt>
+						<dd>{classroom.teacherName}</dd>
+					</div>
 				)}
-			</p>
-			{teacher && (
+				<div>
+					<dt>{classroom.startsOn && classroom.endsOn ? "Dates" : "Term"}</dt>
+					<dd>{formatClassDates(classroom)}</dd>
+				</div>
+				{preview && teacher && (
+					<div>
+						<dt>Join code</dt>
+						<dd>
+							{classroom.joinCode ? (
+								<code>{classroom.joinCode}</code>
+							) : (
+								"Pending setup"
+							)}
+						</dd>
+					</div>
+				)}
+			</dl>
+			{classroom.status && (
+				<Badge variant="secondary">{classroom.status}</Badge>
+			)}
+			{teacher && !preview && (
 				<div className="class-code-actions">
 					{code ? (
 						<p>
@@ -62,18 +91,39 @@ export function ClassCard({
 					)}
 				</div>
 			)}
-			{classroom.requests?.map((request) => (
-				<div className="class-request" key={request.id}>
-					<span>{request.displayName}</span>
-					<Button
-						type="button"
-						disabled={busy}
-						onClick={() => approve(request.id)}
+			{!preview &&
+				classroom.requests?.map((request) => (
+					<div className="class-request" key={request.id}>
+						<span>{request.displayName}</span>
+						<Button
+							type="button"
+							disabled={busy}
+							onClick={() => approve?.(request.id)}
+						>
+							Approve enrollment
+						</Button>
+					</div>
+				))}
+			{!detail && (
+				<footer className="class-tile-footer">
+					<a
+						href={`/classes/${encodeURIComponent(classroom.id)}`}
+						onClick={(event) => {
+							if (
+								event.metaKey ||
+								event.ctrlKey ||
+								event.shiftKey ||
+								event.altKey
+							)
+								return;
+							event.preventDefault();
+							navigate(event.currentTarget.pathname);
+						}}
 					>
-						Approve enrollment
-					</Button>
-				</div>
-			))}
+						Go to class <ArrowRight size={16} aria-hidden="true" />
+					</a>
+				</footer>
+			)}
 		</article>
 	);
 }

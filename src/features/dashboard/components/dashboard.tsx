@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type FormEvent, useEffect, useState } from "react";
+import { ArrowLeft, X } from "lucide-react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Badge, Button, Input } from "@/components/ui";
 import {
@@ -12,6 +13,7 @@ import { navigate, usePathname } from "@/lib/client-navigation";
 import { requestedTeacherSignup } from "@/lib/signup-intent";
 import { AccountMenu } from "./account-menu";
 import { ClassCard } from "./class-card";
+import { formatClassDates } from "./class-dates";
 import { OrganizationDirectory } from "./organization-directory";
 
 type Org = { id: string; name: string; description: string };
@@ -26,9 +28,12 @@ type Account = {
 type Person = { id: string; displayName: string; role: string };
 export type ClassRow = {
 	joinCode?: string | null;
+	teacherName?: string;
 	id: string;
 	name: string;
 	term: string;
+	startsOn?: string;
+	endsOn?: string;
 	status?: string;
 	requests?: { id: string; displayName: string }[];
 };
@@ -45,6 +50,46 @@ type Directory = {
 function formValues(e: FormEvent<HTMLFormElement>) {
 	e.preventDefault();
 	return Object.fromEntries(new FormData(e.currentTarget));
+}
+function classDateRange(
+	startsOn: FormDataEntryValue,
+	endsOn: FormDataEntryValue,
+) {
+	// Keep the term label for API versions that predate structured dates.
+	return { startsOn, endsOn, term: `${startsOn} to ${endsOn}` };
+}
+
+function ClassDateFields({
+	prefix,
+	classroom,
+}: {
+	prefix: string;
+	classroom?: ClassRow;
+}) {
+	return (
+		<div className="class-schedule-fields">
+			<label htmlFor={`${prefix}-start`}>
+				Start date
+				<Input
+					id={`${prefix}-start`}
+					name="startsOn"
+					type="date"
+					defaultValue={classroom?.startsOn}
+					required={!classroom || Boolean(classroom.startsOn)}
+				/>
+			</label>
+			<label htmlFor={`${prefix}-end`}>
+				End date
+				<Input
+					id={`${prefix}-end`}
+					name="endsOn"
+					type="date"
+					defaultValue={classroom?.endsOn}
+					required={!classroom || Boolean(classroom.endsOn)}
+				/>
+			</label>
+		</div>
+	);
 }
 function detailsFields(org?: { name: string; description: string }) {
 	return (
@@ -76,17 +121,25 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const path = usePathname();
 	const accountSettings = path === "/account/settings";
 	const organizationSettings = path === "/organization/settings";
+	const classList = path === "/classes";
+	const [classesOpen, setClassesOpen] = useState(false);
+	const showClasses = classesOpen || classList;
+
 	const overview = [
 		"/dashboard",
+
 		"/",
 		"/sign-in",
 		"/sign-up",
 		"/invite",
 	].includes(path);
 	const detail = path.startsWith("/classes/");
-	const classPage = path === "/classes" || detail;
+	const classDialog = useRef<HTMLDialogElement>(null);
+
 	const studentsPage = path === "/students";
 	const [message, setMessage] = useState("");
+	const [createClassError, setCreateClassError] = useState("");
+	const [editClassError, setEditClassError] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [archiveCandidate, setArchiveCandidate] = useState<string>();
 	const [locked, setLocked] = useState(false);
@@ -113,7 +166,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		queryKey: ["classes"],
 		queryFn: () => api<ClassRow[]>("classes"),
 		enabled:
-			active && (classPage || overview || (studentsPage && teacher)) && !locked,
+			active &&
+			(detail || showClasses || overview || (studentsPage && teacher)) &&
+			!locked,
 	});
 	const directory = useQuery({
 		queryKey: ["directory"],
@@ -135,6 +190,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const [expired, setExpired] = useState(false);
 	const unauthorized = expired || !!denied(401);
 	const forbidden = !!denied(403);
+
 	useEffect(() => {
 		if (!unauthorized) return;
 		void cache.cancelQueries();
@@ -175,6 +231,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		body: unknown,
 		method = "POST",
 		done = "Saved.",
+		reportError = setMessage,
 	) {
 		setBusy(true);
 		setMessage("");
@@ -201,12 +258,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						: done,
 			);
 			await cache.invalidateQueries();
+			return true;
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
 				setExpired(true);
 				return;
 			}
-			setMessage(e instanceof Error ? e.message : "Unable to save.");
+			reportError(e instanceof Error ? e.message : "Unable to save.");
 		} finally {
 			setBusy(false);
 		}
@@ -223,7 +281,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						: "You don?t have access to this page."}
 				</p>
 				{detail && (
-					<Button onClick={() => navigate("/classes")}>Back to classes</Button>
+					<Button
+						variant="outline"
+						className="class-back"
+						onClick={() => navigate("/classes")}
+					>
+						<ArrowLeft aria-hidden="true" size={16} /> Back to classes
+					</Button>
 				)}
 				<Button onClick={() => cache.invalidateQueries()}>Retry</Button>
 			</div>
@@ -265,7 +329,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				? "Set up your organization"
 				: "Choose your organization"
 			: "Account";
-	} else if (overview) {
+	} else if (overview || classList) {
 		heading = teacher ? "Teacher dashboard" : "Student dashboard";
 	} else if (accountSettings) {
 		heading = "Account settings";
@@ -273,6 +337,14 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		heading = selectedClass?.name ?? "Class details";
 	} else if (organizationSettings && teacher) {
 		heading = "Organization management";
+	}
+	function toggleClasses() {
+		if (classList) {
+			setClassesOpen(false);
+			navigate("/dashboard");
+			return;
+		}
+		setClassesOpen((open) => !open);
 	}
 	const accountMenu = (
 		collapsed: boolean,
@@ -292,11 +364,79 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		<DashboardLayout
 			teacher={teacher}
 			path={overview ? "/dashboard" : path}
+			onToggleClasses={active ? toggleClasses : undefined}
+			classesPanel={
+				active && showClasses ? (
+					<aside
+						id="classes-sheet"
+						className="classes-sheet"
+						aria-labelledby="classes-sheet-heading"
+					>
+						<div className="classes-sheet-content">
+							<header className="class-section-heading">
+								<h2 id="classes-sheet-heading">
+									{teacher ? "Classes" : "My classes"}
+								</h2>
+								<Button
+									variant="outline"
+									size="icon"
+									aria-label="Close classes"
+									onClick={toggleClasses}
+								>
+									<X aria-hidden="true" />
+								</Button>
+							</header>
+							<Button
+								onClick={() => {
+									setMessage("");
+
+									setCreateClassError("");
+									classDialog.current?.showModal();
+								}}
+							>
+								{teacher ? "Create class" : "Enter class code"}
+							</Button>
+							{classes.isPending && (
+								<LoadingState inline message="Loading classes…" />
+							)}
+							{classes.data?.length === 0 && <p>No classes yet.</p>}
+							{Boolean(classes.data?.length) && (
+								<ul className="classes-sheet-list">
+									{classes.data?.map((classroom) => (
+										<li key={classroom.id}>
+											<a
+												href={`/classes/${encodeURIComponent(classroom.id)}`}
+												onClick={(event) => {
+													if (
+														event.metaKey ||
+														event.ctrlKey ||
+														event.shiftKey ||
+														event.altKey
+													)
+														return;
+													event.preventDefault();
+													navigate(event.currentTarget.pathname);
+												}}
+											>
+												{classroom.name}
+												{!teacher && classroom.teacherName && (
+													<p>Instructor: {classroom.teacherName}</p>
+												)}
+												<p>{formatClassDates(classroom)}</p>
+											</a>
+										</li>
+									))}
+								</ul>
+							)}
+						</div>
+					</aside>
+				) : null
+			}
 			account={accountMenu}
 		>
 			<div className="workspace">
 				<header className="workspace-heading">
-					<h1>{heading}</h1>
+					<h1 id="workspace-page-heading">{heading}</h1>
 				</header>
 				{err && (
 					<p role="alert">
@@ -403,56 +543,77 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						</form>
 					</section>
 				)}
-				{active && classPage && (
-					<section>
-						{detail && (
-							<Button variant="ghost" onClick={() => navigate("/classes")}>
-								Back to classes
-							</Button>
-						)}
-						{detail && classes.isSuccess && !selectedClass && (
+				{active && detail && (
+					<div className="class-detail">
+						<Button
+							variant="outline"
+							className="class-back"
+							onClick={() => navigate("/classes")}
+						>
+							<ArrowLeft aria-hidden="true" size={16} /> Back to classes
+						</Button>
+						{classes.isSuccess && !selectedClass && (
 							<p>This class is unavailable.</p>
 						)}
 						{classes.isPending && (
-							<LoadingState inline message="Loading classes…" />
+							<LoadingState inline message="Loading class…" />
 						)}
-						{!detail && classes.data?.length === 0 && (
-							<p className="empty-state">
-								{teacher
-									? "Create your first class to share a join code."
-									: "Enter a class code to request access."}
-							</p>
-						)}
-						{(detail
-							? selectedClass
-								? [selectedClass]
-								: []
-							: classes.data
-						)?.map((c) => (
-							<ClassCard
-								key={c.id}
-								detail={detail}
-								classroom={c}
-								code={teacher ? (c.joinCode ?? undefined) : undefined}
-								teacher={teacher}
-								busy={busy}
-								generate={() => change(`classes/${c.id}/join-code`, undefined)}
-								approve={(id) =>
-									change(`classes/${c.id}/enrollments/${id}/approve`, undefined)
-								}
-							/>
-						))}
-						{detail && teacher && selectedClass && (
-							<div className="workspace-row" key={selectedClass.id}>
-								<form
-									onSubmit={(e) =>
+						{selectedClass && (
+							<div className="class-detail-panel">
+								<h2>{teacher ? "Class access" : "Enrollment"}</h2>
+								<ClassCard
+									detail
+									classroom={selectedClass}
+									code={
+										teacher ? (selectedClass.joinCode ?? undefined) : undefined
+									}
+									teacher={teacher}
+									busy={busy}
+									generate={() =>
+										change(`classes/${selectedClass.id}/join-code`, undefined)
+									}
+									approve={(id) =>
 										change(
-											`classes/${selectedClass.id}`,
-											formValues(e),
-											"PATCH",
-											"Class details saved.",
+											`classes/${selectedClass.id}/enrollments/${id}/approve`,
+											undefined,
 										)
 									}
+								/>
+							</div>
+						)}
+						{detail && teacher && selectedClass && (
+							<div className="class-detail-panel" key={selectedClass.id}>
+								<h2>Class settings</h2>
+								<form
+									noValidate
+									onChange={() => setEditClassError("")}
+									onSubmit={(event) => {
+										const { name, startsOn, endsOn } = formValues(event);
+										setEditClassError("");
+										if (!String(name).trim()) {
+											setEditClassError("Enter a class name.");
+											return;
+										}
+										if (
+											Boolean(startsOn) !== Boolean(endsOn) ||
+											(!startsOn && Boolean(selectedClass.startsOn)) ||
+											(startsOn && String(endsOn) < String(startsOn))
+										) {
+											setEditClassError(
+												"Choose both dates. End date must be on or after the start date.",
+											);
+											return;
+										}
+										change(
+											`classes/${selectedClass.id}`,
+											startsOn
+												? { name, ...classDateRange(startsOn, endsOn) }
+												: { name, term: selectedClass.term },
+											"PATCH",
+											"Class details saved.",
+											setEditClassError,
+										);
+									}}
 								>
 									<label htmlFor="edit-class-name">
 										Class name
@@ -464,16 +625,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 											defaultValue={selectedClass.name}
 										/>
 									</label>
-									<label htmlFor="edit-class-term">
-										Term
-										<Input
-											id="edit-class-term"
-											name="term"
-											required
-											maxLength={80}
-											defaultValue={selectedClass.term}
-										/>
-									</label>
+									<ClassDateFields
+										prefix="edit-class"
+										classroom={selectedClass}
+									/>
+									{editClassError && (
+										<p className="class-form-error" role="alert">
+											{editClassError}
+										</p>
+									)}
 									<Button disabled={busy} type="submit">
 										Save class details
 									</Button>
@@ -520,33 +680,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 								)}
 							</div>
 						)}
-						{!detail &&
-							(teacher ? (
-								<form onSubmit={(e) => change("classes", formValues(e))}>
-									<label htmlFor="dashboard-field-4">
-										Class name
-										<Input id="dashboard-field-4" required name="name" />
-									</label>
-									<label htmlFor="dashboard-field-5">
-										Term
-										<Input id="dashboard-field-5" name="term" required />
-									</label>
-									<Button disabled={busy} type="submit">
-										Create class
-									</Button>
-								</form>
-							) : (
-								<form onSubmit={(e) => change("classes/join", formValues(e))}>
-									<label htmlFor="dashboard-field-6">
-										Class code
-										<Input id="dashboard-field-6" required name="code" />
-									</label>
-									<Button disabled={busy} type="submit">
-										Request class access
-									</Button>
-								</form>
-							))}
-					</section>
+					</div>
 				)}
 				{active &&
 					organizationSettings &&
@@ -603,16 +737,118 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							<p>Only organization managers can access these settings.</p>
 						</section>
 					))}
-				{active && overview && (
-					<section>
-						<h2>{teacher ? "Your classes" : "My classes"}</h2>
-						<p>
-							{classes.data
-								? `${classes.data.length} ${classes.data.length === 1 ? "class" : "classes"}`
-								: "Find your classes and training resources in the sidebar."}
-						</p>
-						<Button onClick={() => navigate("/classes")}>View classes</Button>
+				{active && (overview || classList) && (
+					<section aria-labelledby="dashboard-classes-heading">
+						<div className="class-section-heading">
+							<h2 id="dashboard-classes-heading">
+								{teacher ? "Your classes" : "My classes"}
+							</h2>
+							<Button variant="outline" onClick={toggleClasses}>
+								View all classes
+							</Button>
+						</div>
+						{classes.isPending && (
+							<LoadingState inline message="Loading classes…" />
+						)}
+						{classes.data?.length === 0 && <p>No classes yet.</p>}
+						{Boolean(classes.data?.length) && (
+							<div className="class-tile-grid">
+								{classes.data?.slice(0, 2).map((classroom) => (
+									<ClassCard
+										key={classroom.id}
+										classroom={{
+											...classroom,
+											teacherName:
+												classroom.teacherName ??
+												(teacher ? (user?.displayName ?? name) : undefined),
+										}}
+										preview
+										teacher={teacher}
+									/>
+								))}
+							</div>
+						)}
 					</section>
+				)}
+				{active && (
+					<dialog
+						ref={classDialog}
+						aria-labelledby="class-dialog-title"
+						className="class-dialog"
+					>
+						<h2 id="class-dialog-title">
+							{teacher ? "Create class" : "Request class access"}
+						</h2>
+						<form
+							noValidate
+							onChange={() => setCreateClassError("")}
+							onSubmit={async (event) => {
+								const form = event.currentTarget;
+								const body = formValues(event);
+								setCreateClassError("");
+								if (!String(teacher ? body.name : body.code).trim()) {
+									setCreateClassError(
+										teacher ? "Enter a class name." : "Enter a class code.",
+									);
+									return;
+								}
+								if (teacher && (!body.startsOn || !body.endsOn)) {
+									setCreateClassError("Choose a start date and an end date.");
+									return;
+								}
+								if (teacher && String(body.endsOn) < String(body.startsOn)) {
+									setCreateClassError(
+										"End date must be on or after the start date.",
+									);
+									return;
+								}
+								const saved = await change(
+									teacher ? "classes" : "classes/join",
+									teacher
+										? {
+												name: body.name,
+												...classDateRange(body.startsOn, body.endsOn),
+											}
+										: body,
+									"POST",
+									undefined,
+									setCreateClassError,
+								);
+								if (saved) {
+									form.reset();
+									classDialog.current?.close();
+								}
+							}}
+						>
+							<label htmlFor="new-class-name">
+								{teacher ? "Class name" : "Class code"}
+								<Input
+									id="new-class-name"
+									name={teacher ? "name" : "code"}
+									required
+									maxLength={teacher ? 160 : 64}
+								/>
+							</label>
+							{teacher && <ClassDateFields prefix="new-class" />}
+							{createClassError && (
+								<p className="class-form-error" role="alert">
+									{createClassError}
+								</p>
+							)}
+							<div className="class-dialog-actions">
+								<Button
+									variant="ghost"
+									type="button"
+									onClick={() => classDialog.current?.close()}
+								>
+									Cancel
+								</Button>
+								<Button type="submit" disabled={busy}>
+									{teacher ? "Create class" : "Request access"}
+								</Button>
+							</div>
+						</form>
+					</dialog>
 				)}
 				{active && studentsPage && teacher && (
 					<section>
@@ -683,7 +919,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						</Button>
 					</section>
 				)}
-				{active && !overview && !classPage && !accountSettings && !page && (
+				{active && !overview && !detail && !accountSettings && !page && (
 					<section>
 						<p>This page could not be found for your account.</p>
 						<Button variant="link" onClick={() => navigate("/dashboard")}>

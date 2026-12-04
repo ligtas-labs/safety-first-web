@@ -11,13 +11,7 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import {
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { BrandLogo } from "@/components/shared/branding";
 import { navigate } from "@/lib/client-navigation";
 
@@ -31,6 +25,7 @@ const modules = {
 export const teacherPages = [
 	overview,
 	{ path: "/classes", label: "Classes", icon: GraduationCap },
+
 	{ path: "/organization/settings", label: "Organization", icon: Building2 },
 	{ path: "/students", label: "Students", icon: Users },
 	modules,
@@ -50,6 +45,7 @@ export const teacherPages = [
 export const studentPages = [
 	overview,
 	{ path: "/classes", label: "My Classes", icon: GraduationCap },
+
 	modules,
 	{
 		path: "/training-manuals",
@@ -75,23 +71,20 @@ export function DashboardLayout({
 	teacher,
 	path,
 	children,
+	classesPanel,
+	onToggleClasses,
 	account,
 }: {
 	teacher: boolean;
 	path: string;
 	children: ReactNode;
+	classesPanel?: ReactNode;
+	onToggleClasses?: () => void;
 	account: (
 		collapsed: boolean,
 		container?: RefObject<HTMLDialogElement | null>,
 	) => ReactNode;
 }) {
-	const [collapsed, setCollapsed] = useState(() => {
-		try {
-			return localStorage.getItem("safety-first-sidebar-collapsed") === "true";
-		} catch {
-			return false;
-		}
-	});
 	const drawer = useRef<HTMLDialogElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
@@ -105,6 +98,25 @@ export function DashboardLayout({
 					const active =
 						path === href ||
 						(href === "/classes" && path.startsWith("/classes/"));
+					if (href === "/classes") {
+						if (!onToggleClasses) return null;
+						return (
+							<button
+								key={href}
+								type="button"
+								className="dashboard-nav-item"
+								aria-expanded={Boolean(classesPanel)}
+								aria-controls={classesPanel ? "classes-sheet" : undefined}
+								onClick={() => {
+									drawer.current?.close();
+									onToggleClasses();
+								}}
+							>
+								<Icon size={rail ? 25 : 22} aria-hidden="true" />
+								<span>{label}</span>
+							</button>
+						);
+					}
 					return (
 						<a
 							key={href}
@@ -124,10 +136,10 @@ export function DashboardLayout({
 								if (drawer.current?.open) drawer.current.close();
 								navigate(href);
 							}}
-							className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring ${active ? "bg-sidebar-accent font-semibold" : ""} ${rail ? "justify-center" : ""}`}
+							className="dashboard-nav-item"
 						>
-							<Icon size={20} aria-hidden="true" />
-							{!rail && label}
+							<Icon size={rail ? 25 : 22} aria-hidden="true" />
+							<span>{label}</span>
 						</a>
 					);
 				})}
@@ -136,42 +148,16 @@ export function DashboardLayout({
 	}
 	return (
 		<div className="min-h-svh bg-background lg:flex">
-			<aside
-				className={`sticky top-0 hidden h-svh shrink-0 flex-col gap-4 overflow-y-auto border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground lg:flex ${collapsed ? "w-18" : "w-60"}`}
-			>
-				<button
-					type="button"
-					aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					aria-expanded={!collapsed}
-					title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					onClick={() => {
-						const next = !collapsed;
-						setCollapsed(next);
-						try {
-							localStorage.setItem(
-								"safety-first-sidebar-collapsed",
-								String(next),
-							);
-						} catch {
-							// The sidebar still works when browser storage is unavailable.
-						}
-					}}
-					className="grid min-h-12 place-items-center rounded-md hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-				>
-					{collapsed ? (
-						<img
-							src="/safety-first-icon.png"
-							alt="Safety First"
-							width={40}
-							height={40}
-						/>
-					) : (
-						<BrandLogo className="w-38" />
-					)}
-				</button>
-				{links(collapsed)}
+			<aside className="dashboard-rail">
+				<img
+					src="/safety-first-icon.png"
+					alt="Safety First"
+					width={48}
+					height={48}
+				/>
+				{links(true)}
 				<div className="mt-auto border-t border-sidebar-border pt-3">
-					{account(collapsed)}
+					{account(true)}
 				</div>
 			</aside>
 			<div className="min-w-0 flex-1">
@@ -187,7 +173,10 @@ export function DashboardLayout({
 					</button>
 					<BrandLogo className="w-32" />
 				</header>
-				{children}
+				<div className="dashboard-content-layout">
+					{classesPanel}
+					<div className="min-w-0 flex-1">{children}</div>
+				</div>
 			</div>
 			<dialog
 				ref={drawer}

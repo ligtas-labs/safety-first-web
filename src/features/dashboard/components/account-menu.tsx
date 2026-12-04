@@ -36,9 +36,11 @@ export function AccountMenu({
 				aria-label="Account menu"
 				disabled={busy}
 				title={collapsed ? name : undefined}
-				className="flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className={`flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center" : ""}`}
 			>
-				<span className="grid size-11 shrink-0 place-items-center rounded-full bg-slate-100 font-bold text-[#0b2545]">
+				<span
+					className={`grid shrink-0 place-items-center rounded-full bg-slate-100 font-bold text-[#0b2545] ${collapsed ? "size-14 text-lg" : "size-11"}`}
+				>
 					{initials}
 				</span>
 				{!collapsed && (
