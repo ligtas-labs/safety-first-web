@@ -339,8 +339,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		classes.isEnabled ? classes.error : null,
 		directory.isEnabled ? directory.error : null,
 	];
+	const authorizationErrors = [
+		...errors,
+		courses.isEnabled ? courses.error : null,
+		archivedClasses.isEnabled ? archivedClasses.error : null,
+	];
 	const denied = (status: number) =>
-		errors.find(
+		authorizationErrors.find(
 			(error) => error instanceof ApiError && error.status === status,
 		);
 	const err = denied(401) ?? denied(403) ?? errors.find(Boolean);
@@ -369,6 +374,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			}
 		}
 	});
+	useEffect(() => {
+		if (!active || !teacher || !classList || err) return;
+		history.replaceState(history.state, "", "/courses");
+		window.dispatchEvent(new PopStateEvent("popstate"));
+	}, [active, classList, err, teacher]);
 	async function signOut() {
 		setLocked(true);
 		setMessage("");
@@ -922,7 +932,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 								/>
 							</div>
 						)}
-						{teacher && selectedClass?.archived && (
+						{teacher && selectedClass?.archived && selectedClass.courseId && (
 							<div className="class-detail-panel">
 								<h2>Republish class</h2>
 								<p>
@@ -986,16 +996,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 									onSubmit={(event) => {
 										const body = formValues(event, setEditClassError);
 										if (!body) return;
-										const { name, startsOn, endsOn, stubCode } = body;
+										const { startsOn, endsOn, stubCode } = body;
 										change(
 											`classes/${selectedClass.id}`,
-											startsOn
-												? {
-														name,
-														stubCode,
-														...classDateRange(startsOn, endsOn),
-													}
-												: { name, stubCode, term: selectedClass.term },
+											startsOn ? { stubCode, startsOn, endsOn } : { stubCode },
 											"PATCH",
 											"Class details saved.",
 											setEditClassError,

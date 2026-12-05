@@ -50,7 +50,6 @@ export function CharacterLimit({
 			{children([describedBy, id].filter(Boolean).join(" "))}
 			<span
 				id={id}
-				aria-hidden="true"
 				className={`mt-1 block text-right text-xs tabular-nums ${atLimit ? "font-semibold text-destructive" : "text-muted-foreground"}`}
 			>
 				{count}/{maxLength}

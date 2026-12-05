@@ -460,10 +460,62 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	expect(cache.getQueryData(["directory"])).toBeUndefined();
 });
 
+test.each([
+	["courses", "/classes", "courses"],
+	["classes?archived=true", "/archived-classes", "archivedClasses"],
+])("handles an expired session from %s", async (resource, route, key) => {
+	mocks.logout.mockResolvedValue({});
+	history.replaceState(null, "", route);
+	const cache = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
+	cache.setQueryData([key], []);
+	mocks.api.mockImplementation(async (path) => {
+		if (path === resource) throw new ApiError(401);
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		return [];
+	});
+	render(
+		<QueryClientProvider client={cache}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(cache.getQueryData([key])).toBeUndefined();
+});
+
+test("redirects the old teacher classes route to My Courses", async () => {
+	history.replaceState(null, "", "/classes");
+	mocks.api.mockImplementation(async (path) =>
+		path === "account"
+			? { status: "active", role: "teacher", organization: { name: "School" } }
+			: [],
+	);
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	await waitFor(() => expect(location.pathname).toBe("/courses"));
+	expect(
+		await screen.findByRole("heading", { name: "My Courses" }),
+	).toBeDefined();
+});
+
 test("a teacher can edit, archive and republish a class opened directly", async () => {
-	let classroom = { id: "class-1", name: "Site inspection", term: "Term 1" };
+	const classroom = {
+		id: "class-1",
+		courseId: "course-1",
+		name: "Site inspection",
+		term: "Term 1",
+	};
 	let archived = false;
-	mocks.api.mockImplementation(async (path, method, body) => {
+	mocks.api.mockImplementation(async (path, method) => {
 		if (path === "account")
 			return {
 				id: "teacher-1",
@@ -474,7 +526,6 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 		if (path === "classes") return archived ? [] : [classroom];
 		if (path === "classes?archived=true") return archived ? [classroom] : [];
 		if (path === "classes/class-1" && method === "PATCH") {
-			classroom = { ...classroom, ...(body as { name: string; term: string }) };
 			return undefined;
 		}
 		if (path === "classes/class-1/archive" && method === "POST") {
@@ -495,8 +546,8 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 		</QueryClientProvider>,
 	);
 	const name = await screen.findByRole("textbox", { name: "Class name" });
-	await user.clear(name);
-	await user.type(name, "Revised inspection");
+	expect(name).toHaveProperty("readOnly", true);
+	await user.type(screen.getByRole("textbox", { name: /stub code/i }), "749");
 	const edit = within(
 		screen
 			.getByRole("button", { name: "Save class details" })
@@ -510,14 +561,12 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 	});
 	await user.click(screen.getByRole("button", { name: "Save class details" }));
 	expect(
-		await screen.findByRole("heading", { name: "Revised inspection" }),
+		await screen.findByRole("heading", { name: "Site inspection" }),
 	).toBeDefined();
 	expect(mocks.api).toHaveBeenCalledWith("classes/class-1", "PATCH", {
-		name: "Revised inspection",
-		stubCode: "",
+		stubCode: "749",
 		startsOn: "2026-12-01",
 		endsOn: "2026-12-30",
-		term: "2026-12-01 to 2026-12-30",
 	});
 	await user.click(screen.getByRole("button", { name: "Archive class" }));
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
