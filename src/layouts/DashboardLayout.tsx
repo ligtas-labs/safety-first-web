@@ -1,4 +1,5 @@
 import {
+	Archive,
 	BookOpen,
 	Building2,
 	ClipboardList,
@@ -11,13 +12,7 @@ import {
 	Users,
 	X,
 } from "lucide-react";
-import {
-	type ReactNode,
-	type RefObject,
-	useEffect,
-	useRef,
-	useState,
-} from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { BrandLogo } from "@/components/shared/branding";
 import { navigate } from "@/lib/client-navigation";
 
@@ -30,7 +25,10 @@ const modules = {
 };
 export const teacherPages = [
 	overview,
-	{ path: "/classes", label: "Classes", icon: GraduationCap },
+
+	{ path: "/courses", label: "My Courses", icon: BookOpen },
+	{ path: "/archived-classes", label: "Archived classes", icon: Archive },
+
 	{ path: "/organization/settings", label: "Organization", icon: Building2 },
 	{ path: "/students", label: "Students", icon: Users },
 	modules,
@@ -50,6 +48,7 @@ export const teacherPages = [
 export const studentPages = [
 	overview,
 	{ path: "/classes", label: "My Classes", icon: GraduationCap },
+
 	modules,
 	{
 		path: "/training-manuals",
@@ -73,31 +72,34 @@ export const studentPages = [
 
 export function DashboardLayout({
 	teacher,
+	isManager,
 	path,
 	children,
+	classesPanel,
+	onToggleClasses,
 	account,
 }: {
 	teacher: boolean;
+	isManager: boolean;
 	path: string;
 	children: ReactNode;
+	classesPanel?: ReactNode;
+	onToggleClasses?: () => void;
 	account: (
 		collapsed: boolean,
 		container?: RefObject<HTMLDialogElement | null>,
 	) => ReactNode;
 }) {
-	const [collapsed, setCollapsed] = useState(() => {
-		try {
-			return localStorage.getItem("safety-first-sidebar-collapsed") === "true";
-		} catch {
-			return false;
-		}
-	});
 	const drawer = useRef<HTMLDialogElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
 	useEffect(() => {
 		if (drawer.current?.open) drawer.current.close();
 	}, []);
-	const pages = teacher ? teacherPages : studentPages;
+	const pages = teacher
+		? teacherPages.filter(
+				({ path }) => isManager || path !== "/organization/settings",
+			)
+		: studentPages;
 	function links(rail: boolean) {
 		return (
 			<nav aria-label="Dashboard navigation" className="grid gap-1">
@@ -105,6 +107,25 @@ export function DashboardLayout({
 					const active =
 						path === href ||
 						(href === "/classes" && path.startsWith("/classes/"));
+					if (href === "/classes" || href === "/courses") {
+						if (!onToggleClasses) return null;
+						return (
+							<button
+								key={href}
+								type="button"
+								className="dashboard-nav-item"
+								aria-expanded={Boolean(classesPanel)}
+								aria-controls={classesPanel ? "classes-sheet" : undefined}
+								onClick={() => {
+									drawer.current?.close();
+									onToggleClasses();
+								}}
+							>
+								<Icon size={rail ? 25 : 22} aria-hidden="true" />
+								<span>{label}</span>
+							</button>
+						);
+					}
 					return (
 						<a
 							key={href}
@@ -124,10 +145,10 @@ export function DashboardLayout({
 								if (drawer.current?.open) drawer.current.close();
 								navigate(href);
 							}}
-							className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring ${active ? "bg-sidebar-accent font-semibold" : ""} ${rail ? "justify-center" : ""}`}
+							className="dashboard-nav-item"
 						>
-							<Icon size={20} aria-hidden="true" />
-							{!rail && label}
+							<Icon size={rail ? 25 : 22} aria-hidden="true" />
+							<span>{label}</span>
 						</a>
 					);
 				})}
@@ -136,42 +157,32 @@ export function DashboardLayout({
 	}
 	return (
 		<div className="min-h-svh bg-background lg:flex">
-			<aside
-				className={`sticky top-0 hidden h-svh shrink-0 flex-col gap-4 overflow-y-auto border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground lg:flex ${collapsed ? "w-18" : "w-60"}`}
-			>
-				<button
-					type="button"
-					aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					aria-expanded={!collapsed}
-					title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-					onClick={() => {
-						const next = !collapsed;
-						setCollapsed(next);
-						try {
-							localStorage.setItem(
-								"safety-first-sidebar-collapsed",
-								String(next),
-							);
-						} catch {
-							// The sidebar still works when browser storage is unavailable.
-						}
-					}}
-					className="grid min-h-12 place-items-center rounded-md hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-				>
-					{collapsed ? (
-						<img
-							src="/safety-first-icon.png"
-							alt="Safety First"
-							width={40}
-							height={40}
-						/>
-					) : (
-						<BrandLogo className="w-38" />
-					)}
-				</button>
-				{links(collapsed)}
+			<aside className="dashboard-rail">
+				<div className="dashboard-rail-brand">
+					<svg width="0" height="0" aria-hidden="true" className="absolute">
+						<defs>
+							<clipPath
+								id="dashboard-brand-clip"
+								clipPathUnits="objectBoundingBox"
+							>
+								{/* Trace the hard hat and book in the original 1254 × 1254 PNG. */}
+								<path
+									transform="scale(0.000797448)"
+									d="M336 551C337 441 398 350 489 310Q494 307 495 313L539 477Q541 485 548 485H568Q576 485 575 477L541 290C535 254 553 240 588 239Q627 236 666 239C701 240 719 255 712 290L678 477Q677 485 686 485H706Q713 485 715 477L759 313Q760 307 765 310C856 350 916 441 916 551H930C956 551 975 569 975 593S956 634 932 634H322C298 634 279 616 279 593S298 551 322 551ZM290 704Q290 689 302 684C426 651 564 704 607 745Q620 758 620 774V995C555 935 441 887 306 919Q290 923 290 902ZM964 704Q964 689 952 684C828 651 690 704 647 745Q635 758 635 774V995C700 935 813 887 948 919Q964 923 964 902Z"
+								/>
+							</clipPath>
+						</defs>
+					</svg>
+					<img
+						src="/safety-first-icon.png"
+						alt="Safety First"
+						width={112}
+						height={112}
+					/>
+				</div>
+				{links(true)}
 				<div className="mt-auto border-t border-sidebar-border pt-3">
-					{account(collapsed)}
+					{account(true)}
 				</div>
 			</aside>
 			<div className="min-w-0 flex-1">
@@ -187,7 +198,10 @@ export function DashboardLayout({
 					</button>
 					<BrandLogo className="w-32" />
 				</header>
-				{children}
+				<div className="dashboard-content-layout">
+					{classesPanel}
+					<div className="min-w-0 flex-1">{children}</div>
+				</div>
 			</div>
 			<dialog
 				ref={drawer}
