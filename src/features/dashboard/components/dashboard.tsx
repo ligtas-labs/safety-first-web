@@ -41,6 +41,7 @@ export type ClassRow = {
 	courseCode?: string;
 	stubCode?: string;
 	joinCode?: string | null;
+	codeExpiresAt?: string | null;
 	teacherName?: string;
 	id: string;
 	name: string;
@@ -49,6 +50,7 @@ export type ClassRow = {
 	endsOn?: string;
 	status?: string;
 	requests?: { id: string; displayName: string }[];
+	roster?: { id: string; displayName: string }[];
 };
 type Directory = {
 	organization: { name: string; description: string };
@@ -75,6 +77,30 @@ function clearFieldMessage(field: HTMLElement) {
 	field.removeAttribute("aria-invalid");
 	message.remove();
 	fieldMessages.delete(field);
+}
+
+function showFieldError(
+	control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement,
+	text: string,
+) {
+	const message = document.createElement("p");
+	message.id = `dashboard-field-error-${++fieldMessageId}`;
+	message.className = "dashboard-field-error";
+	message.setAttribute("role", "alert");
+	message.textContent = text;
+	(
+		control.closest("[data-character-limit]") ??
+		control.labels?.[0] ??
+		control
+	).after(message);
+	fieldMessages.set(control, message);
+	control.setAttribute("aria-invalid", "true");
+	control.setAttribute(
+		"aria-describedby",
+		[control.getAttribute("aria-describedby"), message.id]
+			.filter(Boolean)
+			.join(" "),
+	);
 }
 
 function clearFieldError(event: FormEvent<HTMLFormElement>) {
@@ -105,6 +131,11 @@ function formValues(
 			field = field.max(control.maxLength, `${label} is too long.`);
 		if (control instanceof HTMLInputElement && control.type === "email")
 			field = field.trim().email("Enter a valid email address.");
+		if (control.name === "code" && form.id === "class-enrollment-form")
+			field = field.refine(
+				(value) => !value || /^[A-Za-z0-9-]+$/.test(value),
+				"Use only letters, numbers, and hyphens.",
+			);
 		shape[control.name] =
 			control.name === "joinCodePrefix"
 				? z
@@ -144,24 +175,7 @@ function formValues(
 			const issue = result.error.issues.find(
 				(item) => item.path[0] === control.name,
 			);
-			const message = document.createElement("p");
-			message.id = `dashboard-field-error-${++fieldMessageId}`;
-			message.className = "dashboard-field-error";
-			message.setAttribute("role", "alert");
-			message.textContent = issue?.message ?? "Check this field.";
-			(
-				control.closest("[data-character-limit]") ??
-				control.labels?.[0] ??
-				control
-			).after(message);
-			fieldMessages.set(control, message);
-			control.setAttribute("aria-invalid", "true");
-			control.setAttribute(
-				"aria-describedby",
-				[control.getAttribute("aria-describedby"), message.id]
-					.filter(Boolean)
-					.join(" "),
-			);
+			showFieldError(control, issue?.message ?? "Check this field.");
 		}
 		report("");
 		invalid[0]?.focus();
@@ -398,7 +412,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		body: unknown,
 		method = "POST",
 		done = "Saved.",
-		reportError = setMessage,
+		reportError: (message: string, status?: number) => void = setMessage,
 	) {
 		setBusy(true);
 		setMessage("");
@@ -407,14 +421,17 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				| {
 						id?: string;
 						joinCode?: string;
+						codeExpiresAt?: string | null;
 						status?: string;
 				  }
 				| undefined
 			>(path, method, body);
 			if (result?.id && result.joinCode) {
-				const { id, joinCode } = result;
+				const { id, joinCode, codeExpiresAt } = result;
 				cache.setQueryData<ClassRow[]>(["classes"], (current) =>
-					current?.map((row) => (row.id === id ? { ...row, joinCode } : row)),
+					current?.map((row) =>
+						row.id === id ? { ...row, joinCode, codeExpiresAt } : row,
+					),
 				);
 			}
 			setMessage(
@@ -422,7 +439,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					? `Share this class code: ${result.joinCode}`
 					: result?.status === "pending"
 						? "Awaiting teacher approval."
-						: done,
+						: result?.status === "approved"
+							? "You are already enrolled in this class."
+							: result?.status === "denied"
+								? "Your enrollment request was denied."
+								: result?.status === "revoked"
+									? "Your enrollment was revoked. Contact your instructor."
+									: done,
 			);
 			await cache.invalidateQueries();
 			return true;
@@ -431,7 +454,26 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				setExpired(true);
 				return;
 			}
-			reportError(e instanceof Error ? e.message : "Unable to save.");
+			if (
+				e instanceof ApiError &&
+				e.status === 409 &&
+				path.includes("/enrollments/")
+			) {
+				await cache.invalidateQueries({ queryKey: ["classes"] });
+				reportError("This enrollment changed. The roster has been refreshed.");
+			} else if (
+				e instanceof ApiError &&
+				e.status === 404 &&
+				path.includes("/enrollments/")
+			) {
+				await cache.invalidateQueries({ queryKey: ["classes"] });
+				reportError("This enrollment is no longer available.");
+			} else {
+				reportError(
+					e instanceof Error ? e.message : "Unable to save.",
+					e instanceof ApiError ? e.status : undefined,
+				);
+			}
 		} finally {
 			setBusy(false);
 		}
@@ -923,10 +965,21 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 											);
 										}
 									}}
-									approve={(id) =>
+									decide={(id, action) =>
 										change(
-											`classes/${selectedClass.id}/enrollments/${id}/approve`,
+											"classes/" +
+												selectedClass.id +
+												"/enrollments/" +
+												id +
+												"/" +
+												action,
 											undefined,
+											"POST",
+											action === "approve"
+												? "Enrollment approved."
+												: action === "deny"
+													? "Enrollment denied."
+													: "Enrollment revoked.",
 										)
 									}
 								/>
@@ -1341,6 +1394,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							{teacher ? "Create class" : "Request class access"}
 						</h2>
 						<form
+							id={teacher ? undefined : "class-enrollment-form"}
 							noValidate
 							onInput={(event) => {
 								clearFieldError(event);
@@ -1369,7 +1423,20 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 										: body,
 									"POST",
 									undefined,
-									setCreateClassError,
+									(message, status) => {
+										const code = form.elements.namedItem("code");
+										if (
+											!teacher &&
+											status === 400 &&
+											code instanceof HTMLInputElement
+										) {
+											showFieldError(
+												code,
+												"Enter a valid join code for an active class in your organization.",
+											);
+											code.focus();
+										} else setCreateClassError(message);
+									},
 								);
 								if (saved) {
 									form.reset();

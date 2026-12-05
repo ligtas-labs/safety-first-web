@@ -15,7 +15,7 @@ export function ClassCard({
 	busy,
 	generate,
 	replaceCode,
-	approve,
+	decide,
 }: {
 	classroom: ClassRow;
 	detail?: boolean;
@@ -25,11 +25,17 @@ export function ClassCard({
 	busy?: boolean;
 	generate?: () => void;
 	replaceCode?: () => void;
-	approve?: (id: string) => void;
+	decide?: (id: string, action: "approve" | "deny" | "revoke") => void;
 }) {
 	const [copyMessage, setCopyMessage] = useState("");
+	const codeExpired = Boolean(
+		classroom.codeExpiresAt &&
+			Date.parse(classroom.codeExpiresAt) <= Date.now(),
+	);
 	const joinCode =
-		teacher && !classroom.archived ? (code ?? classroom.joinCode) : undefined;
+		teacher && !classroom.archived && !codeExpired
+			? (code ?? classroom.joinCode)
+			: undefined;
 	return (
 		<article className={detail ? "workspace-row" : "workspace-row class-tile"}>
 			{!detail && (
@@ -75,8 +81,10 @@ export function ClassCard({
 						<div>
 							<dt>Join code</dt>
 							<dd>
-								{classroom.joinCode ? (
+								{classroom.joinCode && !codeExpired ? (
 									<code>{classroom.joinCode}</code>
+								) : codeExpired ? (
+									"Expired"
 								) : (
 									"Pending setup"
 								)}
@@ -92,21 +100,25 @@ export function ClassCard({
 				)}
 				{teacher && !preview && !classroom.archived && (
 					<div className="class-code-actions">
-						{code ? (
+						{joinCode ? (
 							<p>
-								Class code <code>{code}</code>
+								Class code <code>{joinCode}</code>
 							</p>
 						) : (
-							<p>Set up a class code to share with students.</p>
+							<p>
+								{codeExpired
+									? "The join code has expired."
+									: "Set up a class code to share with students."}
+							</p>
 						)}
-						{!code && (
+						{!joinCode && (
 							<Button
 								variant="outline"
 								type="button"
 								disabled={busy}
 								onClick={generate}
 							>
-								Set up class code
+								{codeExpired ? "Renew join code" : "Set up class code"}
 							</Button>
 						)}
 					</div>
@@ -142,20 +154,87 @@ export function ClassCard({
 						{copyMessage && <span role="status">{copyMessage}</span>}
 					</div>
 				)}
-				{!preview &&
-					!classroom.archived &&
-					classroom.requests?.map((request) => (
-						<div className="class-request" key={request.id}>
-							<span>{request.displayName}</span>
-							<Button
-								type="button"
-								disabled={busy}
-								onClick={() => approve?.(request.id)}
-							>
-								Approve enrollment
-							</Button>
-						</div>
-					))}
+				{detail && teacher && (
+					<div className="space-y-5 pt-4">
+						{!classroom.archived && (
+							<section>
+								<h3 className="font-semibold">Pending requests</h3>
+								{classroom.requests?.length ? (
+									<ul>
+										{classroom.requests.map((request) => (
+											<li
+												className="flex flex-wrap items-center gap-2 border-b py-2"
+												key={request.id}
+											>
+												<span className="min-w-0 flex-1 break-words">
+													{request.displayName}
+												</span>
+												<Button
+													size="sm"
+													disabled={busy}
+													onClick={() => decide?.(request.id, "approve")}
+													aria-label={`Approve enrollment for ${request.displayName}`}
+												>
+													Approve
+												</Button>
+												<Button
+													size="sm"
+													variant="outline"
+													disabled={busy}
+													onClick={() => decide?.(request.id, "deny")}
+													aria-label={`Deny enrollment for ${request.displayName}`}
+												>
+													Deny
+												</Button>
+											</li>
+										))}
+									</ul>
+								) : (
+									<p>No pending requests.</p>
+								)}
+							</section>
+						)}
+						<section>
+							<h3 className="font-semibold">Enrolled students</h3>
+							{classroom.roster?.length ? (
+								<ul>
+									{classroom.roster.map((student) => (
+										<li
+											className="flex flex-wrap items-center gap-2 border-b py-2"
+											key={student.id}
+										>
+											<span className="min-w-0 flex-1 break-words">
+												{student.displayName}
+											</span>
+											{!classroom.archived && (
+												<Button
+													size="sm"
+													variant="outline"
+													disabled={busy}
+													aria-label={`Revoke enrollment for ${student.displayName}`}
+													onClick={() => {
+														if (
+															window.confirm(
+																"Revoke access for " +
+																	student.displayName +
+																	"?",
+															)
+														)
+															decide?.(student.id, "revoke");
+													}}
+												>
+													Revoke access
+												</Button>
+											)}
+										</li>
+									))}
+								</ul>
+							) : (
+								<p>No enrolled students.</p>
+							)}
+						</section>
+					</div>
+				)}
 				{!detail && (
 					<footer className="class-tile-footer">
 						<a

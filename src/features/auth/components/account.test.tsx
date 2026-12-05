@@ -806,3 +806,116 @@ test("students can open archived class details without teacher actions", async (
 		screen.queryByRole("button", { name: "Approve enrollment" }),
 	).toBeNull();
 });
+
+test("a teacher can approve, deny, and revoke from the class roster", async () => {
+	const classroom = {
+		id: "class-1",
+		name: "Site inspection",
+		term: "Term 1",
+		requests: [
+			{ id: "sam", displayName: "Sam" },
+			{ id: "lee", displayName: "Lee" },
+		],
+		roster: [] as { id: string; displayName: string }[],
+	};
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "classes") return [{ ...classroom }];
+		if (path === "classes/class-1/enrollments/sam/approve") {
+			classroom.roster = classroom.requests.filter((row) => row.id === "sam");
+			classroom.requests = classroom.requests.filter((row) => row.id !== "sam");
+		}
+		if (path === "classes/class-1/enrollments/lee/deny")
+			classroom.requests = [];
+		if (path === "classes/class-1/enrollments/sam/revoke")
+			classroom.roster = [];
+		if (
+			path.endsWith("/approve") ||
+			path.endsWith("/deny") ||
+			path.endsWith("/revoke")
+		)
+			return undefined;
+		return [];
+	});
+	const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+	try {
+		history.replaceState(null, "", "/classes/class-1");
+		const user = userEvent.setup();
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<Dashboard name="Casey" />
+			</QueryClientProvider>,
+		);
+		await user.click(
+			await screen.findByRole("button", { name: "Approve enrollment for Sam" }),
+		);
+		const revoke = await screen.findByRole("button", {
+			name: "Revoke enrollment for Sam",
+		});
+		expect(
+			screen.queryByRole("button", { name: "Approve enrollment for Sam" }),
+		).toBeNull();
+		await user.click(
+			screen.getByRole("button", { name: "Deny enrollment for Lee" }),
+		);
+		expect(await screen.findByText("No pending requests.")).toBeDefined();
+		await user.click(revoke);
+		expect(await screen.findByText("No enrolled students.")).toBeDefined();
+		expect(mocks.api).toHaveBeenCalledWith(
+			"classes/class-1/enrollments/sam/revoke",
+			"POST",
+			undefined,
+		);
+	} finally {
+		confirm.mockRestore();
+	}
+});
+
+test("shows class code validation beside the input and preserves a rejected code", async () => {
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "student",
+				organization: { name: "School" },
+			};
+		if (path === "classes/join") throw new ApiError(400);
+		return [];
+	});
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	await user.click(await screen.findByRole("button", { name: "My Classes" }));
+	await user.click(
+		await screen.findByRole("button", { name: "Enter class code" }),
+	);
+	const form = within(
+		screen.getByRole("dialog", { name: "Request class access" }),
+	);
+	const code = form.getByRole("textbox", { name: "Class code" });
+	await user.type(code, "bad code");
+	await user.click(form.getByRole("button", { name: "Request access" }));
+	expect(form.getByRole("alert").textContent).toContain("Use only letters");
+	expect(code.getAttribute("aria-invalid")).toBe("true");
+	expect(mocks.api).not.toHaveBeenCalledWith(
+		"classes/join",
+		"POST",
+		expect.anything(),
+	);
+	await user.clear(code);
+	await user.type(code, "CPU-2026-ABCDEFGH");
+	await user.click(form.getByRole("button", { name: "Request access" }));
+	expect((await form.findByRole("alert")).textContent).toContain(
+		"Enter a valid join code",
+	);
+	expect(code).toHaveProperty("value", "CPU-2026-ABCDEFGH");
+	expect(code.getAttribute("aria-invalid")).toBe("true");
+});
