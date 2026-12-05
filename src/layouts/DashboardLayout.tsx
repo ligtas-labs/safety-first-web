@@ -158,12 +158,28 @@ export function DashboardLayout({
 	return (
 		<div className="min-h-svh bg-background lg:flex">
 			<aside className="dashboard-rail">
-				<img
-					src="/safety-first-icon.png"
-					alt="Safety First"
-					width={48}
-					height={48}
-				/>
+				<div className="dashboard-rail-brand">
+					<svg width="0" height="0" aria-hidden="true" className="absolute">
+						<defs>
+							<clipPath
+								id="dashboard-brand-clip"
+								clipPathUnits="objectBoundingBox"
+							>
+								{/* Trace the hard hat and book in the original 1254 × 1254 PNG. */}
+								<path
+									transform="scale(0.000797448)"
+									d="M336 551C337 441 398 350 489 310Q494 307 495 313L539 477Q541 485 548 485H568Q576 485 575 477L541 290C535 254 553 240 588 239Q627 236 666 239C701 240 719 255 712 290L678 477Q677 485 686 485H706Q713 485 715 477L759 313Q760 307 765 310C856 350 916 441 916 551H930C956 551 975 569 975 593S956 634 932 634H322C298 634 279 616 279 593S298 551 322 551ZM290 704Q290 689 302 684C426 651 564 704 607 745Q620 758 620 774V995C555 935 441 887 306 919Q290 923 290 902ZM964 704Q964 689 952 684C828 651 690 704 647 745Q635 758 635 774V995C700 935 813 887 948 919Q964 923 964 902Z"
+								/>
+							</clipPath>
+						</defs>
+					</svg>
+					<img
+						src="/safety-first-icon.png"
+						alt="Safety First"
+						width={112}
+						height={112}
+					/>
+				</div>
 				{links(true)}
 				<div className="mt-auto border-t border-sidebar-border pt-3">
 					{account(true)}

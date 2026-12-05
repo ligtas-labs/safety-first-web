@@ -39,7 +39,7 @@ export function AccountMenu({
 				className={`flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center" : ""}`}
 			>
 				<span
-					className={`grid shrink-0 place-items-center rounded-full bg-slate-100 font-bold text-[#0b2545] ${collapsed ? "size-14 text-lg" : "size-11"}`}
+					className={`grid shrink-0 place-items-center rounded-full border-2 border-slate-400 bg-slate-100 font-bold text-[#0b2545] ${collapsed ? "size-14 text-lg" : "size-11"}`}
 				>
 					{initials}
 				</span>
