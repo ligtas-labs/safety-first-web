@@ -1,4 +1,5 @@
 import {
+	Archive,
 	BookOpen,
 	Building2,
 	ClipboardList,
@@ -24,7 +25,9 @@ const modules = {
 };
 export const teacherPages = [
 	overview,
-	{ path: "/classes", label: "Classes", icon: GraduationCap },
+
+	{ path: "/courses", label: "My Courses", icon: BookOpen },
+	{ path: "/archived-classes", label: "Archived classes", icon: Archive },
 
 	{ path: "/organization/settings", label: "Organization", icon: Building2 },
 	{ path: "/students", label: "Students", icon: Users },
@@ -69,6 +72,7 @@ export const studentPages = [
 
 export function DashboardLayout({
 	teacher,
+	isManager,
 	path,
 	children,
 	classesPanel,
@@ -76,6 +80,7 @@ export function DashboardLayout({
 	account,
 }: {
 	teacher: boolean;
+	isManager: boolean;
 	path: string;
 	children: ReactNode;
 	classesPanel?: ReactNode;
@@ -90,7 +95,11 @@ export function DashboardLayout({
 	useEffect(() => {
 		if (drawer.current?.open) drawer.current.close();
 	}, []);
-	const pages = teacher ? teacherPages : studentPages;
+	const pages = teacher
+		? teacherPages.filter(
+				({ path }) => isManager || path !== "/organization/settings",
+			)
+		: studentPages;
 	function links(rail: boolean) {
 		return (
 			<nav aria-label="Dashboard navigation" className="grid gap-1">
@@ -98,7 +107,7 @@ export function DashboardLayout({
 					const active =
 						path === href ||
 						(href === "/classes" && path.startsWith("/classes/"));
-					if (href === "/classes") {
+					if (href === "/classes" || href === "/courses") {
 						if (!onToggleClasses) return null;
 						return (
 							<button

@@ -443,6 +443,7 @@ export function SignIn({
 											<label htmlFor="auth-name">Display name</label>
 											<Input
 												id="auth-name"
+												maxLength={120}
 												className="aria-invalid:border-red-700!"
 												name={field.name}
 												value={field.state.value}
