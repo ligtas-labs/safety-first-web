@@ -3,9 +3,10 @@ import { Archive, Plus, X } from "lucide-react";
 import type { MouseEvent } from "react";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
+import type { ClassRow } from "@/features/classes/types/classes-types";
+import { formatClassDates } from "@/features/classes/utils/class-dates";
+import type { Course } from "@/features/courses/types/courses-types";
 import { navigate } from "@/lib/client-navigation";
-import { formatClassDates } from "../components/class-dates";
-import type { ClassRow, Course } from "../dashboard-types";
 
 export function ClassesSheet({
 	teacher,
@@ -74,35 +75,39 @@ export function ClassesSheet({
 									}}
 								/>
 							)}
-							{courses.data?.length === 0 && <p>No courses yet.</p>}
+							{courses.data?.every((course) => course.unpublished) && (
+								<p>No courses yet.</p>
+							)}
 							<ul className="classes-sheet-list courses-sheet-list">
-								{courses.data?.map((course) => (
-									<li key={course.id}>
-										<a
-											href={`/courses/${encodeURIComponent(course.id)}`}
-											onClick={openWorkspaceLink}
-											aria-label={
-												course.code
-													? `${course.title} ${course.code}`
-													: course.title
-											}
-											title={
-												course.code
-													? `${course.title} (${course.code})`
-													: course.title
-											}
-										>
-											<span className="course-sidebar-title">
-												{course.title}
-											</span>
-											{course.code && (
-												<span className="course-sidebar-code">
-													{course.code}
+								{courses.data
+									?.filter((course) => !course.unpublished)
+									.map((course) => (
+										<li key={course.id}>
+											<a
+												href={`/courses/${encodeURIComponent(course.id)}`}
+												onClick={openWorkspaceLink}
+												aria-label={
+													course.code
+														? `${course.title} ${course.code}`
+														: course.title
+												}
+												title={
+													course.code
+														? `${course.title} (${course.code})`
+														: course.title
+												}
+											>
+												<span className="course-sidebar-title">
+													{course.title}
 												</span>
-											)}
-										</a>
-									</li>
-								))}
+												{course.code && (
+													<span className="course-sidebar-code">
+														{course.code}
+													</span>
+												)}
+											</a>
+										</li>
+									))}
 							</ul>
 						</>
 					) : (

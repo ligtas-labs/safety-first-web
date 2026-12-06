@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { AuthProvider, useAuth } from "@/features/auth";
+import { usePathname } from "@/hooks/use-pathname";
 import { auth } from "@/lib/auth-client";
-import { usePathname } from "@/lib/client-navigation";
 import {
 	DashboardPage,
 	MobileAuthorizationPage,
@@ -13,9 +13,8 @@ import {
 } from "@/pages";
 import "./App.css";
 
-function Session() {
+function Session({ path }: { path: string }) {
 	const session = useAuth();
-	const path = usePathname();
 	const expired = path === "/sign-in" && history.state?.sessionExpired === true;
 	useEffect(() => {
 		if (
@@ -64,7 +63,7 @@ export default function App() {
 				<MobileCallbackPage />
 			) : auth ? (
 				<AuthProvider>
-					<Session />
+					<Session path={path} />
 				</AuthProvider>
 			) : (
 				<p role="status">
