@@ -3,9 +3,9 @@ import { useState } from "react";
 import classBanner from "@/assets/auth-construction.webp";
 import { Badge, Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
+import type { ClassRow } from "../dashboard-types";
 import { formatClassDates } from "./class-dates";
 import { ConfirmClassAction } from "./confirm-class-action";
-import type { ClassRow } from "./dashboard";
 
 export function ClassCard({
 	classroom,

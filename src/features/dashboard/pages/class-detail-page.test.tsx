@@ -1,0 +1,205 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { expect, test, vi } from "vitest";
+import { Dashboard } from "@/features/dashboard";
+
+import { mocks } from "@/test/auth-client-fixture";
+
+vi.mock(
+	"@/lib/auth-client",
+	async () => (await import("@/test/auth-client-fixture")).authClientMock,
+);
+
+test("a teacher can see a class code again in a dashboard with an empty cache", async () => {
+	const classroom = { id: "class-1", name: "Site inspection", term: "Term 1" };
+	let joinCode: string | null = null;
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				id: "teacher-1",
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "classes") return [{ ...classroom, joinCode }];
+		if (path === "classes/class-1/join-code") {
+			joinCode = "DEMO3401";
+			return { id: classroom.id, joinCode };
+		}
+		throw new Error("Unexpected request");
+	});
+	const view = () => (
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>
+	);
+	history.replaceState(null, "", "/classes/class-1");
+	const first = render(view());
+	const user = userEvent.setup();
+	await user.click(
+		await screen.findByRole("button", { name: "Set up class code" }),
+	);
+	expect(await screen.findByText("DEMO3401")).toBeDefined();
+	first.unmount();
+	render(view());
+	expect(await screen.findByText("DEMO3401")).toBeDefined();
+	expect(
+		screen.queryByRole("button", { name: "Set up class code" }),
+	).toBeNull();
+});
+
+test("a teacher can edit, archive and republish a class opened directly", async () => {
+	const classroom = {
+		id: "class-1",
+		courseId: "course-1",
+		name: "Site inspection",
+		term: "Term 1",
+	};
+	let archived = false;
+	mocks.api.mockImplementation(async (path, method) => {
+		if (path === "account")
+			return {
+				id: "teacher-1",
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "classes") return archived ? [] : [classroom];
+		if (path === "classes?archived=true") return archived ? [classroom] : [];
+		if (path === "classes/class-1" && method === "PATCH") {
+			return undefined;
+		}
+		if (path === "classes/class-1/archive" && method === "POST") {
+			archived = true;
+			return undefined;
+		}
+		if (path === "classes/class-1/republish" && method === "POST") {
+			archived = false;
+			return undefined;
+		}
+		throw new Error("Unexpected request");
+	});
+	history.replaceState(null, "", "/classes/class-1");
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	const settings = await screen.findByRole("complementary", {
+		name: "Class settings",
+	});
+	const name = within(settings).getByRole("textbox", { name: "Class name" });
+	expect(screen.getByRole("region", { name: "Class access" })).toBeDefined();
+	expect(name).toHaveProperty("readOnly", true);
+	await user.type(screen.getByRole("textbox", { name: /stub code/i }), "749");
+	const edit = within(
+		screen
+			.getByRole("button", { name: "Save class details" })
+			.closest("form") as HTMLFormElement,
+	);
+	fireEvent.change(edit.getByLabelText("Start date"), {
+		target: { value: "2026-12-01" },
+	});
+	fireEvent.change(edit.getByLabelText("End date"), {
+		target: { value: "2026-12-30" },
+	});
+	await user.click(screen.getByRole("button", { name: "Save class details" }));
+	expect(
+		await screen.findByRole("heading", { name: "Site inspection" }),
+	).toBeDefined();
+	expect(mocks.api).toHaveBeenCalledWith("classes/class-1", "PATCH", {
+		stubCode: "749",
+		startsOn: "2026-12-01",
+		endsOn: "2026-12-30",
+	});
+	await user.click(screen.getByRole("button", { name: "Archive class" }));
+	await user.click(screen.getByRole("button", { name: "Cancel" }));
+	expect(archived).toBe(false);
+	await user.click(screen.getByRole("button", { name: "Archive class" }));
+	await user.click(
+		within(screen.getByRole("alertdialog")).getByRole("button", {
+			name: "Archive class",
+		}),
+	);
+	expect(await screen.findByText("Archived · Read-only")).toBeDefined();
+	expect(
+		screen.queryByRole("button", { name: "Save class details" }),
+	).toBeNull();
+	expect(
+		screen.queryByRole("button", { name: "Set up class code" }),
+	).toBeNull();
+	await user.click(
+		screen.getByRole("button", { name: "Back to archived classes" }),
+	);
+	expect(location.pathname).toBe("/archived-classes");
+	await user.click(
+		await screen.findByRole("link", { name: "View class details" }),
+	);
+	const republish = await screen.findByRole("button", {
+		name: "Republish class",
+	});
+	fireEvent.change(
+		within(republish.closest("form") as HTMLFormElement).getByLabelText(
+			"End date",
+		),
+		{
+			target: { value: "2099-12-30" },
+		},
+	);
+	await user.click(screen.getByRole("button", { name: "Republish class" }));
+	await waitFor(() =>
+		expect(
+			screen.getByRole("button", { name: "Save class details" }),
+		).toBeDefined(),
+	);
+	expect(mocks.api).toHaveBeenCalledWith("classes/class-1/republish", "POST", {
+		endsOn: "2099-12-30",
+	});
+});
+
+test("students can open archived class details without teacher actions", async () => {
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "student",
+				organization: { name: "School" },
+			};
+		if (path === "classes?archived=true")
+			return [
+				{
+					id: "class-1",
+					name: "Site inspection",
+					term: "Term 1",
+					status: "approved",
+					teacherName: "Casey",
+				},
+			];
+		return [];
+	});
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Sample Student" />
+		</QueryClientProvider>,
+	);
+	await user.click(await screen.findByRole("button", { name: "My Classes" }));
+	await user.click(
+		await screen.findByRole("link", { name: /Site inspection.*Read-only/ }),
+	);
+	expect(await screen.findByText("Archived · Read-only")).toBeDefined();
+	expect(screen.queryByRole("button", { name: "Republish class" })).toBeNull();
+	expect(screen.queryByRole("link", { name: "Archived classes" })).toBeNull();
+	expect(
+		screen.queryByRole("button", { name: "Approve enrollment" }),
+	).toBeNull();
+});

@@ -1,4 +1,3 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
 	ArrowDown,
 	ArrowUp,
@@ -7,70 +6,15 @@ import {
 	Plus,
 	Search,
 } from "lucide-react";
-import { type MouseEventHandler, useEffect, useState } from "react";
+import { type MouseEventHandler, useState } from "react";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button, Card, Input } from "@/components/ui";
-import { api } from "@/lib/auth-client";
-import { OffsetPagination } from "./offset-pagination";
+import { OffsetPagination } from "../components/offset-pagination";
 
-export type Course = { id: string; title: string; code?: string | null };
-type CatalogItem = Course & { activeClassCount: number };
-type CatalogPage = {
-	items: CatalogItem[];
-	total: number;
-	offset: number;
-	limit: number;
-};
+import type { Course } from "../dashboard-types";
+import type { CourseSort, useCourseCatalog } from "../use-course-catalog";
 
-type CourseSort = "title" | "code" | "classes";
-
-export function useCourseCatalog(enabled: boolean) {
-	const [filters, setFilters] = useState({
-		search: "",
-		activity: "all",
-		sort: "title" as CourseSort,
-		direction: "asc",
-	});
-	const [page, setPage] = useState({ offset: 0, limit: 10 });
-	const { offset, limit } = page;
-	const params = new URLSearchParams({
-		offset: String(offset),
-		limit: String(limit),
-	});
-	if (filters.search) params.set("search", filters.search);
-	if (filters.activity !== "all") params.set("activity", filters.activity);
-	if (filters.sort !== "title" || filters.direction !== "asc") {
-		params.set("sort", filters.sort);
-		params.set("direction", filters.direction);
-	}
-	const query = useQuery({
-		queryKey: ["courseCatalog", params.toString()],
-		queryFn: () => api<CatalogPage>(`courses/catalog?${params.toString()}`),
-		placeholderData: keepPreviousData,
-		enabled,
-	});
-	const total = query.data?.total;
-	useEffect(() => {
-		if (
-			query.isPlaceholderData ||
-			total === undefined ||
-			offset === 0 ||
-			offset < total
-		)
-			return;
-		setPage({
-			offset: Math.max(0, Math.ceil(total / limit) - 1) * limit,
-			limit,
-		});
-	}, [limit, offset, query.isPlaceholderData, total]);
-	function updateFilters(changes: Partial<typeof filters>) {
-		setFilters((previous) => ({ ...previous, ...changes }));
-		setPage((previous) => ({ ...previous, offset: 0 }));
-	}
-	return { query, offset, setPage, filters, updateFilters };
-}
-
-export function CourseCatalog({
+export function CourseCatalogPage({
 	catalog,
 	organizationName,
 	canEdit,

@@ -6,9 +6,9 @@ import {
 	CardFooter,
 	CardHeader,
 } from "@/components/ui/card";
-import { AccountAvatar } from "./account-avatar";
+import { AccountAvatar } from "../components/account-avatar";
 
-export function AccountSettings({
+export function AccountSettingsPage({
 	name,
 	email,
 	role,

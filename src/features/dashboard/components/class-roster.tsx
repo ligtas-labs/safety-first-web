@@ -1,7 +1,7 @@
 import { useId, useState } from "react";
 import { Button, Input } from "@/components/ui";
+import type { ClassRow } from "../dashboard-types";
 import { ConfirmClassAction } from "./confirm-class-action";
-import type { ClassRow } from "./dashboard";
 import { OffsetPagination } from "./offset-pagination";
 
 type Decision = "approve" | "deny" | "revoke";
