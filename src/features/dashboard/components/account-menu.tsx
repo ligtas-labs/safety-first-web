@@ -1,10 +1,13 @@
 import { Menu } from "@base-ui/react/menu";
 import { LogOut, Settings } from "lucide-react";
 import type { RefObject } from "react";
+import { Badge } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
+import { AccountAvatar } from "./account-avatar";
 
 export function AccountMenu({
 	name,
+	email,
 	active,
 	role,
 	collapsed,
@@ -13,6 +16,7 @@ export function AccountMenu({
 	onSignOut,
 }: {
 	name: string;
+	email?: string;
 	active: boolean;
 	role?: string;
 	collapsed?: boolean;
@@ -20,14 +24,6 @@ export function AccountMenu({
 	busy: boolean;
 	onSignOut: () => void;
 }) {
-	const initials =
-		name
-			.trim()
-			.split(/\s+/)
-			.slice(0, 2)
-			.map((word) => word[0])
-			.join("")
-			.toUpperCase() || "SF";
 	const item =
 		"flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm outline-none data-highlighted:bg-sidebar-accent";
 	return (
@@ -38,11 +34,7 @@ export function AccountMenu({
 				title={collapsed ? name : undefined}
 				className={`flex min-h-11 w-full items-center gap-2 rounded-md text-left outline-none focus-visible:ring-2 focus-visible:ring-ring ${collapsed ? "justify-center" : ""}`}
 			>
-				<span
-					className={`grid shrink-0 place-items-center rounded-full border-2 border-slate-400 bg-slate-100 font-bold text-[#0b2545] ${collapsed ? "size-14 text-lg" : "size-11"}`}
-				>
-					{initials}
-				</span>
+				<AccountAvatar name={name} size={collapsed ? "large" : "small"} />
 				{!collapsed && (
 					<span className="min-w-0">
 						<span className="block truncate text-sm font-semibold">{name}</span>
@@ -61,11 +53,30 @@ export function AccountMenu({
 					sideOffset={8}
 					className="z-50"
 				>
-					<Menu.Popup className="min-w-52 rounded-lg border border-slate-200 bg-white p-1 text-slate-900 shadow-lg">
+					<Menu.Popup className="account-popover w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+						<div className="flex items-start gap-3 border-b border-border px-3 py-3">
+							<AccountAvatar name={name} size="small" />
+							<div className="min-w-0">
+								<p className="break-words text-sm font-semibold">{name}</p>
+								{email && (
+									<p className="break-all text-sm text-muted-foreground">
+										{email}
+									</p>
+								)}
+								{role && (
+									<Badge variant="secondary" className="mt-2">
+										{role}
+									</Badge>
+								)}
+							</div>
+						</div>
 						{active && (
 							<Menu.Item
 								className={item}
-								onClick={() => navigate("/account/settings")}
+								onClick={() => {
+									container?.current?.close();
+									navigate("/account/settings");
+								}}
 							>
 								<Settings size={16} aria-hidden="true" />
 								Profile

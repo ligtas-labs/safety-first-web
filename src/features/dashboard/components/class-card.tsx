@@ -45,6 +45,7 @@ export function ClassCard({
 				{!detail && (
 					<h3>
 						<a
+							title={classroom.name}
 							href={`/classes/${encodeURIComponent(classroom.id)}`}
 							onClick={(e) => {
 								if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

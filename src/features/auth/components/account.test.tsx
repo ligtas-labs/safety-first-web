@@ -288,11 +288,27 @@ test.each(["student", "teacher"])(
 		const user = userEvent.setup();
 		expect(screen.queryByLabelText("Display name")).toBeNull();
 		await user.click(screen.getByRole("button", { name: "Account menu" }));
+		const menu = within(await screen.findByRole("menu"));
+		expect(menu.getByText("user@example.test")).toBeDefined();
+		expect(
+			menu.getByText(role === "teacher" ? "Teacher" : "Student"),
+		).toBeDefined();
 		expect(
 			screen.queryByRole("menuitem", { name: "Organization management" }),
 		).toBeNull();
 		await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
 		expect(location.pathname).toBe("/account/settings");
+		const breadcrumb = within(
+			screen.getByRole("navigation", { name: "Breadcrumb" }),
+		);
+		expect(
+			breadcrumb.getByRole("link", { name: "Overview" }).getAttribute("href"),
+		).toBe("/dashboard");
+		expect(
+			within(screen.getByRole("region", { name: "Account details" })).getByText(
+				"user@example.test",
+			),
+		).toBeDefined();
 		await user.clear(await screen.findByLabelText("Display name"));
 		await user.type(screen.getByLabelText("Display name"), "New name");
 		await user.click(screen.getByRole("button", { name: "Save profile" }));
@@ -411,6 +427,7 @@ test.each(["classes", "organization/directory"])(
 		);
 		mocks.api.mockImplementation(async (path) => {
 			if (path === resource) throw new ApiError(403);
+			if (path.startsWith("courses/catalog?")) return catalogFixture(path, []);
 			return {
 				status: "active",
 				role: "teacher",
@@ -461,7 +478,7 @@ test("an expired API session clears protected data and redirects to sign-in", as
 });
 
 test.each([
-	["courses", "/classes", "courses"],
+	["courses/catalog?offset=0&limit=10", "/courses", "courseCatalog"],
 	["classes?archived=true", "/archived-classes", "archivedClasses"],
 ])("handles an expired session from %s", async (resource, route, key) => {
 	mocks.logout.mockResolvedValue({});
@@ -494,7 +511,9 @@ test("redirects the old teacher classes route to My Courses", async () => {
 	mocks.api.mockImplementation(async (path) =>
 		path === "account"
 			? { status: "active", role: "teacher", organization: { name: "School" } }
-			: [],
+			: path.startsWith("courses/catalog?")
+				? catalogFixture(path, [])
+				: [],
 	);
 	render(
 		<QueryClientProvider client={new QueryClient()}>
@@ -545,7 +564,11 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 			<Dashboard name="Casey" />
 		</QueryClientProvider>,
 	);
-	const name = await screen.findByRole("textbox", { name: "Class name" });
+	const settings = await screen.findByRole("complementary", {
+		name: "Class settings",
+	});
+	const name = within(settings).getByRole("textbox", { name: "Class name" });
+	expect(screen.getByRole("region", { name: "Class access" })).toBeDefined();
 	expect(name).toHaveProperty("readOnly", true);
 	await user.type(screen.getByRole("textbox", { name: /stub code/i }), "749");
 	const edit = within(
@@ -628,6 +651,8 @@ test("class creation sends the date range and the legacy term label", async () =
 			return createdCourse;
 		}
 		if (path === "courses") return courses;
+		if (path.startsWith("courses/catalog?"))
+			return catalogFixture(path, courses);
 		if (path === "classes" && method === "POST")
 			return { id: "class-1", joinCode: "DEMO3401" };
 		return [];
@@ -643,7 +668,14 @@ test("class creation sends the date range and the legacy term label", async () =
 		screen.getByRole("complementary", { name: "My Courses" }),
 	).toBeDefined();
 
-	await user.click(screen.getByRole("button", { name: "Add course" }));
+	const coursesSheet = within(
+		screen.getByRole("complementary", { name: "My Courses" }),
+	);
+	expect(
+		coursesSheet.queryByRole("heading", { name: "Archived classes" }),
+	).toBeNull();
+	expect(screen.getByRole("link", { name: "Archived classes" })).toBeDefined();
+	await user.click(coursesSheet.getByRole("button", { name: "Add course" }));
 	const courseForm = within(
 		screen.getByRole("dialog", { name: "Create course" }),
 	);
@@ -715,14 +747,16 @@ test("a teacher opens My Courses and starts a class from a course card without o
 				role: "teacher",
 				organization: { name: "School", isManager: false },
 			};
-		if (path === "courses")
-			return [
+		if (path === "courses" || path.startsWith("courses/catalog?")) {
+			const courses = [
 				{
 					id: "course-1",
 					title: "Occupational Safety and Health",
 					code: "ENGG 1030",
 				},
 			];
+			return path === "courses" ? courses : catalogFixture(path, courses);
+		}
 		if (path === "classes")
 			return [
 				{
@@ -754,6 +788,15 @@ test("a teacher opens My Courses and starts a class from a course card without o
 		}),
 	);
 	expect(location.pathname).toBe("/courses/course-1");
+	const courseTrail = within(
+		screen.getByRole("navigation", { name: "Breadcrumb" }),
+	);
+	expect(
+		courseTrail.getByRole("link", { name: "Overview" }).getAttribute("href"),
+	).toBe("/dashboard");
+	expect(
+		courseTrail.getByRole("link", { name: "My Courses" }).getAttribute("href"),
+	).toBe("/courses");
 	expect(
 		await screen.findByRole("heading", { name: "Class offerings" }),
 	).toBeDefined();
@@ -918,4 +961,200 @@ test("shows class code validation beside the input and preserves a rejected code
 	);
 	expect(code).toHaveProperty("value", "CPU-2026-ABCDEFGH");
 	expect(code.getAttribute("aria-invalid")).toBe("true");
+});
+
+test("an organization manager can edit a course and dismiss the save notification", async () => {
+	const course = {
+		id: "course-1",
+		title: "Safety essentials",
+		code: "ENGG 1030",
+	};
+	mocks.api.mockImplementation(async (path, method, body) => {
+		if (path === "account")
+			return {
+				role: "teacher",
+				status: "active",
+				organization: { name: "School", isManager: true },
+			};
+		if (path === "courses") return [course];
+		if (path.startsWith("courses/catalog?"))
+			return catalogFixture(path, [course]);
+		if (path === "courses/course-1" && method === "PATCH") {
+			const changes = body as { title: string; code: string };
+			if (changes.code === "DUPLICATE") throw new ApiError(409);
+			Object.assign(course, changes);
+			return undefined;
+		}
+		return [];
+	});
+	history.replaceState(null, "", "/courses");
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	const row = within(
+		await screen.findByRole("row", { name: /Safety essentials/ }),
+	);
+	expect(
+		row.getByRole("button", { name: "Create class for Safety essentials" }),
+	).toBeDefined();
+	await user.click(
+		row.getByRole("button", { name: "Edit course Safety essentials" }),
+	);
+	const dialog = within(screen.getByRole("dialog", { name: "Edit course" }));
+	const title = dialog.getByRole("textbox", { name: "Course title" });
+	const code = dialog.getByRole("textbox", { name: /course code/i });
+	expect(title).toHaveProperty("value", "Safety essentials");
+	await user.clear(title);
+	await user.type(title, "Construction safety");
+	await user.clear(code);
+	await user.type(code, "DUPLICATE");
+	await user.click(dialog.getByRole("button", { name: "Save course" }));
+	expect((await dialog.findByRole("alert")).textContent).toContain(
+		"already uses this code",
+	);
+	expect(code.getAttribute("aria-invalid")).toBe("true");
+	await user.clear(code);
+	await user.type(code, "ENGG 1031");
+	await user.click(dialog.getByRole("button", { name: "Save course" }));
+	await user.click(
+		await screen.findByRole("link", { name: "Construction safety" }),
+	);
+	const actions = within(
+		await screen.findByRole("complementary", { name: "Course actions" }),
+	);
+	expect(actions.getByRole("button", { name: "Edit course" })).toBeDefined();
+	expect((await screen.findByText("Course saved.")).getAttribute("role")).toBe(
+		"status",
+	);
+	await user.click(
+		screen.getByRole("button", { name: "Dismiss notification" }),
+	);
+	expect(screen.queryByText("Course saved.")).toBeNull();
+});
+
+function catalogFixture(
+	path: string,
+	courses: { id: string; title: string; code?: string }[],
+) {
+	const params = new URLSearchParams(path.split("?")[1]);
+	const offset = Number(params.get("offset"));
+	const limit = Number(params.get("limit"));
+	return {
+		items: courses
+			.slice(offset, offset + limit)
+			.map((course) => ({ ...course, activeClassCount: 0 })),
+		total: courses.length,
+		offset,
+		limit,
+	};
+}
+
+test("the course catalog pages by offset and resets when the page size changes", async () => {
+	const courses = Array.from({ length: 23 }, (_, i) => ({
+		id: `course-${i + 1}`,
+		title: `Catalog course ${i + 1}`,
+	}));
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				role: "teacher",
+				status: "active",
+				organization: { name: "School" },
+			};
+		if (path.startsWith("courses/catalog?"))
+			return catalogFixture(path, courses);
+		throw new Error("Unexpected request");
+	});
+	history.replaceState(null, "", "/courses");
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	const pager = within(
+		await screen.findByRole("navigation", { name: "Course pagination" }),
+	);
+	expect(pager.getByRole("button", { name: "Previous page" })).toHaveProperty(
+		"disabled",
+		true,
+	);
+	expect(pager.getByRole("status").textContent).toBe("1–10 of 23");
+	expect(screen.queryByRole("link", { name: "Catalog course 11" })).toBeNull();
+	await user.click(pager.getByRole("button", { name: "Next page" }));
+	expect(
+		await screen.findByRole("link", { name: "Catalog course 11" }),
+	).toBeDefined();
+	expect(mocks.api).toHaveBeenCalledWith("courses/catalog?offset=10&limit=10");
+	await user.click(pager.getByRole("button", { name: "Next page" }));
+	expect(
+		await screen.findByRole("link", { name: "Catalog course 23" }),
+	).toBeDefined();
+	expect(pager.getByRole("button", { name: "Next page" })).toHaveProperty(
+		"disabled",
+		true,
+	);
+	await user.click(pager.getByRole("button", { name: "Previous page" }));
+	expect(
+		await screen.findByRole("link", { name: "Catalog course 11" }),
+	).toBeDefined();
+	await user.selectOptions(pager.getByLabelText("Rows per page"), "25");
+	expect(
+		await screen.findByRole("link", { name: "Catalog course 23" }),
+	).toBeDefined();
+	expect(mocks.api).toHaveBeenCalledWith("courses/catalog?offset=0&limit=25");
+	expect(pager.getByRole("status").textContent).toBe("1–23 of 23");
+	expect(pager.getByRole("button", { name: "Previous page" })).toHaveProperty(
+		"disabled",
+		true,
+	);
+	expect(mocks.api).not.toHaveBeenCalledWith("courses");
+});
+
+test("course catalog shows a skeleton during loading and recovers from a failed request", async () => {
+	let rejectFirst: (reason: Error) => void = () => {};
+	const first = new Promise<never>((_resolve, reject) => {
+		rejectFirst = reject;
+	});
+	let attempts = 0;
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				role: "teacher",
+				status: "active",
+				organization: { name: "School" },
+			};
+		if (path.startsWith("courses/catalog?")) {
+			if (++attempts === 1) return first;
+			return catalogFixture(path, [
+				{ id: "course-1", title: "Recovered course" },
+			]);
+		}
+		return [];
+	});
+	history.replaceState(null, "", "/courses");
+	const user = userEvent.setup();
+	const cache = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
+	render(
+		<QueryClientProvider client={cache}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	expect(await screen.findByText("Loading courses...")).toBeDefined();
+	expect(screen.queryByRole("table", { name: "All courses" })).toBeNull();
+	rejectFirst(new ApiError(500));
+	expect(await screen.findByRole("alert")).toHaveProperty(
+		"textContent",
+		"Courses could not be loaded.",
+	);
+	await user.click(screen.getByRole("button", { name: "Retry" }));
+	expect(
+		await screen.findByRole("link", { name: "Recovered course" }),
+	).toBeDefined();
+	expect(screen.queryByRole("alert")).toBeNull();
 });
