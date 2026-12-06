@@ -1430,6 +1430,9 @@
 	border-collapse: separate;
 	border-spacing: 0;
 }
+.catalog-grid-scroll tbody :is(th, td) {
+	background: var(--card);
+}
 .catalog-grid-scroll .course-table thead th {
 	background: var(--muted);
 	font-size: 0.875rem;
@@ -1444,9 +1447,6 @@
 	position: sticky;
 	left: 0;
 	z-index: 1;
-}
-.catalog-grid-scroll tbody :is(th, td) {
-	background: var(--card);
 }
 .catalog-grid-scroll tbody tr:is(:hover, :focus-within) > * {
 	background: var(--accent);
@@ -1464,4 +1464,75 @@
 .workspace .catalog-toolbar form button,
 .workspace .catalog-filter-controls select {
 	height: 2.75rem;
+}
+
+.class-view-tabs,
+.class-roster-tabs {
+	display: flex;
+	min-width: 0;
+	align-items: end;
+	gap: 0.25rem;
+}
+
+.class-view-tabs {
+	border-bottom: 1px solid var(--border);
+	padding-inline: 0.25rem;
+}
+
+.class-view-tabs [aria-pressed] {
+	position: relative;
+	margin-bottom: -1px;
+	border: 1px solid transparent;
+	border-radius: 0.65rem 0.65rem 0 0;
+	background: transparent;
+	color: var(--muted-foreground);
+	padding-inline: clamp(0.65rem, 3vw, 1.25rem);
+}
+
+.class-view-tabs [aria-pressed][aria-pressed="true"] {
+	border-color: var(--border);
+	border-bottom-color: var(--card);
+	background: var(--card);
+	color: var(--foreground);
+}
+
+.class-view-tabs [aria-pressed][aria-pressed="false"]:hover {
+	background: var(--muted);
+	color: var(--foreground);
+}
+
+.class-roster-tabs {
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	padding: 0.25rem;
+}
+
+.class-roster-tabs [aria-pressed] {
+	flex: 0 0 auto;
+	white-space: nowrap;
+}
+
+.class-confirm-dialog {
+	padding: clamp(1rem, 5vw, 1.5rem);
+}
+
+.class-confirm-dialog .class-confirm-title {
+	margin: 0;
+	overflow-wrap: anywhere;
+	font-size: 1.125rem;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.class-confirm-dialog .class-confirm-description {
+	margin: 0.5rem 0 0;
+	color: var(--muted-foreground);
+	line-height: 1.5;
+}
+
+.class-confirm-dialog .class-dialog-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 1.25rem;
 }

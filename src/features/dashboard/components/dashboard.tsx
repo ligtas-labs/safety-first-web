@@ -1296,7 +1296,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						{selectedClass && (
 							<>
 								{teacher && (
-									<fieldset className="flex flex-wrap gap-2">
+									<fieldset className="class-view-tabs">
 										<legend className="sr-only">Class views</legend>
 										<Button
 											aria-pressed={rosterClassId !== selectedClass.id}

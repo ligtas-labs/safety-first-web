@@ -56,7 +56,7 @@ export function ClassRoster({
 			className="class-detail-panel space-y-4"
 			aria-label="Class students"
 		>
-			<fieldset className="flex flex-wrap gap-2">
+			<fieldset className="class-roster-tabs">
 				<legend className="sr-only">Student views</legend>
 				<Button
 					variant={!requests ? "default" : "outline"}

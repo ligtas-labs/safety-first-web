@@ -30,13 +30,17 @@ export function ConfirmClassAction({
 			</Button>
 			<dialog
 				ref={dialog}
-				className="class-dialog"
+				className="class-dialog class-confirm-dialog"
 				role="alertdialog"
 				aria-labelledby={title}
 				aria-describedby={details}
 			>
-				<h2 id={title}>{subject ? `${label} for ${subject}` : label}?</h2>
-				<p id={details}>{description}</p>
+				<h2 id={title} className="class-confirm-title">
+					{subject ? `${label} for ${subject}` : label}?
+				</h2>
+				<p id={details} className="class-confirm-description">
+					{description}
+				</p>
 				<div className="class-dialog-actions">
 					<Button
 						type="button"

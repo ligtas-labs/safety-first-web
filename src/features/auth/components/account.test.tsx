@@ -897,9 +897,7 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 			<Dashboard name="Casey" />
 		</QueryClientProvider>,
 	);
-	await user.click(
-		await screen.findByRole("button", { name: "Students", exact: true }),
-	);
+	await user.click(await screen.findByRole("button", { name: /^Students$/ }));
 	await user.click(screen.getByRole("button", { name: "Requests (2)" }));
 	await user.click(
 		screen.getByRole("button", { name: "Approve enrollment for Sam" }),
