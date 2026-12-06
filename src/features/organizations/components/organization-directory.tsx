@@ -1,3 +1,5 @@
+import { EmptyState } from "@/components/shared/empty-state";
+
 type Person = { id: string; displayName: string; role?: string };
 type Roster = {
 	id: string;
@@ -45,7 +47,7 @@ export function OrganizationDirectory({
 						))}
 					</ul>
 				) : (
-					<p>No members yet.</p>
+					<EmptyState title="No members yet." />
 				)}
 			</div>
 			<div className="directory-card">
@@ -67,12 +69,12 @@ export function OrganizationDirectory({
 									))}
 								</ul>
 							) : (
-								<p>No approved students yet.</p>
+								<EmptyState title="No approved students yet." />
 							)}
 						</details>
 					))
 				) : (
-					<p>No classes yet.</p>
+					<EmptyState title="No classes yet." />
 				)}
 			</div>
 		</div>

@@ -72,7 +72,6 @@ export const studentPages = [
 
 export function DashboardLayout({
 	teacher,
-	isManager,
 	path,
 	children,
 	classesPanel,
@@ -80,7 +79,6 @@ export function DashboardLayout({
 	account,
 }: {
 	teacher: boolean;
-	isManager: boolean;
 	path: string;
 	children: ReactNode;
 	classesPanel?: ReactNode;
@@ -96,9 +94,7 @@ export function DashboardLayout({
 		if (drawer.current?.open) drawer.current.close();
 	}, []);
 	const pages = teacher
-		? teacherPages.filter(
-				({ path }) => isManager || path !== "/organization/settings",
-			)
+		? teacherPages.filter(({ path }) => path !== "/organization/settings")
 		: studentPages;
 	function links(rail: boolean) {
 		return (

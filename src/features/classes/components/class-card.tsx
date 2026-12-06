@@ -1,10 +1,11 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Copy } from "lucide-react";
 import { useState } from "react";
 import classBanner from "@/assets/auth-construction.webp";
+import { ConfirmAction } from "@/components/shared/confirm-action";
 import { Badge, Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
-import { formatClassDates } from "./class-dates";
-import type { ClassRow } from "./dashboard";
+import type { ClassRow } from "../types/classes-types";
+import { formatClassDates } from "../utils/class-dates";
 
 export function ClassCard({
 	classroom,
@@ -15,7 +16,6 @@ export function ClassCard({
 	busy,
 	generate,
 	replaceCode,
-	approve,
 }: {
 	classroom: ClassRow;
 	detail?: boolean;
@@ -25,11 +25,16 @@ export function ClassCard({
 	busy?: boolean;
 	generate?: () => void;
 	replaceCode?: () => void;
-	approve?: (id: string) => void;
 }) {
 	const [copyMessage, setCopyMessage] = useState("");
+	const codeExpired = Boolean(
+		classroom.codeExpiresAt &&
+			Date.parse(classroom.codeExpiresAt) <= Date.now(),
+	);
 	const joinCode =
-		teacher && !classroom.archived ? (code ?? classroom.joinCode) : undefined;
+		teacher && !classroom.archived && !codeExpired
+			? (code ?? classroom.joinCode)
+			: undefined;
 	return (
 		<article className={detail ? "workspace-row" : "workspace-row class-tile"}>
 			{!detail && (
@@ -39,6 +44,7 @@ export function ClassCard({
 				{!detail && (
 					<h3>
 						<a
+							title={classroom.name}
 							href={`/classes/${encodeURIComponent(classroom.id)}`}
 							onClick={(e) => {
 								if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -75,8 +81,10 @@ export function ClassCard({
 						<div>
 							<dt>Join code</dt>
 							<dd>
-								{classroom.joinCode ? (
+								{classroom.joinCode && !codeExpired ? (
 									<code>{classroom.joinCode}</code>
+								) : codeExpired ? (
+									"Expired"
 								) : (
 									"Pending setup"
 								)}
@@ -92,70 +100,57 @@ export function ClassCard({
 				)}
 				{teacher && !preview && !classroom.archived && (
 					<div className="class-code-actions">
-						{code ? (
-							<p>
-								Class code <code>{code}</code>
-							</p>
+						{joinCode ? (
+							<div className="flex flex-wrap items-center gap-2">
+								Class code <code>{joinCode}</code>{" "}
+								<Button
+									variant="ghost"
+									size="icon"
+									aria-label="Copy join code"
+									title="Copy join code"
+									type="button"
+									onClick={async () => {
+										try {
+											await navigator.clipboard.writeText(joinCode);
+											setCopyMessage("Join code copied.");
+										} catch {
+											setCopyMessage(
+												"Copy failed. Select the join code to copy it.",
+											);
+										}
+									}}
+								>
+									<Copy size={16} aria-hidden="true" />
+								</Button>
+							</div>
 						) : (
-							<p>Set up a class code to share with students.</p>
+							<p>
+								{codeExpired
+									? "The join code has expired."
+									: "Set up a class code to share with students."}
+							</p>
 						)}
-						{!code && (
+						{!joinCode && (
 							<Button
 								variant="outline"
 								type="button"
 								disabled={busy}
 								onClick={generate}
 							>
-								Set up class code
+								{codeExpired ? "Renew join code" : "Set up class code"}
 							</Button>
 						)}
 					</div>
 				)}
-				{joinCode && (
-					<div className="class-code-actions">
-						<Button
-							variant="outline"
-							type="button"
-							onClick={async () => {
-								try {
-									await navigator.clipboard.writeText(joinCode);
-									setCopyMessage("Join code copied.");
-								} catch {
-									setCopyMessage(
-										"Copy failed. Select the join code to copy it.",
-									);
-								}
-							}}
-						>
-							Copy join code
-						</Button>
-						{detail && (
-							<Button
-								variant="ghost"
-								type="button"
-								disabled={busy}
-								onClick={replaceCode}
-							>
-								Replace join code
-							</Button>
-						)}
-						{copyMessage && <span role="status">{copyMessage}</span>}
-					</div>
+				{joinCode && detail && replaceCode && (
+					<ConfirmAction
+						label="Replace join code"
+						description="The current code will stop working."
+						disabled={busy}
+						onConfirm={replaceCode}
+					/>
 				)}
-				{!preview &&
-					!classroom.archived &&
-					classroom.requests?.map((request) => (
-						<div className="class-request" key={request.id}>
-							<span>{request.displayName}</span>
-							<Button
-								type="button"
-								disabled={busy}
-								onClick={() => approve?.(request.id)}
-							>
-								Approve enrollment
-							</Button>
-						</div>
-					))}
+				{copyMessage && <span role="status">{copyMessage}</span>}
 				{!detail && (
 					<footer className="class-tile-footer">
 						<a

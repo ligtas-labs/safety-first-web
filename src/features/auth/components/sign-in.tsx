@@ -11,8 +11,12 @@ import {
 import { AuthLayout } from "@/layouts/AuthLayout";
 import { auth, navigateOAuth } from "@/lib/auth-client";
 import { rememberTeacherSignup } from "@/lib/signup-intent";
+import {
+	authDefaults,
+	authSchemas,
+	fieldError,
+} from "../utils/auth-validation";
 import { AuthFieldError } from "./auth-field-error";
-import { authDefaults, authSchemas, fieldError } from "./auth-validation";
 import { PasswordField } from "./password-field";
 import { SignInButton } from "./sign-in-button";
 import { SignupProgress } from "./signup-progress";

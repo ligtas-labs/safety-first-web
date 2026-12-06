@@ -1,1 +1,1 @@
-export { Dashboard } from "./components";
+export { Dashboard } from "./routes/dashboard";
