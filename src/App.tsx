@@ -41,7 +41,7 @@ function Session() {
 	if (["/recover", "/forgot-password"].includes(path))
 		return <RecoverPasswordPage />;
 	if (session.isInitializing && !session.data?.user)
-		return <LoadingState message="Checking your session…" />;
+		return <LoadingState layout="brand" message="Checking your session…" />;
 	if (expired || !session.data?.user) {
 		return (
 			<SignInPage key={path} signup={path === "/sign-up"} expired={expired} />

@@ -911,10 +911,11 @@
 	flex: none;
 }
 
-.course-catalog-context {
+.course-catalog-page .course-catalog-context {
 	margin: 0;
 	color: var(--muted-foreground);
-	font-size: 0.9375rem;
+	font-size: 1.1875rem;
+	font-weight: 650;
 	line-height: 1.5;
 }
 
@@ -1307,4 +1308,160 @@
 	-webkit-box-orient: vertical;
 	-webkit-line-clamp: 2;
 	line-clamp: 2;
+}
+
+.course-catalog:has(.catalog-toolbar) {
+	gap: 0;
+}
+
+.catalog-toolbar {
+	border-bottom: 1px solid var(--border);
+}
+
+.catalog-toolbar-row {
+	display: grid;
+	grid-template-columns: 7rem minmax(0, 1fr);
+	align-items: center;
+	gap: 0.5rem 0.85rem;
+	padding: 0.65rem clamp(0.65rem, 1.2vw, 1rem);
+}
+
+.catalog-toolbar-row + .catalog-toolbar-row {
+	border-top: 1px solid var(--border);
+}
+
+.workspace .catalog-toolbar-row > label {
+	font-size: 0.8125rem;
+	font-weight: 650;
+}
+
+.workspace .catalog-toolbar form {
+	display: flex;
+	gap: 0.4rem;
+	max-width: 30rem;
+	margin: 0;
+}
+
+.catalog-toolbar form input {
+	flex: 1;
+}
+
+.catalog-toolbar form button {
+	width: 2.75rem;
+	padding: 0;
+}
+
+.catalog-filter-controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.workspace .catalog-filter-controls select {
+	width: auto;
+	max-width: 100%;
+	font-size: 0.875rem;
+}
+
+.course-catalog > .empty-state {
+	padding: 1rem;
+}
+
+@container (max-width: 29rem) {
+	.catalog-toolbar-row {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.catalog-sort {
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	min-height: 2rem;
+	text-align: left;
+}
+
+.catalog-sort svg {
+	flex: none;
+}
+
+@container (max-width: 33rem) {
+	.catalog-sort svg {
+		width: 0.625rem;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.brand-loading-bar {
+		animation: brand-loading-slide 1.15s ease-in-out infinite alternate;
+	}
+}
+
+@keyframes brand-loading-slide {
+	to {
+		transform: translateX(150%);
+	}
+}
+
+/* Course directory toolbar and horizontally scrollable data grid. */
+.catalog-toolbar {
+	display: flex;
+	align-items: end;
+	flex-wrap: wrap;
+	gap: 0.75rem 1.25rem;
+	padding: 1rem;
+}
+.catalog-toolbar .catalog-toolbar-row {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.35rem;
+	padding: 0;
+	border: 0;
+}
+.catalog-grid-scroll {
+	overflow-x: auto;
+	width: 100%;
+}
+.catalog-grid-scroll .course-table {
+	min-width: 42rem;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.catalog-grid-scroll .course-table thead th {
+	background: var(--muted);
+	font-size: 0.875rem;
+	font-weight: 750;
+	letter-spacing: 0.025em;
+	text-transform: uppercase;
+}
+.catalog-grid-scroll .course-table :is(th, td) + :is(th, td) {
+	border-inline-start: 1px solid var(--border);
+}
+.catalog-grid-scroll .course-table th:first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+}
+.catalog-grid-scroll tbody :is(th, td) {
+	background: var(--card);
+}
+.catalog-grid-scroll tbody tr:is(:hover, :focus-within) > * {
+	background: var(--accent);
+}
+@media (max-width: 640px) {
+	.catalog-grid-scroll .course-table th:first-child {
+		width: 10rem;
+	}
+	.catalog-toolbar .catalog-toolbar-row {
+		width: 100%;
+	}
+}
+
+.workspace .catalog-toolbar form input,
+.workspace .catalog-toolbar form button,
+.workspace .catalog-filter-controls select {
+	height: 2.75rem;
 }

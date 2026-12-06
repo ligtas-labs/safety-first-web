@@ -1,9 +1,10 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Copy } from "lucide-react";
 import { useState } from "react";
 import classBanner from "@/assets/auth-construction.webp";
 import { Badge, Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
 import { formatClassDates } from "./class-dates";
+import { ConfirmClassAction } from "./confirm-class-action";
 import type { ClassRow } from "./dashboard";
 
 export function ClassCard({
@@ -15,7 +16,6 @@ export function ClassCard({
 	busy,
 	generate,
 	replaceCode,
-	decide,
 }: {
 	classroom: ClassRow;
 	detail?: boolean;
@@ -25,7 +25,6 @@ export function ClassCard({
 	busy?: boolean;
 	generate?: () => void;
 	replaceCode?: () => void;
-	decide?: (id: string, action: "approve" | "deny" | "revoke") => void;
 }) {
 	const [copyMessage, setCopyMessage] = useState("");
 	const codeExpired = Boolean(
@@ -102,9 +101,28 @@ export function ClassCard({
 				{teacher && !preview && !classroom.archived && (
 					<div className="class-code-actions">
 						{joinCode ? (
-							<p>
-								Class code <code>{joinCode}</code>
-							</p>
+							<div className="flex flex-wrap items-center gap-2">
+								Class code <code>{joinCode}</code>{" "}
+								<Button
+									variant="ghost"
+									size="icon"
+									aria-label="Copy join code"
+									title="Copy join code"
+									type="button"
+									onClick={async () => {
+										try {
+											await navigator.clipboard.writeText(joinCode);
+											setCopyMessage("Join code copied.");
+										} catch {
+											setCopyMessage(
+												"Copy failed. Select the join code to copy it.",
+											);
+										}
+									}}
+								>
+									<Copy size={16} aria-hidden="true" />
+								</Button>
+							</div>
 						) : (
 							<p>
 								{codeExpired
@@ -124,118 +142,15 @@ export function ClassCard({
 						)}
 					</div>
 				)}
-				{joinCode && (
-					<div className="class-code-actions">
-						<Button
-							variant="outline"
-							type="button"
-							onClick={async () => {
-								try {
-									await navigator.clipboard.writeText(joinCode);
-									setCopyMessage("Join code copied.");
-								} catch {
-									setCopyMessage(
-										"Copy failed. Select the join code to copy it.",
-									);
-								}
-							}}
-						>
-							Copy join code
-						</Button>
-						{detail && (
-							<Button
-								variant="ghost"
-								type="button"
-								disabled={busy}
-								onClick={replaceCode}
-							>
-								Replace join code
-							</Button>
-						)}
-						{copyMessage && <span role="status">{copyMessage}</span>}
-					</div>
+				{joinCode && detail && replaceCode && (
+					<ConfirmClassAction
+						label="Replace join code"
+						description="The current code will stop working."
+						disabled={busy}
+						onConfirm={replaceCode}
+					/>
 				)}
-				{detail && teacher && (
-					<div className="space-y-5 pt-4">
-						{!classroom.archived && (
-							<section>
-								<h3 className="font-semibold">Pending requests</h3>
-								{classroom.requests?.length ? (
-									<ul>
-										{classroom.requests.map((request) => (
-											<li
-												className="flex flex-wrap items-center gap-2 border-b py-2"
-												key={request.id}
-											>
-												<span className="min-w-0 flex-1 break-words">
-													{request.displayName}
-												</span>
-												<Button
-													size="sm"
-													disabled={busy}
-													onClick={() => decide?.(request.id, "approve")}
-													aria-label={`Approve enrollment for ${request.displayName}`}
-												>
-													Approve
-												</Button>
-												<Button
-													size="sm"
-													variant="outline"
-													disabled={busy}
-													onClick={() => decide?.(request.id, "deny")}
-													aria-label={`Deny enrollment for ${request.displayName}`}
-												>
-													Deny
-												</Button>
-											</li>
-										))}
-									</ul>
-								) : (
-									<p>No pending requests.</p>
-								)}
-							</section>
-						)}
-						<section>
-							<h3 className="font-semibold">Enrolled students</h3>
-							{classroom.roster?.length ? (
-								<ul>
-									{classroom.roster.map((student) => (
-										<li
-											className="flex flex-wrap items-center gap-2 border-b py-2"
-											key={student.id}
-										>
-											<span className="min-w-0 flex-1 break-words">
-												{student.displayName}
-											</span>
-											{!classroom.archived && (
-												<Button
-													size="sm"
-													variant="outline"
-													disabled={busy}
-													aria-label={`Revoke enrollment for ${student.displayName}`}
-													onClick={() => {
-														if (
-															window.confirm(
-																"Revoke access for " +
-																	student.displayName +
-																	"?",
-															)
-														)
-															decide?.(student.id, "revoke");
-													}}
-												>
-													Revoke access
-												</Button>
-											)}
-										</li>
-									))}
-								</ul>
-							) : (
-								<p>No enrolled students.</p>
-							)}
-						</section>
-					</div>
-				)}
+				{copyMessage && <span role="status">{copyMessage}</span>}
 				{!detail && (
 					<footer className="class-tile-footer">
 						<a

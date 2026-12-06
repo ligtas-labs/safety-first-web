@@ -14,7 +14,7 @@ export function MobileAuthorization() {
 	const [busy, setBusy] = useState(false);
 	if (!query) return <p role="alert">Start sign-in from the Android app.</p>;
 	if (session.isInitializing && !session.data?.user)
-		return <LoadingState message="Checking session…" />;
+		return <LoadingState layout="brand" message="Checking session…" />;
 	if (!session.data?.user)
 		return (
 			<SignIn

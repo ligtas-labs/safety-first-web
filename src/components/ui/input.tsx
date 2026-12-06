@@ -7,9 +7,10 @@ function Input({
 	className,
 	type,
 	maxLength,
+	showCharacterCount = true,
 	"aria-describedby": describedBy,
 	...props
-}: React.ComponentProps<"input">) {
+}: React.ComponentProps<"input"> & { showCharacterCount?: boolean }) {
 	const renderInput = (description?: string) => (
 		<InputPrimitive
 			type={type}
@@ -23,7 +24,8 @@ function Input({
 			{...props}
 		/>
 	);
-	if (maxLength === undefined || maxLength < 1) return renderInput(describedBy);
+	if (!showCharacterCount || maxLength === undefined || maxLength < 1)
+		return renderInput(describedBy);
 	return (
 		<CharacterLimit
 			maxLength={maxLength}

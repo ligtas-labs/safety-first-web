@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BrandLogo } from "@/components/shared/branding";
 
 const rows = [0, 1, 2, 3, 4, 5] as const;
 
@@ -22,9 +23,29 @@ export function LoadingState({
 	count,
 }: {
 	message: string;
-	layout?: "page" | "table" | "cards" | "list" | "detail" | "form";
+	layout?: "brand" | "page" | "table" | "cards" | "list" | "detail" | "form";
 	count?: number;
 }) {
+	if (layout === "brand") {
+		return (
+			<div
+				role="status"
+				className="grid min-h-svh place-items-center bg-background p-6"
+			>
+				<div className="grid justify-items-center gap-4 text-center text-sm text-muted-foreground">
+					<BrandLogo className="h-auto w-40" />
+					<p>{message}</p>
+					<div
+						aria-hidden="true"
+						className="h-1 w-36 overflow-hidden rounded-full bg-secondary"
+					>
+						<span className="brand-loading-bar block h-full w-2/5 rounded-full bg-primary" />
+					</div>
+				</div>
+			</div>
+		);
+	}
+
 	let placeholder: ReactNode;
 	switch (layout) {
 		case "table":

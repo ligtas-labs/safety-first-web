@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui";
 
 export function OffsetPagination({
+	label = "Course pagination",
 	offset,
 	limit,
 	total,
@@ -9,6 +10,7 @@ export function OffsetPagination({
 	pending,
 	onChange,
 }: {
+	label?: string;
 	offset: number;
 	limit: number;
 	total: number;
@@ -17,11 +19,7 @@ export function OffsetPagination({
 	onChange: (page: { offset: number; limit: number }) => void;
 }) {
 	return (
-		<nav
-			className="offset-pagination"
-			aria-label="Course pagination"
-			aria-busy={pending}
-		>
+		<nav className="offset-pagination" aria-label={label} aria-busy={pending}>
 			<label>
 				Rows per page
 				<select

@@ -35,6 +35,8 @@ import { AccountSettings } from "./account-settings";
 
 import { ClassCard } from "./class-card";
 import { formatClassDates } from "./class-dates";
+import { ClassRoster } from "./class-roster";
+import { ConfirmClassAction } from "./confirm-class-action";
 import { type Course, CourseCatalog, useCourseCatalog } from "./course-catalog";
 import { DashboardBreadcrumb } from "./dashboard-breadcrumb";
 
@@ -435,7 +437,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	const [busy, setBusy] = useState(false);
 
-	const [archiveCandidate, setArchiveCandidate] = useState<string>();
+	const [rosterClassId, setRosterClassId] = useState<string>();
 
 	const [locked, setLocked] = useState(false);
 
@@ -703,7 +705,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		}
 	}
 
-	if (unauthorized) return <LoadingState message="Returning to sign-in?" />;
+	if (unauthorized)
+		return <LoadingState layout="brand" message="Returning to sign-in…" />;
 
 	if (forbidden) {
 		return (
@@ -731,7 +734,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	}
 
 	if (!user && !err && !message)
-		return <LoadingState message="Loading your account..." />;
+		return <LoadingState layout="brand" message="Loading your account..." />;
 
 	if (
 		user?.status === "needsOnboarding" &&
@@ -900,6 +903,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		container?: import("react").RefObject<HTMLDialogElement | null>,
 	) => (
 		<AccountMenu
+			organizationName={user?.organization?.name}
+			canManageOrganization={isManager}
 			name={user?.displayName ?? name}
 			email={user?.email || email}
 			active={active}
@@ -914,7 +919,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	return (
 		<DashboardLayout
 			teacher={teacher}
-			isManager={isManager}
 			path={overview ? "/dashboard" : path}
 			onToggleClasses={active ? toggleClasses : undefined}
 			classesPanel={
@@ -1290,65 +1294,44 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							/>
 						)}
 						{selectedClass && (
-							<div
-								className="class-detail-workspace"
-								data-has-settings={
-									(teacher &&
-										(!selectedClass.archived ||
-											Boolean(selectedClass.courseId))) ||
-									undefined
-								}
-							>
-								<section
-									className="class-detail-panel class-detail-main"
-									aria-labelledby="class-workspace-heading"
-								>
-									<h2 id="class-workspace-heading">
-										{selectedClass.archived
-											? "Class details"
-											: teacher
-												? "Class access"
-												: "Enrollment"}
-									</h2>
-									<ClassCard
-										detail
-										classroom={selectedClass}
-										code={
-											teacher
-												? (selectedClass.joinCode ?? undefined)
-												: undefined
-										}
-										teacher={teacher}
-										busy={busy}
-										generate={() =>
-											change(`classes/${selectedClass.id}/join-code`, undefined)
-										}
-										replaceCode={() => {
-											if (
-												window.confirm(
-													"Replace the join code? The current code will stop working.",
-												)
-											) {
-												void change(
-													`classes/${selectedClass.id}/join-code?replace=true`,
-
-													undefined,
-												);
+							<>
+								{teacher && (
+									<fieldset className="flex flex-wrap gap-2">
+										<legend className="sr-only">Class views</legend>
+										<Button
+											aria-pressed={rosterClassId !== selectedClass.id}
+											variant={
+												rosterClassId !== selectedClass.id
+													? "default"
+													: "outline"
 											}
-										}}
+											onClick={() => setRosterClassId(undefined)}
+										>
+											Class details
+										</Button>
+										<Button
+											aria-pressed={rosterClassId === selectedClass.id}
+											variant={
+												rosterClassId === selectedClass.id
+													? "default"
+													: "outline"
+											}
+											onClick={() => setRosterClassId(selectedClass.id)}
+										>
+											Students
+										</Button>
+									</fieldset>
+								)}
+								{teacher && rosterClassId === selectedClass.id ? (
+									<ClassRoster
+										key={selectedClass.id}
+										classroom={selectedClass}
+										busy={busy}
 										decide={(id, action) =>
 											change(
-												"classes/" +
-													selectedClass.id +
-													"/enrollments/" +
-													id +
-													"/" +
-													action,
-
+												`classes/${selectedClass.id}/enrollments/${id}/${action}`,
 												undefined,
-
 												"POST",
-
 												action === "approve"
 													? "Enrollment approved."
 													: action === "deny"
@@ -1357,193 +1340,215 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 											)
 										}
 									/>
-								</section>
-								{teacher &&
-									selectedClass?.archived &&
-									selectedClass.courseId && (
-										<aside
-											className="class-detail-panel class-detail-settings"
-											aria-labelledby="class-republish-heading"
+								) : (
+									<div
+										className="class-detail-workspace"
+										data-has-settings={
+											(teacher &&
+												(!selectedClass.archived ||
+													Boolean(selectedClass.courseId))) ||
+											undefined
+										}
+									>
+										<section
+											className="class-detail-panel class-detail-main"
+											aria-labelledby="class-workspace-heading"
 										>
-											<h2 id="class-republish-heading">Republish class</h2>
-											<p>
-												Republishing makes the class active again. Extend the
-												end date if the class has ended.
-											</p>
-											<form
-												noValidate
-												onInput={clearFieldError}
-												onSubmit={(event) => {
-													const values = formValues(event, setEditClassError);
-
-													const today = new Intl.DateTimeFormat("sv-SE", {
-														timeZone: "Asia/Manila",
-													}).format(new Date());
-
-													const end = values?.endsOn || selectedClass.endsOn;
-
-													if (end && String(end) < today) {
-														setEditClassError(
-															"Choose an end date on or after today to republish this class.",
-														);
-
-														return;
-													}
-
-													if (values)
-														void change(
-															`classes/${selectedClass.id}/republish`,
-
-															{ endsOn: values.endsOn || null },
-
-															"POST",
-
-															"Class republished.",
-
-															setEditClassError,
-														);
-												}}
-											>
-												<label htmlFor="republish-end-date">
-													End date
-													<Input
-														id="republish-end-date"
-														name="endsOn"
-														type="date"
-														defaultValue={selectedClass.endsOn}
-													/>
-												</label>
-												{editClassError && (
-													<p className="class-form-error" role="alert">
-														{editClassError}
-													</p>
-												)}
-												<Button type="submit" disabled={busy}>
-													Republish class
-												</Button>
-											</form>
-										</aside>
-									)}
-								{detail &&
-									teacher &&
-									selectedClass &&
-									!selectedClass.archived && (
-										<aside
-											className="class-detail-panel class-detail-settings"
-											aria-labelledby="class-settings-heading"
-											key={selectedClass.id}
-										>
-											<h2 id="class-settings-heading">Class settings</h2>
-											<form
-												noValidate
-												onInput={(event) => {
-													clearFieldError(event);
-
-													setEditClassError("");
-												}}
-												onSubmit={(event) => {
-													const body = formValues(event, setEditClassError);
-
-													if (!body) return;
-
-													const { startsOn, endsOn, stubCode } = body;
-
+											<h2 id="class-workspace-heading">
+												{selectedClass.archived
+													? "Class details"
+													: teacher
+														? "Class access"
+														: "Enrollment"}
+											</h2>
+											<ClassCard
+												detail
+												classroom={selectedClass}
+												code={
+													teacher
+														? (selectedClass.joinCode ?? undefined)
+														: undefined
+												}
+												teacher={teacher}
+												busy={busy}
+												generate={() =>
 													change(
-														`classes/${selectedClass.id}`,
-
-														startsOn
-															? { stubCode, startsOn, endsOn }
-															: { stubCode },
-
-														"PATCH",
-
-														"Class details saved.",
-
-														setEditClassError,
-													);
-												}}
-											>
-												<div>
-													<label htmlFor="edit-class-name">Class name</label>
-													<Input
-														id="edit-class-name"
-														name="name"
-														required
-														maxLength={160}
-														defaultValue={selectedClass.name}
-														readOnly={Boolean(selectedClass.courseId)}
-													/>
-												</div>
-												<div>
-													<label htmlFor="edit-stub-code">
-														Section / stub code{" "}
-													</label>
-													<Input
-														id="edit-stub-code"
-														name="stubCode"
-														maxLength={40}
-														defaultValue={selectedClass.stubCode}
-													/>
-												</div>
-												<ClassDateFields
-													prefix="edit-class"
-													classroom={selectedClass}
-												/>
-												{editClassError && (
-													<p className="class-form-error" role="alert">
-														{editClassError}
-													</p>
-												)}
-												<Button disabled={busy} type="submit">
-													Save class details
-												</Button>
-											</form>
-											{archiveCandidate === selectedClass.id ? (
-												<fieldset>
-													<legend>Confirm class archive</legend>
+														`classes/${selectedClass.id}/join-code`,
+														undefined,
+													)
+												}
+												replaceCode={() =>
+													change(
+														`classes/${selectedClass.id}/join-code?replace=true`,
+														undefined,
+													)
+												}
+											/>
+										</section>
+										{teacher &&
+											selectedClass?.archived &&
+											selectedClass.courseId && (
+												<aside
+													className="class-detail-panel class-detail-settings"
+													aria-labelledby="class-republish-heading"
+												>
+													<h2 id="class-republish-heading">Republish class</h2>
 													<p>
-														Archiving removes the class from active views and
-														preserves its records.
+														Republishing makes the class active again. Extend
+														the end date if the class has ended.
 													</p>
-													<Button
-														type="button"
+													<form
+														noValidate
+														onInput={clearFieldError}
+														onSubmit={(event) => {
+															const values = formValues(
+																event,
+																setEditClassError,
+															);
+
+															const today = new Intl.DateTimeFormat("sv-SE", {
+																timeZone: "Asia/Manila",
+															}).format(new Date());
+
+															const end =
+																values?.endsOn || selectedClass.endsOn;
+
+															if (end && String(end) < today) {
+																setEditClassError(
+																	"Choose an end date on or after today to republish this class.",
+																);
+
+																return;
+															}
+
+															if (values)
+																void change(
+																	`classes/${selectedClass.id}/republish`,
+
+																	{ endsOn: values.endsOn || null },
+
+																	"POST",
+
+																	"Class republished.",
+
+																	setEditClassError,
+																);
+														}}
+													>
+														<label htmlFor="republish-end-date">
+															End date
+															<Input
+																id="republish-end-date"
+																name="endsOn"
+																type="date"
+																defaultValue={selectedClass.endsOn}
+															/>
+														</label>
+														{editClassError && (
+															<p className="class-form-error" role="alert">
+																{editClassError}
+															</p>
+														)}
+														<Button type="submit" disabled={busy}>
+															Republish class
+														</Button>
+													</form>
+												</aside>
+											)}
+										{detail &&
+											teacher &&
+											selectedClass &&
+											!selectedClass.archived && (
+												<aside
+													className="class-detail-panel class-detail-settings"
+													aria-labelledby="class-settings-heading"
+													key={selectedClass.id}
+												>
+													<h2 id="class-settings-heading">Class settings</h2>
+													<form
+														noValidate
+														onInput={(event) => {
+															clearFieldError(event);
+
+															setEditClassError("");
+														}}
+														onSubmit={(event) => {
+															const body = formValues(event, setEditClassError);
+
+															if (!body) return;
+
+															const { startsOn, endsOn, stubCode } = body;
+
+															change(
+																`classes/${selectedClass.id}`,
+
+																startsOn
+																	? { stubCode, startsOn, endsOn }
+																	: { stubCode },
+
+																"PATCH",
+
+																"Class details saved.",
+
+																setEditClassError,
+															);
+														}}
+													>
+														<div>
+															<label htmlFor="edit-class-name">
+																Class name
+															</label>
+															<Input
+																id="edit-class-name"
+																name="name"
+																required
+																maxLength={160}
+																defaultValue={selectedClass.name}
+																readOnly={Boolean(selectedClass.courseId)}
+															/>
+														</div>
+														<div>
+															<label htmlFor="edit-stub-code">
+																Section / stub code{" "}
+															</label>
+															<Input
+																id="edit-stub-code"
+																name="stubCode"
+																maxLength={40}
+																defaultValue={selectedClass.stubCode}
+															/>
+														</div>
+														<ClassDateFields
+															prefix="edit-class"
+															classroom={selectedClass}
+														/>
+														{editClassError && (
+															<p className="class-form-error" role="alert">
+																{editClassError}
+															</p>
+														)}
+														<Button disabled={busy} type="submit">
+															Save class details
+														</Button>
+													</form>
+													<ConfirmClassAction
+														label="Archive class"
+														description="Archiving removes this class from active views and preserves its records."
 														disabled={busy}
-														onClick={() =>
+														onConfirm={() =>
 															change(
 																`classes/${selectedClass.id}/archive`,
-
 																undefined,
-
 																"POST",
-
 																"Class archived.",
 															)
 														}
-													>
-														Confirm archive
-													</Button>
-													<Button
-														type="button"
-														variant="ghost"
-														disabled={busy}
-														onClick={() => setArchiveCandidate(undefined)}
-													>
-														Cancel
-													</Button>
-												</fieldset>
-											) : (
-												<Button
-													type="button"
-													variant="outline"
-													disabled={busy}
-													onClick={() => setArchiveCandidate(selectedClass.id)}
-												>
-													Archive class
-												</Button>
+													/>
+												</aside>
 											)}
-										</aside>
-									)}
-							</div>
+									</div>
+								)}
+							</>
 						)}
 					</div>
 				)}

@@ -1,5 +1,5 @@
 import { Menu } from "@base-ui/react/menu";
-import { LogOut, Settings } from "lucide-react";
+import { Building2, ChevronRight, LogOut, Settings } from "lucide-react";
 import type { RefObject } from "react";
 import { Badge } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
@@ -7,6 +7,8 @@ import { AccountAvatar } from "./account-avatar";
 
 export function AccountMenu({
 	name,
+	organizationName,
+	canManageOrganization,
 	email,
 	active,
 	role,
@@ -16,6 +18,8 @@ export function AccountMenu({
 	onSignOut,
 }: {
 	name: string;
+	organizationName?: string;
+	canManageOrganization?: boolean;
 	email?: string;
 	active: boolean;
 	role?: string;
@@ -53,7 +57,10 @@ export function AccountMenu({
 					sideOffset={8}
 					className="z-50"
 				>
-					<Menu.Popup className="account-popover w-72 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+					<Menu.Popup className="account-popover w-80 max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+						<p className="px-3 pt-2 text-xs font-semibold text-muted-foreground">
+							Account
+						</p>
 						<div className="flex items-start gap-3 border-b border-border px-3 py-3">
 							<AccountAvatar name={name} size="small" />
 							<div className="min-w-0">
@@ -70,6 +77,45 @@ export function AccountMenu({
 								)}
 							</div>
 						</div>
+						{organizationName && (
+							<div className="border-b border-border px-1 py-2">
+								<p className="px-2 pb-1 text-xs font-semibold text-muted-foreground">
+									Organization
+								</p>
+								{active && canManageOrganization ? (
+									<Menu.Item
+										className={item}
+										onClick={() => {
+											container?.current?.close();
+											navigate("/organization/settings");
+										}}
+									>
+										<Building2
+											size={18}
+											className="shrink-0"
+											aria-hidden="true"
+										/>
+										<span className="flex-1 break-words">
+											{organizationName}
+										</span>
+										<ChevronRight
+											size={16}
+											className="shrink-0"
+											aria-hidden="true"
+										/>
+									</Menu.Item>
+								) : (
+									<p className="flex items-center gap-2 px-3 py-2 text-sm">
+										<Building2
+											size={18}
+											className="shrink-0"
+											aria-hidden="true"
+										/>
+										{organizationName}
+									</p>
+								)}
+							</div>
+						)}
 						{active && (
 							<Menu.Item
 								className={item}

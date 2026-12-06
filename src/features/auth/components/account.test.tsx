@@ -320,7 +320,7 @@ test.each(["student", "teacher"])(
 	},
 );
 
-test("a manager opens organization settings from the sidebar without loading them on the dashboard", async () => {
+test("a manager opens organization settings from the account menu without loading them on the dashboard", async () => {
 	mocks.api.mockImplementation(async (path) => {
 		if (path === "account")
 			return {
@@ -344,7 +344,8 @@ test("a manager opens organization settings from the sidebar without loading the
 	await screen.findByRole("heading", { name: "Teacher dashboard" });
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
 	const user = userEvent.setup();
-	await user.click(screen.getByRole("link", { name: "Organization" }));
+	await user.click(screen.getByRole("button", { name: "Account menu" }));
+	await user.click(await screen.findByRole("menuitem", { name: "School" }));
 	expect(
 		await screen.findByRole("heading", { name: "Organization management" }),
 	).toBeDefined();
@@ -595,7 +596,11 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 	await user.click(screen.getByRole("button", { name: "Cancel" }));
 	expect(archived).toBe(false);
 	await user.click(screen.getByRole("button", { name: "Archive class" }));
-	await user.click(screen.getByRole("button", { name: "Confirm archive" }));
+	await user.click(
+		within(screen.getByRole("alertdialog")).getByRole("button", {
+			name: "Archive class",
+		}),
+	);
 	expect(await screen.findByText("Archived · Read-only")).toBeDefined();
 	expect(
 		screen.queryByRole("button", { name: "Save class details" }),
@@ -885,38 +890,61 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 			return undefined;
 		return [];
 	});
-	const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
-	try {
-		history.replaceState(null, "", "/classes/class-1");
-		const user = userEvent.setup();
-		render(
-			<QueryClientProvider client={new QueryClient()}>
-				<Dashboard name="Casey" />
-			</QueryClientProvider>,
-		);
-		await user.click(
-			await screen.findByRole("button", { name: "Approve enrollment for Sam" }),
-		);
-		const revoke = await screen.findByRole("button", {
-			name: "Revoke enrollment for Sam",
-		});
+	history.replaceState(null, "", "/classes/class-1");
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	await user.click(
+		await screen.findByRole("button", { name: "Students", exact: true }),
+	);
+	await user.click(screen.getByRole("button", { name: "Requests (2)" }));
+	await user.click(
+		screen.getByRole("button", { name: "Approve enrollment for Sam" }),
+	);
+	await user.click(
+		await screen.findByRole("button", { name: "Deny enrollment for Lee" }),
+	);
+	await user.click(
+		within(screen.getByRole("alertdialog")).getByRole("button", {
+			name: "Deny enrollment",
+		}),
+	);
+	expect(await screen.findByText("No pending requests.")).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "People" }));
+	await user.click(
+		await screen.findByRole("button", { name: "Revoke access for Sam" }),
+	);
+	await user.click(
+		within(screen.getByRole("alertdialog")).getByRole("button", {
+			name: "Cancel",
+		}),
+	);
+	expect(mocks.api).not.toHaveBeenCalledWith(
+		"classes/class-1/enrollments/sam/revoke",
+		"POST",
+		undefined,
+	);
+	await user.click(
+		screen.getByRole("button", { name: "Revoke access for Sam" }),
+	);
+	await user.click(
+		within(screen.getByRole("alertdialog")).getByRole("button", {
+			name: "Revoke access",
+		}),
+	);
+	await waitFor(() =>
 		expect(
-			screen.queryByRole("button", { name: "Approve enrollment for Sam" }),
-		).toBeNull();
-		await user.click(
-			screen.getByRole("button", { name: "Deny enrollment for Lee" }),
-		);
-		expect(await screen.findByText("No pending requests.")).toBeDefined();
-		await user.click(revoke);
-		expect(await screen.findByText("No enrolled students.")).toBeDefined();
-		expect(mocks.api).toHaveBeenCalledWith(
-			"classes/class-1/enrollments/sam/revoke",
-			"POST",
-			undefined,
-		);
-	} finally {
-		confirm.mockRestore();
-	}
+			screen.queryByRole("button", { name: "Revoke access for Sam" }),
+		).toBeNull(),
+	);
+	expect(mocks.api).toHaveBeenCalledWith(
+		"classes/class-1/enrollments/sam/revoke",
+		"POST",
+		undefined,
+	);
 });
 
 test("shows class code validation beside the input and preserves a rejected code", async () => {
@@ -1064,8 +1092,14 @@ test("the course catalog pages by offset and resets when the page size changes",
 				status: "active",
 				organization: { name: "School" },
 			};
-		if (path.startsWith("courses/catalog?"))
-			return catalogFixture(path, courses);
+		if (path.startsWith("courses/catalog?")) {
+			const params = new URLSearchParams(path.split("?")[1]);
+			const search = params.get("search");
+			const results = search
+				? courses.filter((course) => course.title.includes(search))
+				: courses;
+			return catalogFixture(path, results);
+		}
 		throw new Error("Unexpected request");
 	});
 	history.replaceState(null, "", "/courses");
@@ -1110,6 +1144,28 @@ test("the course catalog pages by offset and resets when the page size changes",
 	expect(pager.getByRole("button", { name: "Previous page" })).toHaveProperty(
 		"disabled",
 		true,
+	);
+	const searchbox = screen.getByRole("searchbox", {
+		name: "Search by course name or code",
+	});
+	await user.type(searchbox, "23");
+	await user.click(screen.getByRole("button", { name: "Search" }));
+	await waitFor(() =>
+		expect(pager.getByRole("status").textContent).toBe("1–1 of 1"),
+	);
+	await user.selectOptions(
+		screen.getByLabelText("Class activity"),
+		"without-classes",
+	);
+	await user.click(screen.getByRole("button", { name: "Course" }));
+	await waitFor(() =>
+		expect(mocks.api).toHaveBeenCalledWith(
+			"courses/catalog?offset=0&limit=25&search=23&activity=without-classes&sort=title&direction=desc",
+		),
+	);
+	await user.click(screen.getByRole("button", { name: "Clear filters" }));
+	await waitFor(() =>
+		expect(pager.getByRole("status").textContent).toBe("1–23 of 23"),
 	);
 	expect(mocks.api).not.toHaveBeenCalledWith("courses");
 });
