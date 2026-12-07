@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Plus, X } from "lucide-react";
 import {
 	type FormEvent,
-	lazy,
 	type MouseEvent,
 	Suspense,
 	useEffect,
@@ -10,18 +9,27 @@ import {
 } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
-import { AccountMenu } from "@/features/account/components/account-menu";
-import { AccountSettingsPage } from "@/features/account/pages/account-settings-page";
-import { ClassDialog } from "@/features/classes/forms/class-dialog";
-import { useClassDialog } from "@/features/classes/hooks/use-class-dialog";
-import { ArchivedClassesPage } from "@/features/classes/pages/archived-classes-page";
-import { StudentClassesPage } from "@/features/classes/pages/student-classes-page";
-import { CourseDialog } from "@/features/courses/forms/course-dialog";
-import { useCourseDialog } from "@/features/courses/hooks/use-course-dialog";
-import { CourseDetailPage } from "@/features/courses/pages/course-detail-page";
-import type { Course } from "@/features/courses/types/courses-types";
-import { StudentsPage } from "@/features/enrollment/pages/students-page";
-import { OrganizationSetupPage } from "@/features/organizations/pages/organization-setup-page";
+import { AccountMenu, AccountSettingsPage } from "@/features/account";
+import {
+	ArchivedClassesPage,
+	ClassDetailPage,
+	ClassDialog,
+	StudentClassesPage,
+	useClassDialog,
+} from "@/features/classes";
+import {
+	type Course,
+	CourseCatalogPage,
+	CourseDetailPage,
+	CourseDialog,
+	useCourseDialog,
+} from "@/features/courses";
+import { StudentsPage } from "@/features/enrollment";
+import {
+	OrganizationSettingsPage,
+	OrganizationSetupPage,
+} from "@/features/organizations";
+
 import { usePathname } from "@/hooks/use-pathname";
 import {
 	DashboardLayout,
@@ -37,26 +45,6 @@ import { DashboardBreadcrumb } from "../components/dashboard-breadcrumb";
 import { useDashboardActions } from "../hooks/use-dashboard-actions";
 import { useDashboardQueries } from "../hooks/use-dashboard-queries";
 import { getDashboardRoute } from "./dashboard-route";
-
-const CourseCatalogPage = lazy(() =>
-	import("@/features/courses/pages/course-catalog-page").then((module) => ({
-		default: module.CourseCatalogPage,
-	})),
-);
-
-const ClassDetailPage = lazy(() =>
-	import("@/features/classes/pages/class-detail-page").then((module) => ({
-		default: module.ClassDetailPage,
-	})),
-);
-
-const OrganizationSettingsPage = lazy(() =>
-	import("@/features/organizations/pages/organization-settings-page").then(
-		(module) => ({
-			default: module.OrganizationSettingsPage,
-		}),
-	),
-);
 
 export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const cache = useQueryClient();
@@ -218,7 +206,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		...(classes.data ?? []),
 
 		...(archivedClasses.data ?? []),
-	].find((row) => `/classes/${encodeURIComponent(row.id)}` === path);
+	].find(
+		(row) =>
+			(teacher || row.status === "approved") &&
+			`/classes/${encodeURIComponent(row.id)}` === path,
+	);
 
 	const selectedCourse = courses.data?.find(
 		(course) => `/courses/${encodeURIComponent(course.id)}` === path,
@@ -530,11 +522,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					<CourseDialog {...courseDialogProps} change={change} busy={busy} />
 				)}
 				{active && studentsPage && teacher && (
-					<StudentsPage
-						classes={classes}
-						isManager={isManager}
-						directory={directory}
-					/>
+					<StudentsPage classes={classes} />
 				)}
 				{active && page && "placeholder" in page && (
 					<section>

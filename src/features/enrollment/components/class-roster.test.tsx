@@ -101,3 +101,37 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 		undefined,
 	);
 });
+
+test("a regular teacher sees both roster sections without the organization directory", async () => {
+	history.replaceState(null, "", "/students");
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { isManager: false },
+			};
+		if (path === "classes")
+			return [
+				{
+					id: "class-1",
+					name: "Site inspection",
+					term: "Term 1",
+					requests: [{ id: "sam", displayName: "Sam" }],
+					roster: [{ id: "lee", displayName: "Lee" }],
+				},
+			];
+		throw new Error("Unexpected request");
+	});
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Casey" />
+		</QueryClientProvider>,
+	);
+	expect(await screen.findByText("Sam")).toBeDefined();
+	expect(
+		screen.getByRole("heading", { name: "Approved students" }),
+	).toBeDefined();
+	expect(screen.getByText("Lee")).toBeDefined();
+	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
+});

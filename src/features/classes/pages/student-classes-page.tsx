@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { MouseEventHandler } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
-import { Button } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { ClassCard } from "../components/class-card";
 import type { ClassRow } from "../types/classes-types";
 
@@ -21,6 +21,11 @@ export function StudentClassesPage({
 	onOpen: MouseEventHandler<HTMLAnchorElement>;
 	toggleClasses: () => void;
 }) {
+	const enrolled = classes.data?.filter((row) => row.status === "approved");
+	const requests = classes.data?.filter(
+		(row) => row.status === "pending" || row.status === "denied",
+	);
+
 	return (
 		<section aria-labelledby="dashboard-classes-heading">
 			<div className="class-section-heading">
@@ -55,24 +60,40 @@ export function StudentClassesPage({
 					onRetry={() => void classes.refetch()}
 				/>
 			)}
-			{classes.data?.length === 0 && (
+			{enrolled?.length === 0 && (
 				<EmptyState
 					title="No classes yet."
 					description="Use a class code from your instructor to request access."
 				/>
 			)}
-			{Boolean(classes.data?.length) && (
+			{Boolean(enrolled?.length) && (
 				<div className="class-tile-grid student-class-grid">
-					{(classList ? classes.data : classes.data?.slice(0, 2))?.map(
-						(classroom) => (
-							<ClassCard
-								key={classroom.id}
-								classroom={classroom}
-								teacher={false}
-								preview
-							/>
-						),
-					)}
+					{(classList ? enrolled : enrolled?.slice(0, 2))?.map((classroom) => (
+						<ClassCard
+							key={classroom.id}
+							classroom={classroom}
+							teacher={false}
+							preview
+						/>
+					))}
+				</div>
+			)}
+			{Boolean(requests?.length) && (
+				<div className="mt-4">
+					<h2>Enrollment requests</h2>
+					<ul className="grid gap-2">
+						{requests?.map((row) => (
+							<li
+								className="flex flex-wrap items-center justify-between gap-2 border-b border-border py-2"
+								key={row.id}
+							>
+								<span>{row.name}</span>
+								<Badge variant="secondary">
+									{row.status === "pending" ? "Pending approval" : "Denied"}
+								</Badge>
+							</li>
+						))}
+					</ul>
 				</div>
 			)}
 			{classList && (

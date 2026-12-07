@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { ClassRow } from "@/features/classes/types/classes-types";
+import type { ClassRow } from "@/features/classes";
 import { ApiError, api, auth } from "@/lib/auth-client";
 
 export function useDashboardActions() {

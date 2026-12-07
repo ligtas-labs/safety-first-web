@@ -207,45 +207,57 @@ test("students can open archived class details without teacher actions", async (
 	).toBeNull();
 });
 
-test("a revoked class is hidden from the student list and direct detail URL", async () => {
-	history.replaceState(null, "", "/classes/revoked");
-	mocks.api.mockImplementation(async (path) => {
-		if (path === "account")
-			return {
-				status: "active",
-				role: "student",
-				organization: { name: "School" },
-			};
-		if (path === "classes")
-			return [
-				{
-					id: "revoked",
-					name: "Revoked class",
-					term: "Term 1",
-					status: "revoked",
-				},
-				{
-					id: "approved",
-					name: "Other class",
-					term: "Term 1",
-					status: "approved",
-				},
-			];
-		return [];
-	});
+test.each(["revoked", "pending", "denied"])(
+	"a %s request cannot open the class detail URL",
+	async (status) => {
+		history.replaceState(null, "", "/classes/revoked");
+		mocks.api.mockImplementation(async (path) => {
+			if (path === "account")
+				return {
+					status: "active",
+					role: "student",
+					organization: { name: "School" },
+				};
+			if (path === "classes")
+				return [
+					{
+						id: "revoked",
+						name: "Requested class",
+						term: "Term 1",
+						status,
+					},
+					{
+						id: "approved",
+						name: "Other class",
+						term: "Term 1",
+						status: "approved",
+					},
+				];
+			return [];
+		});
 
-	render(
-		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Sample Student" />
-		</QueryClientProvider>,
-	);
-	expect(await screen.findByText("This class is unavailable.")).toBeDefined();
-	const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
-	await userEvent
-		.setup()
-		.click(within(breadcrumb).getByRole("link", { name: "My Classes" }));
-	expect(
-		await screen.findByRole("link", { name: "Other class" }),
-	).toBeDefined();
-	expect(screen.queryByRole("link", { name: /Revoked class/ })).toBeNull();
-});
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<Dashboard name="Sample Student" />
+			</QueryClientProvider>,
+		);
+		expect(await screen.findByText("This class is unavailable.")).toBeDefined();
+		const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+		await userEvent
+			.setup()
+			.click(within(breadcrumb).getByRole("link", { name: "My Classes" }));
+		expect(
+			await screen.findByRole("link", { name: "Other class" }),
+		).toBeDefined();
+		expect(screen.queryByRole("link", { name: /Requested class/ })).toBeNull();
+		if (status !== "revoked") {
+			expect(
+				(
+					await screen.findAllByText(
+						status === "pending" ? "Pending approval" : "Denied",
+					)
+				).length,
+			).toBeGreaterThan(0);
+		}
+	},
+);

@@ -2,10 +2,10 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Archive, Plus, X } from "lucide-react";
 import type { MouseEvent } from "react";
 import { LoadError, LoadingState } from "@/components/shared/loading";
-import { Button } from "@/components/ui";
-import type { ClassRow } from "@/features/classes/types/classes-types";
-import { formatClassDates } from "@/features/classes/utils/class-dates";
-import type { Course } from "@/features/courses/types/courses-types";
+import { Badge, Button } from "@/components/ui";
+import type { ClassRow } from "@/features/classes";
+import { formatClassDates } from "@/features/classes";
+import type { Course } from "@/features/courses";
 import { navigate } from "@/lib/client-navigation";
 
 export function ClassesSheet({
@@ -121,42 +121,53 @@ export function ClassesSheet({
 								<ul className="classes-sheet-list">
 									{classes.data?.map((classroom) => (
 										<li key={classroom.id}>
-											<a
-												href={`/classes/${encodeURIComponent(classroom.id)}`}
-												onClick={(event) => {
-													if (
-														event.metaKey ||
-														event.ctrlKey ||
-														event.shiftKey ||
-														event.altKey
-													)
-														return;
+											{classroom.status === "approved" ? (
+												<a
+													href={`/classes/${encodeURIComponent(classroom.id)}`}
+													onClick={(event) => {
+														if (
+															event.metaKey ||
+															event.ctrlKey ||
+															event.shiftKey ||
+															event.altKey
+														)
+															return;
 
-													event.preventDefault();
+														event.preventDefault();
 
-													navigate(event.currentTarget.pathname);
-												}}
-											>
-												{classroom.name}
-												{!teacher && classroom.teacherName && (
-													<p>Instructor: {classroom.teacherName}</p>
-												)}
-												{(classroom.courseCode || classroom.stubCode) && (
-													<p>
-														{[
-															classroom.courseCode,
+														navigate(event.currentTarget.pathname);
+													}}
+												>
+													{classroom.name}
+													{!teacher && classroom.teacherName && (
+														<p>Instructor: {classroom.teacherName}</p>
+													)}
+													{(classroom.courseCode || classroom.stubCode) && (
+														<p>
+															{[
+																classroom.courseCode,
 
-															classroom.stubCode &&
-																`Stub ${classroom.stubCode}`,
-														]
+																classroom.stubCode &&
+																	`Stub ${classroom.stubCode}`,
+															]
 
-															.filter(Boolean)
+																.filter(Boolean)
 
-															.join(" · ")}
-													</p>
-												)}
-												<p>{formatClassDates(classroom)}</p>
-											</a>
+																.join(" · ")}
+														</p>
+													)}
+													<p>{formatClassDates(classroom)}</p>
+												</a>
+											) : (
+												<div className="flex flex-wrap items-center justify-between gap-2 px-2 py-3">
+													<span className="break-all">{classroom.name}</span>
+													<Badge variant="secondary">
+														{classroom.status === "pending"
+															? "Pending approval"
+															: "Denied"}
+													</Badge>
+												</div>
+											)}
 										</li>
 									))}
 								</ul>

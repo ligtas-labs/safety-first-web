@@ -1,13 +1,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { Account } from "@/features/account/types/account-types";
-import type { ClassRow } from "@/features/classes/types/classes-types";
-import { useCourseCatalog } from "@/features/courses/hooks/use-course-catalog";
-import type { Course } from "@/features/courses/types/courses-types";
-import type {
-	Directory,
-	Org,
-} from "@/features/organizations/types/organizations-types";
+import type { Account } from "@/features/account";
+import type { ClassRow } from "@/features/classes";
+import type { Course } from "@/features/courses";
+import { useCourseCatalog } from "@/features/courses";
+import type { Directory, Org } from "@/features/organizations";
 import { ApiError, api, auth } from "@/lib/auth-client";
 import type { getDashboardRoute } from "../routes/dashboard-route";
 
@@ -86,8 +83,7 @@ export function useDashboardQueries(
 	const directory = useQuery({
 		queryKey: ["directory"],
 		queryFn: () => api<Directory>("organization/directory"),
-		enabled:
-			teacher && (organizationSettings || studentsPage) && isManager && !locked,
+		enabled: teacher && organizationSettings && isManager && !locked,
 	});
 
 	const errors = [
