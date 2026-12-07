@@ -1568,6 +1568,7 @@
 
 .class-confirm-dialog {
 	padding: clamp(1rem, 5vw, 1.5rem);
+	text-align: start;
 }
 
 .class-confirm-dialog .class-confirm-title {
@@ -1615,16 +1616,25 @@
 	}
 
 	.course-list-card {
-		display: grid;
-		gap: 0.35rem;
 		min-width: 0;
+		overflow: hidden;
 		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		padding: 0.75rem;
+		border-radius: var(--radius-lg);
+		background: var(--card);
+	}
+
+	.course-card-header {
+		display: grid;
+		justify-items: start;
+		gap: 0.3rem;
+		padding: 1rem;
+		background: var(--muted);
+		overflow-wrap: anywhere;
 	}
 
 	.workspace .course-list-card h3 {
 		margin: 0;
+		font-size: 1rem;
 	}
 
 	.course-list-card h3 a {
@@ -1636,16 +1646,26 @@
 	}
 
 	.course-list-card p {
+		font-size: 0.875rem;
 		color: var(--muted-foreground);
 	}
 
-	.course-list-card .course-row-actions {
+	.course-card-actions {
+		display: flex;
 		flex-wrap: wrap;
-		justify-content: flex-start;
+		gap: 0.5rem;
+		padding: 0.75rem;
+		border-top: 1px solid var(--border);
 	}
 
-	.course-list-card .course-row-actions > button {
+	.workspace .course-card-actions > button {
 		min-height: 2.75rem;
+		padding-inline: 0.75rem;
+		white-space: nowrap;
+	}
+
+	.course-card-actions:empty {
+		display: none;
 	}
 }
 

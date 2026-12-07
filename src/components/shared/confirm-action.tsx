@@ -8,6 +8,7 @@ export function ConfirmAction({
 	disabled,
 	subject,
 	compactTrigger,
+	renderTrigger,
 }: {
 	label: string;
 	description: string;
@@ -15,6 +16,7 @@ export function ConfirmAction({
 	disabled?: boolean;
 	subject?: string;
 	compactTrigger?: { icon: ReactNode; label: string };
+	renderTrigger?: (open: () => void) => ReactNode;
 }) {
 	const dialog = useRef<HTMLDialogElement>(null);
 	const [open, setOpen] = useState(false);
@@ -27,24 +29,28 @@ export function ConfirmAction({
 	}
 	return (
 		<>
-			<Button
-				type="button"
-				variant={compactTrigger ? "ghost" : "outline"}
-				size={compactTrigger ? "sm" : "default"}
-				title={compactTrigger?.label}
-				disabled={disabled}
-				aria-label={subject ? `${label} for ${subject}` : undefined}
-				onClick={() => setOpen(true)}
-			>
-				{compactTrigger ? (
-					<>
-						{compactTrigger.icon}
-						<span>{compactTrigger.label}</span>
-					</>
-				) : (
-					label
-				)}
-			</Button>
+			{renderTrigger ? (
+				renderTrigger(() => setOpen(true))
+			) : (
+				<Button
+					type="button"
+					variant={compactTrigger ? "ghost" : "outline"}
+					size={compactTrigger ? "sm" : "default"}
+					title={compactTrigger?.label}
+					disabled={disabled}
+					aria-label={subject ? `${label} for ${subject}` : undefined}
+					onClick={() => setOpen(true)}
+				>
+					{compactTrigger ? (
+						<>
+							{compactTrigger.icon}
+							<span>{compactTrigger.label}</span>
+						</>
+					) : (
+						label
+					)}
+				</Button>
+			)}
 			{open && (
 				<dialog
 					ref={(node) => {

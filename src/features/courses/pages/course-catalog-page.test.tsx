@@ -247,7 +247,7 @@ test("course catalog shows a skeleton during loading and recovers from a failed 
 	expect(screen.queryByRole("alert")).toBeNull();
 });
 
-test("a manager can unpublish from a course row after confirming", async () => {
+test("a manager can unpublish from the course row menu after confirming", async () => {
 	const user = userEvent.setup();
 	const course = { id: "course-1", title: "Site safety" };
 	let unpublished = false;
@@ -277,9 +277,12 @@ test("a manager can unpublish from a course row after confirming", async () => {
 	);
 
 	const action = await screen.findByRole("button", {
-		name: "Unpublish course for Site safety",
+		name: "More actions for Site safety",
 	});
 	await user.click(action);
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Unpublish course" }),
+	);
 	await user.click(
 		within(screen.getByRole("alertdialog")).getByRole("button", {
 			name: "Cancel",
@@ -287,6 +290,9 @@ test("a manager can unpublish from a course row after confirming", async () => {
 	);
 	expect(unpublished).toBe(false);
 	await user.click(action);
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Unpublish course" }),
+	);
 	await user.click(
 		within(screen.getByRole("alertdialog")).getByRole("button", {
 			name: "Unpublish course",
@@ -329,6 +335,23 @@ test("mobile catalog groups course filters behind one button", async () => {
 			</QueryClientProvider>,
 		);
 		const user = userEvent.setup();
+		const cards = within(await screen.findByRole("list", { name: "Courses" }));
+		expect(
+			cards.getByRole("button", { name: "Create class for Site safety" })
+				.textContent,
+		).toContain("New class");
+		expect(
+			cards.getByRole("button", { name: "Edit course Site safety" })
+				.textContent,
+		).toContain("Edit");
+		expect(
+			cards.getByRole("button", { name: "Unpublish course for Site safety" })
+				.textContent,
+		).toContain("Unpublish");
+		expect(
+			cards.queryByRole("button", { name: "More actions for Site safety" }),
+		).toBeNull();
+
 		const filters = await screen.findByRole("button", { name: "Filters" });
 		expect(filters.getAttribute("aria-expanded")).toBe("false");
 		expect(

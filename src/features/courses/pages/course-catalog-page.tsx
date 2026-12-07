@@ -11,7 +11,7 @@ import { type MouseEventHandler, useState, useSyncExternalStore } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
-import { Button, Card, Input } from "@/components/ui";
+import { Badge, Button, Card, Input } from "@/components/ui";
 import { CoursePublicationAction } from "../components/course-publication-action";
 import type { CourseSort, useCourseCatalog } from "../hooks/use-course-catalog";
 import type { Course } from "../types/courses-types";
@@ -101,12 +101,12 @@ export function CourseCatalogPage({
 		</a>
 	);
 	const courseActions = (course: Course) => (
-		<div className="course-row-actions">
+		<div className={mobile ? "course-card-actions" : "course-row-actions"}>
 			{!course.unpublished && (
 				<>
 					<Button
 						size="sm"
-						variant="ghost"
+						variant={mobile ? "default" : "ghost"}
 						onClick={() => onCreateClass(course)}
 						title="New class"
 						aria-label={`Create class for ${course.title}`}
@@ -116,7 +116,7 @@ export function CourseCatalogPage({
 					{canEdit && (
 						<Button
 							size="sm"
-							variant="ghost"
+							variant={mobile ? "outline" : "ghost"}
 							onClick={() => onEdit(course)}
 							title="Edit course"
 							aria-label={`Edit course ${course.title}`}
@@ -131,7 +131,8 @@ export function CourseCatalogPage({
 					course={course}
 					busy={busy || query.isPlaceholderData}
 					onChange={onPublicationChange}
-					compact
+					compact={mobile}
+					menu={!mobile}
 				/>
 			)}
 		</div>
@@ -318,12 +319,16 @@ export function CourseCatalogPage({
 							>
 								{data.items.map((course) => (
 									<li className="course-list-card" key={course.id}>
-										<h3>{courseLink(course)}</h3>
-										<p>
-											{course.code && `${course.code} ? `}
-											{course.activeClassCount} active{" "}
-											{course.activeClassCount === 1 ? "class" : "classes"}
-										</p>
+										<div className="course-card-header">
+											{course.code && (
+												<Badge variant="secondary">{course.code}</Badge>
+											)}
+											<h3>{courseLink(course)}</h3>
+											<p>
+												{course.activeClassCount} active{" "}
+												{course.activeClassCount === 1 ? "class" : "classes"}
+											</p>
+										</div>
 										{courseActions(course)}
 									</li>
 								))}
