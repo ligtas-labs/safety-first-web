@@ -1255,6 +1255,23 @@
 	white-space: nowrap;
 }
 
+@media (width < 64rem) {
+	.dashboard-breadcrumb ol {
+		flex-wrap: nowrap;
+	}
+
+	/* Keep the nearest parent, its separator, and the current page. */
+	.dashboard-breadcrumb li:nth-last-child(n + 4) {
+		display: none;
+	}
+
+	.workspace .dashboard-breadcrumb a {
+		align-content: center;
+		min-block-size: 44px;
+		min-inline-size: 44px;
+	}
+}
+
 .dashboard-breadcrumb + .workspace-heading {
 	padding-top: 0.75rem;
 }
