@@ -377,19 +377,12 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						active && teacher && coursesPage
 							? "workspace-heading course-catalog-heading"
 							: active && teacher && courseDetail
-								? "workspace-heading course-detail-heading"
-								: "workspace-heading"
+								? "workspace-heading course-detail-heading workspace-detail-title"
+								: detail
+									? "workspace-heading workspace-detail-title"
+									: "workspace-heading"
 					}
 				>
-					{active && teacher && courseDetail && (
-						<a
-							className="course-back-link"
-							href="/courses"
-							onClick={openWorkspaceLink}
-						>
-							<ArrowLeft size={16} aria-hidden="true" /> Back to courses
-						</a>
-					)}
 					<h1
 						id="workspace-page-heading"
 						title={

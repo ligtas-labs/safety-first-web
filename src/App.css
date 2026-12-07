@@ -1103,23 +1103,6 @@
 	padding-bottom: 1rem;
 }
 
-.course-back-link {
-	display: inline-flex;
-	align-items: center;
-	justify-self: start;
-	gap: 0.4rem;
-	min-height: 2.75rem;
-	color: var(--muted-foreground);
-	font-size: 0.875rem;
-	font-weight: 600;
-}
-
-.course-back-link:is(:hover, :focus-visible) {
-	color: var(--foreground);
-	text-decoration: underline;
-	text-underline-offset: 0.2em;
-}
-
 .course-detail-code {
 	justify-self: start;
 	max-inline-size: 100%;
@@ -1265,6 +1248,14 @@
 		display: none;
 	}
 
+	.dashboard-breadcrumb [aria-current="page"] {
+		flex-shrink: 0;
+	}
+
+	.dashboard-breadcrumb [aria-current="page"]:not(:only-child) {
+		max-inline-size: 60%;
+	}
+
 	.workspace .dashboard-breadcrumb a {
 		align-content: center;
 		min-block-size: 44px;
@@ -1330,7 +1321,13 @@
 	overflow-wrap: anywhere;
 }
 
-.workspace-heading.course-detail-heading h1,
+.workspace-heading.workspace-detail-title h1 {
+	flex-basis: 100%;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	overflow-wrap: anywhere;
+}
+
 .course-offerings .class-tile h3 a {
 	display: -webkit-box;
 	max-inline-size: min(100%, 66ch);

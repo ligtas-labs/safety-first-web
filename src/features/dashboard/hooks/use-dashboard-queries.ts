@@ -53,6 +53,7 @@ export function useDashboardQueries(
 	const classes = useQuery({
 		queryKey: ["classes"],
 		queryFn: () => api<ClassRow[]>("classes"),
+		select: (rows) => rows.filter((row) => row.status !== "revoked"),
 		enabled:
 			active &&
 			(detail ||

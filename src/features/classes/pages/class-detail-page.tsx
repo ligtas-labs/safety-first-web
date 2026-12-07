@@ -1,11 +1,9 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
 import { ConfirmAction } from "@/components/shared/confirm-action";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button, Input } from "@/components/ui";
 import type { SaveDashboardChange } from "@/features/dashboard/types/dashboard-types";
 import { ClassRoster } from "@/features/enrollment/components/class-roster";
-import { navigate } from "@/lib/client-navigation";
 import { clearFieldError, formValues } from "@/lib/forms/form-validation";
 import { ClassCard } from "../components/class-card";
 import { ClassDateFields } from "../forms/class-date-fields";
@@ -36,30 +34,6 @@ export function ClassDetailPage({
 }) {
 	return (
 		<div className="class-detail">
-			<Button
-				variant="outline"
-				className="class-back"
-				onClick={() =>
-					navigate(
-						teacher
-							? selectedClass?.archived
-								? "/archived-classes"
-								: selectedClass?.courseId
-									? `/courses/${encodeURIComponent(selectedClass.courseId)}`
-									: "/courses"
-							: "/classes",
-					)
-				}
-			>
-				<ArrowLeft aria-hidden="true" size={16} />{" "}
-				{teacher
-					? selectedClass?.archived
-						? "Back to archived classes"
-						: selectedClass?.courseId
-							? "Back to course"
-							: "Back to courses"
-					: "Back to classes"}
-			</Button>
 			{classes.isSuccess && archivedClasses.isSuccess && !selectedClass && (
 				<p>This class is unavailable.</p>
 			)}

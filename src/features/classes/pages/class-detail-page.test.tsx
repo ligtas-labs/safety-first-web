@@ -138,7 +138,10 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 		screen.queryByRole("button", { name: "Set up class code" }),
 	).toBeNull();
 	await user.click(
-		screen.getByRole("button", { name: "Back to archived classes" }),
+		within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
+			"link",
+			{ name: "Archived classes" },
+		),
 	);
 	expect(location.pathname).toBe("/archived-classes");
 	await user.click(
@@ -202,4 +205,47 @@ test("students can open archived class details without teacher actions", async (
 	expect(
 		screen.queryByRole("button", { name: "Approve enrollment" }),
 	).toBeNull();
+});
+
+test("a revoked class is hidden from the student list and direct detail URL", async () => {
+	history.replaceState(null, "", "/classes/revoked");
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "student",
+				organization: { name: "School" },
+			};
+		if (path === "classes")
+			return [
+				{
+					id: "revoked",
+					name: "Revoked class",
+					term: "Term 1",
+					status: "revoked",
+				},
+				{
+					id: "approved",
+					name: "Other class",
+					term: "Term 1",
+					status: "approved",
+				},
+			];
+		return [];
+	});
+
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<Dashboard name="Sample Student" />
+		</QueryClientProvider>,
+	);
+	expect(await screen.findByText("This class is unavailable.")).toBeDefined();
+	const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+	await userEvent
+		.setup()
+		.click(within(breadcrumb).getByRole("link", { name: "My Classes" }));
+	expect(
+		await screen.findByRole("link", { name: "Other class" }),
+	).toBeDefined();
+	expect(screen.queryByRole("link", { name: /Revoked class/ })).toBeNull();
 });

@@ -58,32 +58,34 @@ export function ClassRoster({
 			className="class-detail-panel space-y-4"
 			aria-label="Class students"
 		>
-			<fieldset className="class-roster-tabs">
+			<fieldset>
 				<legend className="sr-only">Student views</legend>
-				<Button
-					variant={!requests ? "default" : "outline"}
-					aria-pressed={!requests}
-					onClick={() => {
-						setTab("people");
-						setSearch("");
-						setPage({ ...page, offset: 0 });
-					}}
-				>
-					People
-				</Button>
-				{!classroom.archived && (
+				<div className="class-roster-tabs">
 					<Button
-						variant={requests ? "default" : "outline"}
-						aria-pressed={requests}
+						variant={!requests ? "default" : "outline"}
+						aria-pressed={!requests}
 						onClick={() => {
-							setTab("requests");
+							setTab("people");
 							setSearch("");
 							setPage({ ...page, offset: 0 });
 						}}
 					>
-						Requests ({classroom.requests?.length ?? 0})
+						People
 					</Button>
-				)}
+					{!classroom.archived && (
+						<Button
+							variant={requests ? "default" : "outline"}
+							aria-pressed={requests}
+							onClick={() => {
+								setTab("requests");
+								setSearch("");
+								setPage({ ...page, offset: 0 });
+							}}
+						>
+							Requests ({classroom.requests?.length ?? 0})
+						</Button>
+					)}
+				</div>
 			</fieldset>
 			<div className="flex flex-wrap items-end gap-3">
 				<label htmlFor={searchId}>
