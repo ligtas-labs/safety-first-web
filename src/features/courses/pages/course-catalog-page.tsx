@@ -5,8 +5,9 @@ import {
 	Pencil,
 	Plus,
 	Search,
+	SlidersHorizontal,
 } from "lucide-react";
-import { type MouseEventHandler, useState } from "react";
+import { type MouseEventHandler, useState, useSyncExternalStore } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
@@ -14,6 +15,22 @@ import { Button, Card, Input } from "@/components/ui";
 import { CoursePublicationAction } from "../components/course-publication-action";
 import type { CourseSort, useCourseCatalog } from "../hooks/use-course-catalog";
 import type { Course } from "../types/courses-types";
+
+const mobileQuery = "(width < 64rem)";
+
+function subscribeToViewport(update: () => void) {
+	const viewport = window.matchMedia?.(mobileQuery);
+	viewport?.addEventListener("change", update);
+	return () => viewport?.removeEventListener("change", update);
+}
+
+function useMobileCatalog() {
+	return useSyncExternalStore(
+		subscribeToViewport,
+		() => window.matchMedia?.(mobileQuery).matches ?? false,
+		() => false,
+	);
+}
 
 export function CourseCatalogPage({
 	catalog,
@@ -35,6 +52,8 @@ export function CourseCatalogPage({
 	onPublicationChange: (course: Course) => void;
 }) {
 	const { query, offset, setPage, filters, updateFilters } = catalog;
+	const mobile = useMobileCatalog();
+	const [filtersOpen, setFiltersOpen] = useState(false);
 	const [searchInput, setSearchInput] = useState(filters.search);
 	const filtered = Boolean(filters.search) || filters.activity !== "all";
 	function sortHeader(label: string, sort: CourseSort, className?: string) {
@@ -72,6 +91,51 @@ export function CourseCatalogPage({
 			</th>
 		);
 	}
+	const courseLink = (course: Course) => (
+		<a
+			href={`/courses/${encodeURIComponent(course.id)}`}
+			onClick={onOpen}
+			title={course.title}
+		>
+			{course.title}
+		</a>
+	);
+	const courseActions = (course: Course) => (
+		<div className="course-row-actions">
+			{!course.unpublished && (
+				<>
+					<Button
+						size="sm"
+						variant="ghost"
+						onClick={() => onCreateClass(course)}
+						title="New class"
+						aria-label={`Create class for ${course.title}`}
+					>
+						<Plus size={16} aria-hidden="true" /> <span>New class</span>
+					</Button>
+					{canEdit && (
+						<Button
+							size="sm"
+							variant="ghost"
+							onClick={() => onEdit(course)}
+							title="Edit course"
+							aria-label={`Edit course ${course.title}`}
+						>
+							<Pencil size={15} aria-hidden="true" /> <span>Edit</span>
+						</Button>
+					)}
+				</>
+			)}
+			{canEdit && (
+				<CoursePublicationAction
+					course={course}
+					busy={busy || query.isPlaceholderData}
+					onChange={onPublicationChange}
+					compact
+				/>
+			)}
+		</div>
+	);
 	const data = query.data;
 	const loading = query.isPending || (!data && query.isFetching);
 	return (
@@ -117,56 +181,100 @@ export function CourseCatalogPage({
 							</Button>
 						</form>
 					</div>
-					<div className="catalog-toolbar-row">
-						<label htmlFor="course-catalog-activity">Class activity</label>
-						<div className="catalog-filter-controls">
-							<select
-								id="course-catalog-activity"
-								value={filters.activity}
-								onChange={(event) =>
-									updateFilters({
-										activity: event.target.value,
-										search: searchInput.trim(),
-									})
-								}
-							>
-								<option value="all">All courses</option>
-								<option value="with-classes">With active classes</option>
-								<option value="without-classes">Without active classes</option>
-							</select>
-							{filtered && (
-								<Button
-									variant="ghost"
-									onClick={() => {
-										setSearchInput("");
-										updateFilters({ search: "", activity: "all" });
-									}}
-								>
-									Clear filters
-								</Button>
-							)}
-						</div>
-					</div>
-					{canEdit && (
+					{mobile && (
+						<Button
+							variant="outline"
+							type="button"
+							aria-expanded={filtersOpen}
+							aria-controls="course-catalog-filters"
+							onClick={() => setFiltersOpen((open) => !open)}
+						>
+							<SlidersHorizontal size={16} aria-hidden="true" />
+							Filters
+						</Button>
+					)}
+					<div
+						id="course-catalog-filters"
+						className="catalog-filter-panel"
+						hidden={mobile && !filtersOpen}
+					>
 						<div className="catalog-toolbar-row">
-							<label htmlFor="course-publication">Publication status</label>
+							<label htmlFor="course-catalog-activity">Class activity</label>
 							<div className="catalog-filter-controls">
 								<select
-									id="course-publication"
-									value={filters.unpublished ? "unpublished" : "published"}
+									id="course-catalog-activity"
+									value={filters.activity}
 									onChange={(event) =>
 										updateFilters({
-											unpublished: event.target.value === "unpublished",
-											activity: "all",
+											activity: event.target.value,
+											search: searchInput.trim(),
 										})
 									}
 								>
-									<option value="published">Published</option>
-									<option value="unpublished">Unpublished</option>
+									<option value="all">All courses</option>
+									<option value="with-classes">With active classes</option>
+									<option value="without-classes">
+										Without active classes
+									</option>
 								</select>
+								{filtered && (
+									<Button
+										variant="ghost"
+										onClick={() => {
+											setSearchInput("");
+											updateFilters({ search: "", activity: "all" });
+										}}
+									>
+										Clear filters
+									</Button>
+								)}
 							</div>
 						</div>
-					)}
+						{canEdit && (
+							<div className="catalog-toolbar-row">
+								<label htmlFor="course-publication">Publication status</label>
+								<div className="catalog-filter-controls">
+									<select
+										id="course-publication"
+										value={filters.unpublished ? "unpublished" : "published"}
+										onChange={(event) =>
+											updateFilters({
+												unpublished: event.target.value === "unpublished",
+												activity: "all",
+											})
+										}
+									>
+										<option value="published">Published</option>
+										<option value="unpublished">Unpublished</option>
+									</select>
+								</div>
+							</div>
+						)}
+						{mobile && (
+							<div className="catalog-toolbar-row">
+								<label htmlFor="course-catalog-sort">Sort by</label>
+								<div className="catalog-filter-controls">
+									<select
+										id="course-catalog-sort"
+										value={`${filters.sort}:${filters.direction}`}
+										onChange={(event) => {
+											const [sort, direction] = event.target.value.split(
+												":",
+											) as [CourseSort, "asc" | "desc"];
+											updateFilters({ sort, direction });
+										}}
+									>
+										<option value="title:asc">Course name (A to Z)</option>
+										<option value="title:desc">Course name (Z to A)</option>
+										<option value="code:asc">Course code (ascending)</option>
+										<option value="code:desc">Course code (descending)</option>
+										<option value="classes:desc">Most active classes</option>
+										<option value="classes:asc">Fewest active classes</option>
+									</select>
+								</div>
+							</div>
+						)}
+					</div>
 				</div>
 				{loading && (
 					<LoadingState layout="table" message="Loading courses..." />
@@ -202,88 +310,65 @@ export function CourseCatalogPage({
 					)}
 				{data && data.items.length > 0 && (
 					<>
-						<section className="catalog-grid-scroll" aria-label="Course list">
-							<table
-								className="course-table"
-								aria-label="All courses"
+						{mobile ? (
+							<ul
+								className="course-card-list"
+								aria-label="Courses"
 								aria-busy={query.isPlaceholderData}
 							>
-								<thead>
-									<tr>
-										{sortHeader("Course", "title")}
-										{sortHeader("Course code", "code", "course-table-code")}
-										{sortHeader("Classes", "classes", "course-table-count")}
-										<th scope="col" className="course-table-actions">
-											Actions
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									{data.items.map((course) => (
-										<tr key={course.id}>
-											<th scope="row">
-												<a
-													href={`/courses/${encodeURIComponent(course.id)}`}
-													onClick={onOpen}
-													title={course.title}
-												>
-													{course.title}
-												</a>
+								{data.items.map((course) => (
+									<li className="course-list-card" key={course.id}>
+										<h3>{courseLink(course)}</h3>
+										<p>
+											{course.code && `${course.code} ? `}
+											{course.activeClassCount} active{" "}
+											{course.activeClassCount === 1 ? "class" : "classes"}
+										</p>
+										{courseActions(course)}
+									</li>
+								))}
+							</ul>
+						) : (
+							<section className="catalog-grid-scroll" aria-label="Course list">
+								<table
+									className="course-table"
+									aria-label="All courses"
+									aria-busy={query.isPlaceholderData}
+								>
+									<thead>
+										<tr>
+											{sortHeader("Course", "title")}
+											{sortHeader("Course code", "code", "course-table-code")}
+											{sortHeader("Classes", "classes", "course-table-count")}
+											<th scope="col" className="course-table-actions">
+												Actions
 											</th>
-											<td className="course-table-code">
-												<span
-													className="course-code-value"
-													title={course.code ?? undefined}
-												>
-													{course.code || "—"}
-												</span>
-											</td>
-											<td className="course-table-count">
-												{course.activeClassCount}
-											</td>
-											<td className="course-table-actions">
-												<div className="course-row-actions">
-													{!course.unpublished && (
-														<>
-															<Button
-																size="sm"
-																variant="ghost"
-																onClick={() => onCreateClass(course)}
-																title="New class"
-																aria-label={`Create class for ${course.title}`}
-															>
-																<Plus size={16} aria-hidden="true" />{" "}
-																<span>New class</span>
-															</Button>
-															{canEdit && (
-																<Button
-																	size="sm"
-																	variant="ghost"
-																	onClick={() => onEdit(course)}
-																	title="Edit course"
-																	aria-label={`Edit course ${course.title}`}
-																>
-																	<Pencil size={15} aria-hidden="true" />{" "}
-																	<span>Edit</span>
-																</Button>
-															)}
-														</>
-													)}
-													{canEdit && (
-														<CoursePublicationAction
-															course={course}
-															busy={busy || query.isPlaceholderData}
-															onChange={onPublicationChange}
-															compact
-														/>
-													)}
-												</div>
-											</td>
 										</tr>
-									))}
-								</tbody>
-							</table>
-						</section>
+									</thead>
+									<tbody>
+										{data.items.map((course) => (
+											<tr key={course.id}>
+												<th scope="row">{courseLink(course)}</th>
+												<td className="course-table-code">
+													<span
+														className="course-code-value"
+														title={course.code ?? undefined}
+													>
+														{course.code || "—"}
+													</span>
+												</td>
+												<td className="course-table-count">
+													{course.activeClassCount}
+												</td>
+												<td className="course-table-actions">
+													{courseActions(course)}
+												</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</section>
+						)}
 						<OffsetPagination
 							offset={data.offset}
 							limit={data.limit}

@@ -247,6 +247,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				? "Set up your organization"
 				: "Choose your organization"
 			: "Account";
+	} else if (classList && !teacher) {
+		heading = "My Classes";
 	} else if (overview || classList) {
 		heading = teacher ? "Teacher dashboard" : "Student dashboard";
 	} else if (accountSettings) {
@@ -514,7 +516,14 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					/>
 				)}
 				{active && !teacher && (overview || classList) && (
-					<StudentClassesPage classes={classes} toggleClasses={toggleClasses} />
+					<StudentClassesPage
+						classes={classes}
+						archivedClasses={archivedClasses}
+						classList={classList}
+						onJoin={() => openClassForm()}
+						onOpen={openWorkspaceLink}
+						toggleClasses={toggleClasses}
+					/>
 				)}
 				{active && (
 					<ClassDialog

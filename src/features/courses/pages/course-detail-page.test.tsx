@@ -72,9 +72,11 @@ test.each([true, false])(
 		await screen.findByText("Course unpublished.");
 		expect(location.pathname).toBe("/courses");
 		expect(
-			screen.getByRole<HTMLSelectElement>("combobox", {
-				name: "Publication status",
-			}).value,
+			(
+				await screen.findByRole<HTMLSelectElement>("combobox", {
+					name: "Publication status",
+				})
+			).value,
 		).toBe("unpublished");
 		await user.click(await screen.findByRole("link", { name: "Site safety" }));
 		expect(
@@ -90,9 +92,11 @@ test.each([true, false])(
 		);
 		await screen.findByText("Course published.");
 		expect(
-			screen.getByRole<HTMLSelectElement>("combobox", {
-				name: "Publication status",
-			}).value,
+			(
+				await screen.findByRole<HTMLSelectElement>("combobox", {
+					name: "Publication status",
+				})
+			).value,
 		).toBe("published");
 	},
 );

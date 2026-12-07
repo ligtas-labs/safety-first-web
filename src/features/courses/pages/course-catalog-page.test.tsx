@@ -300,3 +300,66 @@ test("a manager can unpublish from a course row after confirming", async () => {
 		mocks.api.mock.calls.filter(([path]) => path === "account"),
 	).toHaveLength(1);
 });
+
+test("mobile catalog groups course filters behind one button", async () => {
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn(() => ({
+			matches: true,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn(),
+		})),
+	);
+	try {
+		history.replaceState(null, "", "/courses");
+		mocks.api.mockImplementation(async (path) => {
+			if (path === "account")
+				return {
+					status: "active",
+					role: "teacher",
+					organization: { name: "School", isManager: true },
+				};
+			if (path.startsWith("courses/catalog?"))
+				return catalogFixture(path, [{ id: "course-1", title: "Site safety" }]);
+			throw new Error("Unexpected request");
+		});
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<Dashboard name="Casey" />
+			</QueryClientProvider>,
+		);
+		const user = userEvent.setup();
+		const filters = await screen.findByRole("button", { name: "Filters" });
+		expect(filters.getAttribute("aria-expanded")).toBe("false");
+		expect(
+			screen.queryByRole("combobox", { name: "Class activity" }),
+		).toBeNull();
+		expect(
+			screen.getByRole("searchbox", { name: "Search by course name or code" }),
+		).toBeDefined();
+
+		await user.click(filters);
+		expect(filters.getAttribute("aria-expanded")).toBe("true");
+		expect(
+			screen.getByRole("combobox", { name: "Class activity" }),
+		).toBeDefined();
+		expect(
+			screen.getByRole("combobox", { name: "Publication status" }),
+		).toBeDefined();
+		await user.selectOptions(
+			screen.getByRole("combobox", { name: "Sort by" }),
+			"classes:desc",
+		);
+		await waitFor(() => {
+			expect(mocks.api).toHaveBeenCalledWith(
+				expect.stringContaining("sort=classes&direction=desc"),
+			);
+		});
+
+		await user.click(filters);
+		expect(filters.getAttribute("aria-expanded")).toBe("false");
+		expect(screen.queryByRole("combobox", { name: "Sort by" })).toBeNull();
+	} finally {
+		vi.unstubAllGlobals();
+	}
+});

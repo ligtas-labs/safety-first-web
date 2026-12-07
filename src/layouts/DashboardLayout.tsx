@@ -103,8 +103,9 @@ export function DashboardLayout({
 					const active =
 						path === href ||
 						(href === "/classes" && path.startsWith("/classes/"));
-					if (href === "/classes" || href === "/courses") {
-						if (!onToggleClasses) return null;
+					const workspaceLink = href === "/classes" || href === "/courses";
+					if (workspaceLink && !onToggleClasses) return null;
+					if (workspaceLink && rail) {
 						return (
 							<button
 								key={href}
@@ -114,7 +115,7 @@ export function DashboardLayout({
 								aria-controls={classesPanel ? "classes-sheet" : undefined}
 								onClick={() => {
 									drawer.current?.close();
-									onToggleClasses();
+									onToggleClasses?.();
 								}}
 							>
 								<Icon size={rail ? 25 : 22} aria-hidden="true" />
