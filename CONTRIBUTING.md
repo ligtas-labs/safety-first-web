@@ -6,30 +6,49 @@ Start with the [README](README.md) for setup and supported commands. Use the [PR
 
 ```text
 safety-first-web/
-├── .github/            # GitHub automation and PR templates
-│   └── workflows/      # Continuous integration workflows
-│       └── image.yml   # Builds and publishes the web image
-├── docs/               # Requirements, design, and development guides
-├── public/             # Static assets served as-is
-│   ├── favicon.svg     # Browser tab icon
-│   └── icons.svg       # SVG icon sprite
-├── src/                # React application source
-│   ├── assets/         # Images imported by the app
-│   ├── App.css         # Starter view styles
-│   ├── App.test.tsx    # Vitest and Testing Library interaction test
-│   ├── App.tsx         # Starter app component
-│   ├── index.css       # Global styles
-│   └── main.tsx        # React entry point
-├── biome.json          # Lint and formatting configuration
-├── Dockerfile          # Installs dependencies, checks the app, and builds the image
-├── index.html          # Vite HTML entry point
-├── nginx.conf          # Static serving and SPA fallback
-├── package.json        # Dependencies and development scripts
-├── pnpm-lock.yaml      # Locked dependency versions
-├── tsconfig.json       # TypeScript project references
-├── tsconfig.app.json   # App and test type-check settings
-├── tsconfig.node.json  # Vite config type-check settings
-└── vite.config.ts      # Vite and React plugin configuration
+├── .github/
+│   ├── pull_request_template.md
+│   └── workflows/              # Image publishing and PR source checks
+├── .husky/                     # Local Git hooks
+├── docs/                       # PRD, technical design, and development guide
+├── public/                     # Static assets served directly by Vite and Nginx
+├── src/
+│   ├── assets/                 # Images imported by React components
+│   ├── components/
+│   │   ├── shared/             # Branding, loading and empty states, and other shared UI
+│   │   └── ui/                 # Reusable UI primitives
+│   ├── features/
+│   │   ├── account/            # Account menu and settings
+│   │   ├── auth/               # Sign-in, sign-up, recovery UI, and session state
+│   │   ├── classes/            # Class pages, cards, and forms
+│   │   ├── courses/            # Course catalog, details, and forms
+│   │   ├── dashboard/          # Teacher dashboard routes, queries, and actions
+│   │   ├── enrollment/         # Class rosters and the students page
+│   │   ├── mobile-authorization/ # Browser authorization flow for the mobile app
+│   │   └── organizations/      # Organization directory, setup, and settings
+│   ├── hooks/                  # Hooks shared across features
+│   ├── layouts/                # Auth and dashboard shells
+│   ├── lib/                    # Auth client, navigation, validation, and utilities
+│   ├── pages/                  # Top-level route screens
+│   ├── test/                   # Shared test fixtures
+│   ├── App.css                 # App-level styles
+│   ├── App.test.tsx            # App-level route and interaction tests
+│   ├── App.tsx                 # Top-level routing
+│   ├── index.css               # Global styles
+│   └── main.tsx                # React entry point
+├── .env.example                # Local environment variable template
+├── biome.json                  # Lint and formatting configuration
+├── commitlint.config.cjs       # Commit message rules
+├── components.json             # shadcn/ui configuration
+├── Dockerfile                  # Checks and builds the production image
+├── index.html                  # Vite HTML entry point
+├── nginx.conf                  # Static serving and SPA fallback
+├── package.json                # Dependencies and development scripts
+├── pnpm-lock.yaml              # Locked dependency versions
+├── tsconfig.json               # TypeScript project references
+├── tsconfig.app.json           # App and test type-check settings
+├── tsconfig.node.json          # Vite config type-check settings
+└── vite.config.ts              # Vite and React plugin configuration
 ```
 
 ## Ticket and branch workflow
@@ -50,7 +69,7 @@ Use Vitest for pure logic and React Testing Library for rendered behavior. Coloc
 
 ## Code organization
 
-Name route screens in `src/pages/` with PascalCase and a `Page` suffix. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh.
+Keep top-level route screens in `src/pages/` and name them with PascalCase and a `Page` suffix. Keep feature-specific pages in `src/features/<feature>/pages/`. Define top-level routing in `src/App.tsx`, keep dashboard route handling under `src/features/dashboard/routes/`, and place persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh.
 
 Use PascalCase for components and types, camelCase for hooks and functions, and kebab-case for URL paths. Follow TypeScript and Biome configuration. Keep server state in TanStack Query when wiring the API, scope cache keys by the relevant account and resource, and clear protected cached data on logout or revoked access.
 
