@@ -1,5 +1,5 @@
 import { ArrowRight, Copy } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import classBanner from "@/assets/auth-construction.webp";
 import { ConfirmAction } from "@/components/shared/confirm-action";
 import { Badge, Button } from "@/components/ui";
@@ -27,14 +27,35 @@ export function ClassCard({
 	replaceCode?: () => void;
 }) {
 	const [copyMessage, setCopyMessage] = useState("");
-	const codeExpired = Boolean(
-		classroom.codeExpiresAt &&
-			Date.parse(classroom.codeExpiresAt) <= Date.now(),
-	);
+	const [expiredDeadline, setExpiredDeadline] = useState<number>();
+	const expiresAt = classroom.codeExpiresAt
+		? Date.parse(classroom.codeExpiresAt)
+		: Number.NaN;
+	const showTeacherCode = teacher && !classroom.archived;
+	const codeExpired = expiresAt === expiredDeadline || expiresAt <= Date.now();
+
+	useEffect(() => {
+		if (!showTeacherCode || !Number.isFinite(expiresAt)) return;
+
+		let timer: number | undefined;
+		function checkExpiry() {
+			const remaining = expiresAt - Date.now();
+			if (remaining <= 0) {
+				setExpiredDeadline(expiresAt);
+				return;
+			}
+			// Browsers cap a single timeout at a signed 32-bit delay.
+			timer = window.setTimeout(
+				checkExpiry,
+				Math.min(remaining, 2_147_483_647),
+			);
+		}
+		checkExpiry();
+		return () => window.clearTimeout(timer);
+	}, [expiresAt, showTeacherCode]);
+
 	const joinCode =
-		teacher && !classroom.archived && !codeExpired
-			? (code ?? classroom.joinCode)
-			: undefined;
+		showTeacherCode && !codeExpired ? (code ?? classroom.joinCode) : undefined;
 	return (
 		<article className={detail ? "workspace-row" : "workspace-row class-tile"}>
 			{!detail && (
@@ -110,6 +131,10 @@ export function ClassCard({
 									title="Copy join code"
 									type="button"
 									onClick={async () => {
+										if (expiresAt <= Date.now()) {
+											setExpiredDeadline(expiresAt);
+											return;
+										}
 										try {
 											await navigator.clipboard.writeText(joinCode);
 											setCopyMessage("Join code copied.");
@@ -150,7 +175,7 @@ export function ClassCard({
 						onConfirm={replaceCode}
 					/>
 				)}
-				{copyMessage && <span role="status">{copyMessage}</span>}
+				{joinCode && copyMessage && <span role="status">{copyMessage}</span>}
 				{!detail && (
 					<footer className="class-tile-footer">
 						<a

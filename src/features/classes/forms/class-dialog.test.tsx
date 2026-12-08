@@ -16,6 +16,9 @@ import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
 import { mocks } from "@/test/auth-client-fixture";
 
+import { useClassDialog } from "../hooks/use-class-dialog";
+import { ClassDialog } from "./class-dialog";
+
 vi.mock(
 	"@/lib/auth-client",
 	async () => (await import("@/test/auth-client-fixture")).authClientMock,
@@ -174,4 +177,55 @@ test("shows class code validation beside the input and preserves a rejected code
 	);
 	expect(code).toHaveProperty("value", "CPU-2026-ABCDEFGH");
 	expect(code.getAttribute("aria-invalid")).toBe("true");
+});
+
+function CourseActions({ save }: { save: () => Promise<undefined> }) {
+	const { openClassForm, dialogProps } = useClassDialog(() => {});
+	return (
+		<>
+			<button
+				type="button"
+				onClick={() => openClassForm({ id: "a", title: "Course A" })}
+			>
+				Create for A
+			</button>
+			<button
+				type="button"
+				onClick={() => openClassForm({ id: "b", title: "Course B" })}
+			>
+				Create for B
+			</button>
+			<ClassDialog {...dialogProps} teacher change={save} busy={false} />
+		</>
+	);
+}
+
+test("a fresh class draft clears values and inline errors from the previous course", async () => {
+	const save = vi.fn(async () => undefined);
+
+	render(<CourseActions save={save} />);
+	fireEvent.click(screen.getByRole("button", { name: "Create for A" }));
+	const dialog = within(screen.getByRole("dialog", { name: "Create class" }));
+	const stub = dialog.getByLabelText("Section / stub code (optional)");
+	const start = dialog.getByLabelText("Start date");
+	const end = dialog.getByLabelText("End date");
+	fireEvent.change(stub, { target: { value: "749" } });
+	fireEvent.change(start, { target: { value: "2027-01-01" } });
+	fireEvent.change(end, { target: { value: "2027-01-30" } });
+	fireEvent.click(dialog.getByRole("button", { name: "Create class" }));
+	await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
+	expect(stub).toHaveProperty("value", "749");
+	expect(start).toHaveProperty("value", "2027-01-01");
+	expect(end).toHaveProperty("value", "2027-01-30");
+	fireEvent.change(end, { target: { value: "2026-12-31" } });
+	fireEvent.click(dialog.getByRole("button", { name: "Create class" }));
+	expect(end.getAttribute("aria-invalid")).toBe("true");
+	fireEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+	fireEvent.click(screen.getByRole("button", { name: "Create for B" }));
+	expect(dialog.getByText("Course B")).toBeDefined();
+	for (const field of [stub, start, end]) {
+		expect(field).toHaveProperty("value", "");
+		expect(field.hasAttribute("aria-invalid")).toBe(false);
+	}
+	expect(dialog.queryByRole("alert")).toBeNull();
 });
