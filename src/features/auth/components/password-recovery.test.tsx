@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { SignIn } from "@/features/auth";
 import { mocks } from "@/test/auth-client-fixture";
+import { renderAuth } from "@/test/render-auth";
+import { SignIn } from "./sign-in";
 
 vi.mock(
 	"@/lib/auth-client",
@@ -14,7 +16,7 @@ test("an expired recovery link displays the provider error", async () => {
 	history.replaceState(null, "", "/reset-password?token=expired-fixture");
 	mocks.reset.mockResolvedValue({ error: { message: "Link expired" } });
 	const user = userEvent.setup();
-	render(<SignIn reset />);
+	renderAuth(<SignIn reset />);
 	await user.type(screen.getByLabelText("Password"), "replacement123");
 	await user.click(screen.getByRole("button", { name: "Set new password" }));
 	expect(await screen.findByText("Link expired")).toBeDefined();
@@ -22,7 +24,7 @@ test("an expired recovery link displays the provider error", async () => {
 test("requests recovery without exposing account existence", async () => {
 	const user = userEvent.setup();
 	mocks.recover.mockResolvedValue({ error: null });
-	render(<SignIn initialMode="recover" />);
+	renderAuth(<SignIn initialMode="recover" />);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	await user.click(screen.getByRole("button", { name: "Forgot password" }));
 	expect(
@@ -36,7 +38,7 @@ test("shows a recovery service error and allows another request", async () => {
 			error: { message: "Recovery is temporarily unavailable." },
 		})
 		.mockResolvedValueOnce({ error: null });
-	render(<SignIn initialMode="recover" />);
+	renderAuth(<SignIn initialMode="recover" />);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	const submit = screen.getByRole("button", { name: "Forgot password" });
 	await user.click(submit);

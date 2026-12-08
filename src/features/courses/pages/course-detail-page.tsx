@@ -3,8 +3,8 @@ import { Pencil, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
-import { ClassCard } from "@/features/classes/components/class-card";
-import type { ClassRow } from "@/features/classes/types/classes-types";
+import type { ClassRow } from "@/features/classes";
+import { ClassCard } from "@/features/classes";
 import { CoursePublicationAction } from "../components/course-publication-action";
 import type { Course } from "../types/courses-types";
 

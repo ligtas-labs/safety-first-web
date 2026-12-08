@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { Course } from "@/features/courses/types/courses-types";
+import type { Course } from "@/features/courses";
 
 export function useClassDialog(clearNotice: () => void) {
 	const classDialog = useRef<HTMLDialogElement>(null);

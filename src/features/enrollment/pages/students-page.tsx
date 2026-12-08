@@ -2,7 +2,7 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
-import type { ClassRow } from "@/features/classes/types/classes-types";
+import type { ClassRow } from "@/features/classes";
 import { navigate } from "@/lib/client-navigation";
 
 export function StudentsPage({

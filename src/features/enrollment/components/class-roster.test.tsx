@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 
 import { mocks } from "@/test/auth-client-fixture";
@@ -51,7 +53,9 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await user.click(await screen.findByRole("button", { name: /^Students$/ }));
@@ -125,7 +129,9 @@ test("a regular teacher sees both roster sections without the organization direc
 	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	expect(await screen.findByText("Sam")).toBeDefined();

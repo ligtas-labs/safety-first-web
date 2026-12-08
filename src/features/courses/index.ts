@@ -9,5 +9,8 @@ export const CourseCatalogPage = lazy(() =>
 		default: module.CourseCatalogPage,
 	})),
 );
+
+export { useCoursePublication } from "./hooks/use-course-publication";
+export { useCourses } from "./hooks/use-courses";
 export { CourseDetailPage } from "./pages/course-detail-page";
 export type { Course } from "./types/courses-types";

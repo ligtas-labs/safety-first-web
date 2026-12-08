@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { catalogFixture } from "@/features/courses/test/catalog-fixture";
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
@@ -23,7 +25,9 @@ test("signing out clears private query data and returns to the sign-in route", a
 	const cache = new QueryClient();
 	render(
 		<QueryClientProvider client={cache}>
-			<Dashboard name="Sample Student" />
+			<AuthProvider>
+				<Dashboard name="Sample Student" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await screen.findByRole("heading", { name: "Student dashboard" });
@@ -69,7 +73,9 @@ test.each(["classes", "organization/directory"])(
 		});
 		render(
 			<QueryClientProvider client={cache}>
-				<Dashboard name="Casey" />
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
 			</QueryClientProvider>,
 		);
 		expect((await screen.findByRole("alert")).textContent).toContain(
@@ -102,7 +108,9 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	mocks.logout.mockRejectedValue(new Error("Offline"));
 	render(
 		<QueryClientProvider client={cache}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
@@ -132,7 +140,9 @@ test.each([
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));

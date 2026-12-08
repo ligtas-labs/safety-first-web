@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { SignIn } from "@/features/auth";
 import { mocks } from "@/test/auth-client-fixture";
+import { renderAuth } from "@/test/render-auth";
+import { SignIn } from "./sign-in";
 
 vi.mock(
 	"@/lib/auth-client",
@@ -15,7 +17,7 @@ test("a failed sign-in displays the provider error", async () => {
 	mocks.signin.mockResolvedValue({
 		error: { status: 401, message: "Invalid credentials" },
 	});
-	render(<SignIn />);
+	renderAuth(<SignIn />);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	await user.type(screen.getByLabelText("Password"), "wrong");
 	await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -24,7 +26,7 @@ test("a failed sign-in displays the provider error", async () => {
 test("invalid sign-in inputs show their reason and clear as they are corrected", async () => {
 	const user = userEvent.setup();
 	mocks.signin.mockResolvedValue({ error: null });
-	render(<SignIn />);
+	renderAuth(<SignIn />);
 	const email = screen.getByLabelText("Email");
 	const password = screen.getByLabelText("Password");
 	await user.type(email, "invalid");
@@ -47,7 +49,7 @@ test("Android browser sign-in resumes the handoff when Neon returns a session wi
 	const user = userEvent.setup();
 	const onOAuthSignedIn = vi.fn();
 	mocks.verify.mockResolvedValue({ data: {}, error: null });
-	render(
+	renderAuth(
 		<SignIn oauthQuery="state=fixture" onOAuthSignedIn={onOAuthSignedIn} />,
 	);
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");

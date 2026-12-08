@@ -1,11 +1,11 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { Account } from "@/features/account";
-import type { ClassRow } from "@/features/classes";
-import type { Course } from "@/features/courses";
-import { useCourseCatalog } from "@/features/courses";
-import type { Directory, Org } from "@/features/organizations";
-import { ApiError, api, auth } from "@/lib/auth-client";
+import { useAuth } from "@/contexts/auth-context";
+import { useAccount } from "@/features/account";
+import { useArchivedClasses, useClasses } from "@/features/classes";
+import { useCourseCatalog, useCourses } from "@/features/courses";
+import { useDirectory, useOrganizations } from "@/features/organizations";
+import { ApiError } from "@/lib/auth-client";
 import type { getDashboardRoute } from "../routes/dashboard-route";
 
 export function useDashboardQueries(
@@ -17,6 +17,7 @@ export function useDashboardQueries(
 	}: { expired: boolean; locked: boolean; showClasses: boolean },
 ) {
 	const cache = useQueryClient();
+	const { expireSession } = useAuth();
 	const {
 		overview,
 		detail,
@@ -27,11 +28,7 @@ export function useDashboardQueries(
 		organizationSettings,
 	} = route;
 
-	const account = useQuery({
-		queryKey: ["account"],
-		queryFn: () => api<Account>("account"),
-		enabled: !locked,
-	});
+	const account = useAccount(!locked);
 
 	const user = account.data;
 
@@ -41,50 +38,33 @@ export function useDashboardQueries(
 
 	const isManager = !!user?.organization?.isManager;
 
-	const organizations = useQuery({
-		queryKey: ["organizations"],
-		queryFn: () => api<Org[]>("account/organizations"),
-		enabled: !!user && !active && !teacher && !locked,
-	});
+	const organizations = useOrganizations(
+		!!user && !active && !teacher && !locked,
+	);
 
-	const classes = useQuery({
-		queryKey: ["classes"],
-		queryFn: () => api<ClassRow[]>("classes"),
-		select: (rows) => rows.filter((row) => row.status !== "revoked"),
-		enabled:
-			active &&
+	const classes = useClasses(
+		active &&
 			(detail ||
 				showClasses ||
 				overview ||
 				((studentsPage || courseDetail) && teacher)) &&
 			!locked,
-	});
+	);
 
-	const archivedClasses = useQuery({
-		queryKey: ["archivedClasses"],
-		queryFn: async () =>
-			(await api<ClassRow[]>("classes?archived=true")).map((classroom) => ({
-				...classroom,
-				archived: true,
-			})),
-		enabled:
-			active && !locked && (detail || (teacher ? archivePage : showClasses)),
-	});
+	const archivedClasses = useArchivedClasses(
+		active && !locked && (detail || (teacher ? archivePage : showClasses)),
+	);
 
-	const courses = useQuery({
-		queryKey: ["courses", { includeUnpublished: isManager }],
-		queryFn: () =>
-			api<Course[]>(isManager ? "courses?includeUnpublished=true" : "courses"),
-		enabled: active && teacher && (showClasses || courseDetail) && !locked,
-	});
+	const courses = useCourses(
+		active && teacher && (showClasses || courseDetail) && !locked,
+		isManager,
+	);
 
 	const catalog = useCourseCatalog(active && teacher && coursesPage && !locked);
 
-	const directory = useQuery({
-		queryKey: ["directory"],
-		queryFn: () => api<Directory>("organization/directory"),
-		enabled: teacher && organizationSettings && isManager && !locked,
-	});
+	const directory = useDirectory(
+		teacher && organizationSettings && isManager && !locked,
+	);
 
 	const errors = [
 		account.error,
@@ -120,15 +100,9 @@ export function useDashboardQueries(
 		if (!unauthorized) return;
 
 		void cache.cancelQueries();
-
 		cache.clear();
-
-		history.replaceState({ sessionExpired: true }, "", "/sign-in");
-
-		window.dispatchEvent(new PopStateEvent("popstate"));
-
-		void auth?.signOut().catch(() => {});
-	}, [cache, unauthorized]);
+		expireSession();
+	}, [cache, expireSession, unauthorized]);
 
 	useEffect(() => {
 		if (!forbidden || unauthorized) return;

@@ -1,15 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api } from "@/lib/auth-client";
-import type { Course } from "../types/courses-types";
-
-type CatalogItem = Course & { activeClassCount: number };
-type CatalogPage = {
-	items: CatalogItem[];
-	total: number;
-	offset: number;
-	limit: number;
-};
+import { useAuth } from "@/contexts/auth-context";
+import { getCourseCatalog } from "../api/courses-api";
 
 export type CourseSort = "title" | "code" | "classes";
 
@@ -34,9 +26,12 @@ export function useCourseCatalog(enabled: boolean) {
 		params.set("sort", filters.sort);
 		params.set("direction", filters.direction);
 	}
+	const accountId = useAuth().user?.id;
 	const query = useQuery({
-		queryKey: ["courseCatalog", params.toString()],
-		queryFn: () => api<CatalogPage>(`courses/catalog?${params.toString()}`),
+		queryKey: accountId
+			? ["courseCatalog", accountId, params.toString()]
+			: ["courseCatalog", params.toString()],
+		queryFn: () => getCourseCatalog(params.toString()),
 		placeholderData: keepPreviousData,
 		enabled,
 	});

@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from "@testing-library/react";
+
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
-import { SignIn } from "@/features/auth";
 import { mocks } from "@/test/auth-client-fixture";
+import { renderAuth } from "@/test/render-auth";
+import { SignIn } from "./sign-in";
 
 vi.mock(
 	"@/lib/auth-client",
@@ -16,7 +18,7 @@ test("signup moves to verification and submits the emailed code for that address
 	mocks.verify.mockResolvedValue({ error: null });
 	const onVerified = vi.fn();
 	history.replaceState(null, "", "/mobile/login?state=fixture");
-	render(
+	renderAuth(
 		<SignIn
 			initialMode="signup"
 			oauthQuery="state=fixture"

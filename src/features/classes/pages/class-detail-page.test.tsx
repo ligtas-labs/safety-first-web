@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	fireEvent,
@@ -9,6 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 
 import { mocks } from "@/test/auth-client-fixture";
@@ -38,7 +40,9 @@ test("a teacher can see a class code again in a dashboard with an empty cache", 
 	});
 	const view = () => (
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>
 	);
 	history.replaceState(null, "", "/classes/class-1");
@@ -91,7 +95,9 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	const settings = await screen.findByRole("complementary", {
@@ -192,7 +198,9 @@ test("students can open archived class details without teacher actions", async (
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Sample Student" />
+			<AuthProvider>
+				<Dashboard name="Sample Student" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await user.click(await screen.findByRole("button", { name: "My Classes" }));
@@ -238,7 +246,9 @@ test.each(["revoked", "pending", "denied"])(
 
 		render(
 			<QueryClientProvider client={new QueryClient()}>
-				<Dashboard name="Sample Student" />
+				<AuthProvider>
+					<Dashboard name="Sample Student" />
+				</AuthProvider>
 			</QueryClientProvider>,
 		);
 		expect(await screen.findByText("This class is unavailable.")).toBeDefined();

@@ -2,8 +2,10 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Button, Input } from "@/components/ui";
+import type { ApiCommand } from "@/lib/api-command";
 import { navigate } from "@/lib/client-navigation";
 import { clearFieldError } from "@/lib/forms/form-validation";
+import { inviteTeacher, updateOrganization } from "../api/organizations-api";
 import { OrganizationDirectory } from "../components/organization-directory";
 import { OrganizationFields } from "../forms/organization-fields";
 import type { Directory } from "../types/organizations-types";
@@ -18,8 +20,7 @@ export function OrganizationSettingsPage({
 	isManager: boolean;
 	submitDetails: (
 		event: FormEvent<HTMLFormElement>,
-		endpoint: string,
-		method?: string,
+		command: (body: unknown) => ApiCommand,
 		done?: string,
 	) => void;
 }) {
@@ -42,7 +43,7 @@ export function OrganizationSettingsPage({
 							<form
 								noValidate
 								onInput={clearFieldError}
-								onSubmit={(e) => submitDetails(e, "organization", "PATCH")}
+								onSubmit={(e) => submitDetails(e, updateOrganization)}
 							>
 								<OrganizationFields
 									organization={directory.data.organization}
@@ -58,9 +59,7 @@ export function OrganizationSettingsPage({
 									submitDetails(
 										e,
 
-										"organization/invitations",
-
-										"POST",
+										inviteTeacher,
 
 										"Invitation sent.",
 									)

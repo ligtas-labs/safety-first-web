@@ -1,13 +1,9 @@
 import type { RefObject } from "react";
 import { Button, Input } from "@/components/ui";
-import type { Course } from "@/features/courses/types/courses-types";
-import type { SaveDashboardChange } from "@/features/dashboard/types/dashboard-types";
-import {
-	clearFieldError,
-	formValues,
-	showFieldError,
-} from "@/lib/forms/form-validation";
-import { ClassDateFields, classDateRange } from "./class-date-fields";
+import type { Course } from "@/features/courses";
+import type { SaveChange } from "@/lib/api-command";
+import { useClassForm } from "../hooks/use-class-form";
+import { ClassDateFields } from "./class-date-fields";
 
 export function ClassDialog({
 	classDialog,
@@ -25,9 +21,17 @@ export function ClassDialog({
 	setCreateClassError: (message: string) => void;
 	classFormCourse?: Course;
 	setClassFormCourse: (course: Course | undefined) => void;
-	change: SaveDashboardChange;
+	change: SaveChange;
 	busy: boolean;
 }) {
+	const { submit, clearError } = useClassForm({
+		classDialog,
+		teacher,
+		setCreateClassError,
+		classFormCourse,
+		setClassFormCourse,
+		change,
+	});
 	return (
 		<dialog
 			ref={classDialog}
@@ -40,72 +44,8 @@ export function ClassDialog({
 			<form
 				id={teacher ? undefined : "class-enrollment-form"}
 				noValidate
-				onInput={(event) => {
-					clearFieldError(event);
-
-					setCreateClassError("");
-				}}
-				onSubmit={async (event) => {
-					const form = event.currentTarget;
-
-					const body = formValues(event, setCreateClassError);
-
-					if (!body) return;
-
-					const course = classFormCourse;
-
-					if (teacher && !course) {
-						setCreateClassError("Open a course card to create a class.");
-
-						return;
-					}
-
-					const saved = await change(
-						teacher ? "classes" : "classes/join",
-
-						teacher
-							? {
-									name: course?.title,
-
-									courseId: course?.id,
-
-									stubCode: body.stubCode,
-
-									...classDateRange(body.startsOn, body.endsOn),
-								}
-							: body,
-
-						"POST",
-
-						undefined,
-
-						(message, status) => {
-							const code = form.elements.namedItem("code");
-
-							if (
-								!teacher &&
-								status === 400 &&
-								code instanceof HTMLInputElement
-							) {
-								showFieldError(
-									code,
-
-									"Enter a valid join code for an active class in your organization.",
-								);
-
-								code.focus();
-							} else setCreateClassError(message);
-						},
-					);
-
-					if (saved) {
-						form.reset();
-
-						setClassFormCourse(undefined);
-
-						classDialog.current?.close();
-					}
-				}}
+				onInput={clearError}
+				onSubmit={submit}
 			>
 				{teacher ? (
 					<>

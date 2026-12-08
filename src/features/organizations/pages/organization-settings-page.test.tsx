@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 
 import { mocks } from "@/test/auth-client-fixture";
@@ -30,7 +32,9 @@ test("a manager opens organization settings from the account menu without loadin
 	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Sample Teacher" />
+			<AuthProvider>
+				<Dashboard name="Sample Teacher" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await screen.findByRole("heading", { name: "Teacher dashboard" });

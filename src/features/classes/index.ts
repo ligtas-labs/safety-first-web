@@ -8,6 +8,10 @@ export const ClassDetailPage = lazy(() =>
 		default: module.ClassDetailPage,
 	})),
 );
+
+export { ClassCard } from "./components/class-card";
+export { useArchivedClasses } from "./hooks/use-archived-classes";
+export { useClasses } from "./hooks/use-classes";
 export { StudentClassesPage } from "./pages/student-classes-page";
 export type { ClassRow } from "./types/classes-types";
 export { formatClassDates } from "./utils/class-dates";

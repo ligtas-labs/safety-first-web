@@ -1,0 +1,87 @@
+import type { FormEvent, RefObject } from "react";
+import type { Course } from "@/features/courses";
+import type { SaveChange } from "@/lib/api-command";
+import {
+	clearFieldError,
+	formValues,
+	showFieldError,
+} from "@/lib/forms/form-validation";
+import { createClass, joinClass } from "../api/classes-api";
+import { classDateRange } from "../forms/class-date-fields";
+
+export function useClassForm({
+	classDialog,
+	teacher,
+	setCreateClassError,
+	classFormCourse,
+	setClassFormCourse,
+	change,
+}: {
+	classDialog: RefObject<HTMLDialogElement | null>;
+	teacher: boolean;
+	setCreateClassError: (message: string) => void;
+	classFormCourse?: Course;
+	setClassFormCourse: (course: Course | undefined) => void;
+	change: SaveChange;
+}) {
+	async function submit(event: FormEvent<HTMLFormElement>) {
+		const form = event.currentTarget;
+
+		const body = formValues(event, setCreateClassError);
+
+		if (!body) return;
+
+		const course = classFormCourse;
+
+		if (teacher && !course) {
+			setCreateClassError("Open a course card to create a class.");
+
+			return;
+		}
+
+		const saved = await change(
+			teacher
+				? createClass({
+						name: course?.title,
+
+						courseId: course?.id,
+
+						stubCode: body.stubCode,
+
+						...classDateRange(body.startsOn, body.endsOn),
+					})
+				: joinClass(body),
+
+			undefined,
+
+			(message, status) => {
+				const code = form.elements.namedItem("code");
+
+				if (!teacher && status === 400 && code instanceof HTMLInputElement) {
+					showFieldError(
+						code,
+
+						"Enter a valid join code for an active class in your organization.",
+					);
+
+					code.focus();
+				} else setCreateClassError(message);
+			},
+		);
+
+		if (saved) {
+			form.reset();
+
+			setClassFormCourse(undefined);
+
+			classDialog.current?.close();
+		}
+	}
+	return {
+		submit,
+		clearError: (event: FormEvent<HTMLFormElement>) => {
+			clearFieldError(event);
+			setCreateClassError("");
+		},
+	};
+}

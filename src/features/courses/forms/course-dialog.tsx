@@ -1,11 +1,7 @@
 import type { RefObject } from "react";
 import { Button, Input } from "@/components/ui";
-import type { SaveDashboardChange } from "@/features/dashboard/types/dashboard-types";
-import {
-	clearFieldError,
-	formValues,
-	showFieldError,
-} from "@/lib/forms/form-validation";
+import type { SaveChange } from "@/lib/api-command";
+import { useCourseForm } from "../hooks/use-course-form";
 import type { Course } from "../types/courses-types";
 
 export function CourseDialog({
@@ -20,9 +16,15 @@ export function CourseDialog({
 	editingCourse?: Course;
 	courseError: string;
 	setCourseError: (message: string) => void;
-	change: SaveDashboardChange;
+	change: SaveChange;
 	busy: boolean;
 }) {
+	const { submit, clearError } = useCourseForm({
+		courseDialog,
+		editingCourse,
+		setCourseError,
+		change,
+	});
 	return (
 		<dialog
 			ref={courseDialog}
@@ -35,50 +37,8 @@ export function CourseDialog({
 			<form
 				key={editingCourse?.id ?? "new"}
 				noValidate
-				onInput={(event) => {
-					clearFieldError(event);
-
-					setCourseError("");
-				}}
-				onSubmit={async (event) => {
-					const form = event.currentTarget;
-
-					const body = formValues(event, setCourseError);
-
-					if (!body) return;
-
-					const { title, code } = body;
-
-					const saved = await change(
-						editingCourse ? `courses/${editingCourse.id}` : "courses",
-
-						{ title, code },
-
-						editingCourse ? "PATCH" : "POST",
-
-						editingCourse ? "Course saved." : "Course created.",
-
-						(message, status) => {
-							const courseCode = form.elements.namedItem("code");
-
-							if (status === 409 && courseCode instanceof HTMLInputElement) {
-								showFieldError(
-									courseCode,
-
-									"A course in your organization already uses this code.",
-								);
-
-								courseCode.focus();
-							} else setCourseError(message);
-						},
-					);
-
-					if (saved) {
-						form.reset();
-
-						courseDialog.current?.close();
-					}
-				}}
+				onInput={clearError}
+				onSubmit={submit}
 			>
 				<div>
 					<label htmlFor="new-course-title">Course title</label>

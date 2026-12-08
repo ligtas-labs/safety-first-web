@@ -1,8 +1,10 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Button, Input } from "@/components/ui";
-import type { SaveDashboardChange } from "@/features/dashboard/types/dashboard-types";
+import { provisionStudent } from "@/features/account";
+import type { ApiCommand, SaveChange } from "@/lib/api-command";
 import { clearFieldError } from "@/lib/forms/form-validation";
+import { acceptInvitation, createOrganization } from "../api/organizations-api";
 import { OrganizationFields } from "../forms/organization-fields";
 import type { Org } from "../types/organizations-types";
 
@@ -18,11 +20,10 @@ export function OrganizationSetupPage({
 	teacher: boolean;
 	invite: string | null;
 	busy: boolean;
-	change: SaveDashboardChange;
+	change: SaveChange;
 	submitDetails: (
 		event: FormEvent<HTMLFormElement>,
-		endpoint: string,
-		method?: string,
+		command: (body: unknown) => ApiCommand,
 		done?: string,
 	) => void;
 	name: string;
@@ -36,11 +37,7 @@ export function OrganizationSetupPage({
 						<Button
 							disabled={busy}
 							type="button"
-							onClick={() =>
-								change("organization/invitations/accept", {
-									token: invite,
-								})
-							}
+							onClick={() => change(acceptInvitation(invite))}
 						>
 							Accept teacher invitation
 						</Button>
@@ -48,7 +45,7 @@ export function OrganizationSetupPage({
 					<form
 						noValidate
 						onInput={clearFieldError}
-						onSubmit={(e) => submitDetails(e, "organization")}
+						onSubmit={(e) => submitDetails(e, createOrganization)}
 					>
 						<OrganizationFields />
 						<div>
@@ -73,7 +70,7 @@ export function OrganizationSetupPage({
 				<form
 					noValidate
 					onInput={clearFieldError}
-					onSubmit={(e) => submitDetails(e, "account/student")}
+					onSubmit={(e) => submitDetails(e, provisionStudent)}
 				>
 					<div>
 						<label htmlFor="dashboard-field-2">Display name</label>

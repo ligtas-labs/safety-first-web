@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
 import { mocks } from "@/test/auth-client-fixture";
@@ -41,7 +43,9 @@ test("an organization manager can edit a course and dismiss the save notificatio
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	const row = within(

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
 	fireEvent,
@@ -9,6 +10,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { catalogFixture } from "@/features/courses/test/catalog-fixture";
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
@@ -46,7 +48,9 @@ test("class creation sends the date range and the legacy term label", async () =
 	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Sample Teacher" />
+			<AuthProvider>
+				<Dashboard name="Sample Teacher" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	const user = userEvent.setup();
@@ -140,7 +144,9 @@ test("shows class code validation beside the input and preserves a rejected code
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<Dashboard name="Casey" />
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
 		</QueryClientProvider>,
 	);
 	await user.click(await screen.findByRole("button", { name: "My Classes" }));

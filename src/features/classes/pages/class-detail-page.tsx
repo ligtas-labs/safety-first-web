@@ -2,11 +2,12 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { ConfirmAction } from "@/components/shared/confirm-action";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button, Input } from "@/components/ui";
-import type { SaveDashboardChange } from "@/features/dashboard/types/dashboard-types";
-import { ClassRoster } from "@/features/enrollment/components/class-roster";
-import { clearFieldError, formValues } from "@/lib/forms/form-validation";
+import { ClassRoster } from "@/features/enrollment";
+import type { SaveChange } from "@/lib/api-command";
+import { clearFieldError } from "@/lib/forms/form-validation";
 import { ClassCard } from "../components/class-card";
 import { ClassDateFields } from "../forms/class-date-fields";
+import { useClassDetailActions } from "../hooks/use-class-detail-actions";
 import type { ClassRow } from "../types/classes-types";
 
 export function ClassDetailPage({
@@ -28,10 +29,12 @@ export function ClassDetailPage({
 	rosterClassId?: string;
 	setRosterClassId: (id: string | undefined) => void;
 	busy: boolean;
-	change: SaveDashboardChange;
+	change: SaveChange;
 	editClassError: string;
 	setEditClassError: (message: string) => void;
 }) {
+	const { republish, saveDetails, decide, generate, replaceCode, archive } =
+		useClassDetailActions(selectedClass, change, setEditClassError);
 	return (
 		<div className="class-detail">
 			{classes.isSuccess && archivedClasses.isSuccess && !selectedClass && (
@@ -78,18 +81,7 @@ export function ClassDetailPage({
 							key={selectedClass.id}
 							classroom={selectedClass}
 							busy={busy}
-							decide={(id, action) =>
-								change(
-									`classes/${selectedClass.id}/enrollments/${id}/${action}`,
-									undefined,
-									"POST",
-									action === "approve"
-										? "Enrollment approved."
-										: action === "deny"
-											? "Enrollment denied."
-											: "Enrollment revoked.",
-								)
-							}
+							decide={decide}
 						/>
 					) : (
 						<div
@@ -120,15 +112,8 @@ export function ClassDetailPage({
 									}
 									teacher={teacher}
 									busy={busy}
-									generate={() =>
-										change(`classes/${selectedClass.id}/join-code`, undefined)
-									}
-									replaceCode={() =>
-										change(
-											`classes/${selectedClass.id}/join-code?replace=true`,
-											undefined,
-										)
-									}
+									generate={generate}
+									replaceCode={replaceCode}
 								/>
 							</section>
 							{teacher && selectedClass?.archived && selectedClass.courseId && (
@@ -144,41 +129,7 @@ export function ClassDetailPage({
 									<form
 										noValidate
 										onInput={clearFieldError}
-										onSubmit={(event) => {
-											const values = formValues(event, setEditClassError);
-
-											const today = new Intl.DateTimeFormat("sv-SE", {
-												timeZone: "Asia/Manila",
-											}).format(new Date());
-
-											const end = values?.endsOn || selectedClass.endsOn;
-
-											if (end && String(end) < today) {
-												setEditClassError(
-													"Choose an end date on or after today to republish this class.",
-												);
-
-												return;
-											}
-
-											if (values)
-												void change(
-													`classes/${selectedClass.id}/republish`,
-
-													{ endsOn: values.endsOn || null },
-
-													"POST",
-
-													"Class republished.",
-
-													(message, status) =>
-														setEditClassError(
-															status === 409
-																? "Publish the course before republishing this class."
-																: message,
-														),
-												);
-										}}
+										onSubmit={republish}
 									>
 										<label htmlFor="republish-end-date">
 											End date
@@ -214,27 +165,7 @@ export function ClassDetailPage({
 
 											setEditClassError("");
 										}}
-										onSubmit={(event) => {
-											const body = formValues(event, setEditClassError);
-
-											if (!body) return;
-
-											const { startsOn, endsOn, stubCode } = body;
-
-											change(
-												`classes/${selectedClass.id}`,
-
-												startsOn
-													? { stubCode, startsOn, endsOn }
-													: { stubCode },
-
-												"PATCH",
-
-												"Class details saved.",
-
-												setEditClassError,
-											);
-										}}
+										onSubmit={saveDetails}
 									>
 										<div>
 											<label htmlFor="edit-class-name">Class name</label>
@@ -275,14 +206,7 @@ export function ClassDetailPage({
 										label="Archive class"
 										description="Archiving removes this class from active views and preserves its records."
 										disabled={busy}
-										onConfirm={() =>
-											change(
-												`classes/${selectedClass.id}/archive`,
-												undefined,
-												"POST",
-												"Class archived.",
-											)
-										}
+										onConfirm={archive}
 									/>
 								</aside>
 							)}

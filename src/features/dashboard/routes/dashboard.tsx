@@ -9,7 +9,11 @@ import {
 } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
-import { AccountMenu, AccountSettingsPage } from "@/features/account";
+import {
+	AccountMenu,
+	AccountSettingsPage,
+	updateAccount,
+} from "@/features/account";
 import {
 	ArchivedClassesPage,
 	ClassDetailPage,
@@ -18,24 +22,24 @@ import {
 	useClassDialog,
 } from "@/features/classes";
 import {
-	type Course,
 	CourseCatalogPage,
 	CourseDetailPage,
 	CourseDialog,
 	useCourseDialog,
+	useCoursePublication,
 } from "@/features/courses";
 import { StudentsPage } from "@/features/enrollment";
 import {
 	OrganizationSettingsPage,
 	OrganizationSetupPage,
 } from "@/features/organizations";
-
 import { usePathname } from "@/hooks/use-pathname";
 import {
 	DashboardLayout,
 	studentPages,
 	teacherPages,
-} from "@/layouts/DashboardLayout";
+} from "@/layouts/dashboard-layout";
+import type { ApiCommand } from "@/lib/api-command";
 import { navigate } from "@/lib/client-navigation";
 import { clearFieldError, formValues } from "@/lib/forms/form-validation";
 import { requestedTeacherSignup } from "@/lib/signup-intent";
@@ -115,36 +119,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		window.dispatchEvent(new PopStateEvent("popstate"));
 	}, [active, classList, err, teacher]);
 
-	async function changeCoursePublication(
-		course: Course,
-		returnToCatalog = false,
-	) {
-		const action = course.unpublished ? "publish" : "unpublish";
-		const saved = await change(
-			`courses/${encodeURIComponent(course.id)}/${action}`,
-			undefined,
-			"POST",
-			course.unpublished ? "Course published." : "Course unpublished.",
-			(message, status) =>
-				setMessage(
-					status === 409 && action === "unpublish"
-						? "Archive the active class offerings before unpublishing this course."
-						: message,
-				),
-			() =>
-				Promise.all([
-					cache.invalidateQueries({ queryKey: ["courses"] }),
-					cache.invalidateQueries({ queryKey: ["courseCatalog"] }),
-				]),
-		);
-		if (saved && returnToCatalog) {
-			catalog.updateFilters({
-				unpublished: !course.unpublished,
-				activity: "all",
-			});
-			navigate("/courses");
-		}
-	}
+	const changeCoursePublication = useCoursePublication(
+		change,
+		setMessage,
+		catalog.updateFilters,
+	);
 
 	if (unauthorized)
 		return <LoadingState layout="brand" message="Returning to sign-in…" />;
@@ -286,15 +265,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	function submitDetails(
 		event: FormEvent<HTMLFormElement>,
-		endpoint: string,
-
-		method = "POST",
+		command: (body: unknown) => ApiCommand,
 
 		done?: string,
 	) {
 		const body = formValues(event, setMessage);
 
-		if (body) void change(endpoint, body, method, done);
+		if (body) void change(command(body), done);
 	}
 
 	function toggleClasses() {
@@ -429,7 +406,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						organization={user.organization?.name}
 						busy={busy}
 						onInput={clearFieldError}
-						onSave={(event) => submitDetails(event, "account", "PATCH")}
+						onSave={(event) => submitDetails(event, updateAccount)}
 					/>
 				)}
 				{active && detail && (

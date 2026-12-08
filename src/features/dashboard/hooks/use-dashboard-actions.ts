@@ -1,10 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { ClassRow } from "@/features/classes";
-import { ApiError, api, auth } from "@/lib/auth-client";
+import { useAuth } from "@/contexts/auth-context";
+import type { SaveChange } from "@/lib/api-command";
+import { ApiError } from "@/lib/auth-client";
+import { useDashboardMutation } from "./use-dashboard-mutation";
 
 export function useDashboardActions() {
 	const cache = useQueryClient();
+	const { signOut: endSession } = useAuth();
+	const { mutateAsync, isPending, reset } = useDashboardMutation();
 	const [message, setMessage] = useState("");
 
 	const [noticePaused, setNoticePaused] = useState(false);
@@ -16,8 +20,6 @@ export function useDashboardActions() {
 
 		return () => window.clearTimeout(timer);
 	}, [message, noticePaused]);
-
-	const [busy, setBusy] = useState(false);
 
 	const [locked, setLocked] = useState(false);
 
@@ -31,12 +33,8 @@ export function useDashboardActions() {
 		setNoticePaused(false);
 
 		try {
-			const result = await auth?.signOut();
-
-			if (result?.error) throw new Error();
-
+			await endSession();
 			await cache.cancelQueries();
-
 			cache.clear();
 
 			history.replaceState(null, "", "/sign-in");
@@ -47,45 +45,17 @@ export function useDashboardActions() {
 		}
 	}
 
-	async function change(
-		path: string,
-		body: unknown,
-
-		method = "POST",
-
+	const change: SaveChange = async (
+		command,
 		done = "Saved.",
-		reportError: (message: string, status?: number) => void = setMessage,
-		refresh?: () => Promise<unknown>,
-	) {
-		setBusy(true);
-
+		reportError = setMessage,
+	) => {
 		setMessage("");
 
 		setNoticePaused(false);
 
 		try {
-			const result = await api<
-				| {
-						id?: string;
-
-						joinCode?: string;
-
-						codeExpiresAt?: string | null;
-
-						status?: string;
-				  }
-				| undefined
-			>(path, method, body);
-
-			if (result?.id && result.joinCode) {
-				const { id, joinCode, codeExpiresAt } = result;
-
-				cache.setQueryData<ClassRow[]>(["classes"], (current) =>
-					current?.map((row) =>
-						row.id === id ? { ...row, joinCode, codeExpiresAt } : row,
-					),
-				);
-			}
+			const result = await mutateAsync(command);
 
 			setMessage(
 				result?.joinCode
@@ -101,8 +71,6 @@ export function useDashboardActions() {
 									: done,
 			);
 
-			await (refresh ? refresh() : cache.invalidateQueries());
-
 			return true;
 		} catch (e) {
 			if (e instanceof ApiError && e.status === 401) {
@@ -114,18 +82,14 @@ export function useDashboardActions() {
 			if (
 				e instanceof ApiError &&
 				e.status === 409 &&
-				path.includes("/enrollments/")
+				command.enrollmentDecision
 			) {
-				await cache.invalidateQueries({ queryKey: ["classes"] });
-
 				reportError("This enrollment changed. The roster has been refreshed.");
 			} else if (
 				e instanceof ApiError &&
 				e.status === 404 &&
-				path.includes("/enrollments/")
+				command.enrollmentDecision
 			) {
-				await cache.invalidateQueries({ queryKey: ["classes"] });
-
 				reportError("This enrollment is no longer available.");
 			} else {
 				reportError(
@@ -135,12 +99,12 @@ export function useDashboardActions() {
 				);
 			}
 		} finally {
-			setBusy(false);
+			reset();
 		}
-	}
+	};
 
 	return {
-		busy,
+		busy: isPending,
 		change,
 		expired,
 		locked,

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 import { mocks } from "@/test/auth-client-fixture";
 import { catalogFixture } from "../test/catalog-fixture";
@@ -51,7 +53,9 @@ test.each([true, false])(
 		});
 		render(
 			<QueryClientProvider client={cache}>
-				<Dashboard name="Casey" />
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
 			</QueryClientProvider>,
 		);
 		const actions = within(

@@ -17,9 +17,10 @@ safety-first-web/
 │   ├── components/
 │   │   ├── shared/             # Branding, loading and empty states, and other shared UI
 │   │   └── ui/                 # Reusable UI primitives
+│   ├── contexts/               # Auth context and dashboard query provider
 │   ├── features/
 │   │   ├── account/            # Account menu and settings
-│   │   ├── auth/               # Sign-in, sign-up, recovery UI, and session state
+│   │   ├── auth/               # Sign-in, sign-up, and recovery UI
 │   │   ├── classes/            # Class pages, cards, and forms
 │   │   ├── courses/            # Course catalog, details, and forms
 │   │   ├── dashboard/          # Teacher dashboard routes, queries, and actions
@@ -69,11 +70,13 @@ Use Vitest for pure logic and React Testing Library for rendered behavior. Coloc
 
 ## Code organization
 
-Keep top-level route screens in `src/pages/` and name them with PascalCase and a `Page` suffix. Keep feature-specific pages in `src/features/<feature>/pages/`. Define top-level routing in `src/App.tsx`, keep dashboard route handling under `src/features/dashboard/routes/`, and place persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh.
+Keep top-level route screens in `src/pages/` and use kebab-case filenames ending in `-page.tsx`. Keep feature-specific pages in `src/features/<feature>/pages/`. Define top-level routing in `src/App.tsx`, keep dashboard route handling under `src/features/dashboard/routes/`, and place persistent shells in `src/layouts/`. Use the `@/` alias for imports across layers. Vite resolves it from the TypeScript paths configuration. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh.
 
 Use PascalCase for components and types, camelCase for hooks and functions, and kebab-case for URL paths. Follow TypeScript and Biome configuration. Keep server state in TanStack Query when wiring the API, scope cache keys by the relevant account and resource, and clear protected cached data on logout or revoked access.
 
 [React + Vite folder structure guide](https://sandeshrathnayake.medium.com/mastering-modern-react-vite-folder-structure-a-production-ready-guide-for-scalable-applications-9ad8e233f8b9)
+
+Put feature HTTP calls in `api/` and TanStack Query or form orchestration in `hooks/`. Pages and components call named feature actions. Mutations invalidate the affected resource keys after the server responds. Both providers live in `src/contexts/`. `AuthProvider` manages the user and session. The signed-in dashboard mounts `QueryProvider` with its own cache and remounts when the account ID changes.
 
 ## Pull request checklist
 

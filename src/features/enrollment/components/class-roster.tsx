@@ -3,7 +3,7 @@ import { ConfirmAction } from "@/components/shared/confirm-action";
 import { EmptyState } from "@/components/shared/empty-state";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { Button, Input } from "@/components/ui";
-import type { ClassRow } from "@/features/classes/types/classes-types";
+import type { ClassRow } from "@/features/classes";
 
 type Decision = "approve" | "deny" | "revoke";
 

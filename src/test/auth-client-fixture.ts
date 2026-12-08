@@ -21,6 +21,7 @@ export const authClientMock = {
 		}
 	},
 	auth: {
+		useSession: () => ({ data: null, isPending: false }),
 		signUp: { email: mocks.signup },
 		signIn: { email: mocks.signin },
 		$fetch: mocks.verify,

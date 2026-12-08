@@ -1,2 +1,2 @@
-export { SignIn } from "./components";
-export { AuthProvider, useAuth } from "./session";
+export { authConfigured } from "./api/auth-api";
+export { SignIn } from "./components/sign-in";
