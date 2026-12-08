@@ -78,7 +78,7 @@ export function formValues(
 
 	const values = Object.fromEntries(new FormData(form));
 
-	const shape: Record<string, z.ZodType> = {};
+	const shape: Record<string, z.ZodType<string>> = {};
 
 	const controls = Array.from(form.elements)
 
@@ -94,7 +94,15 @@ export function formValues(
 	for (const control of controls) {
 		clearFieldMessage(control);
 
-		const label = control.labels?.[0]?.textContent?.trim() || "This field";
+		const labelCopy = control.labels?.[0]?.cloneNode(true) as
+			| HTMLLabelElement
+			| undefined;
+		labelCopy
+			?.querySelectorAll("input, select, textarea, [data-character-limit]")
+			.forEach((node) => {
+				node.remove();
+			});
+		const label = labelCopy?.textContent?.trim() || "This field";
 
 		let field = z.string();
 
@@ -181,5 +189,5 @@ export function formValues(
 
 	report("");
 
-	return values;
+	return result.data;
 }
