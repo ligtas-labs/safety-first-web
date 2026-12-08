@@ -1,21 +1,19 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { LoadingState } from "@/components/shared/loading";
-import { AuthProvider, useAuth } from "@/features/auth";
-import { auth } from "@/lib/auth-client";
-import { usePathname } from "@/lib/client-navigation";
+import { AuthProvider, useAuth } from "@/contexts/auth-context";
+import { authConfigured, SignIn } from "@/features/auth";
 import {
-	DashboardPage,
-	MobileAuthorizationPage,
-	MobileCallbackPage,
-	RecoverPasswordPage,
-	ResetPasswordPage,
-	SignInPage,
-} from "@/pages";
+	MobileAuthorization,
+	MobileCallback,
+} from "@/features/mobile-authorization";
+import { usePathname } from "@/hooks/use-pathname";
+import { SignInPage } from "@/pages/sign-in-page";
 import "./App.css";
 
-function Session() {
+const DashboardPage = lazy(() => import("@/pages/dashboard-page"));
+
+function Session({ path }: { path: string }) {
 	const session = useAuth();
-	const path = usePathname();
 	const expired = path === "/sign-in" && history.state?.sessionExpired === true;
 	useEffect(() => {
 		if (
@@ -26,34 +24,36 @@ function Session() {
 			)
 		)
 			return;
-		if (session.data?.user && ["/", "/sign-in", "/sign-up"].includes(path))
+		if (session.user && ["/", "/sign-in", "/sign-up"].includes(path))
 			history.replaceState(null, "", "/dashboard");
 		if (
-			!session.data?.user &&
+			!session.user &&
 			!session.isPending &&
 			!["/", "/sign-in", "/sign-up"].includes(path)
 		)
 			history.replaceState(null, "", "/sign-in");
-	}, [expired, path, session.data?.user, session.isPending]);
+	}, [expired, path, session.user, session.isPending]);
 	if (["/mobile/login", "/mobile/consent"].includes(path))
-		return <MobileAuthorizationPage />;
-	if (path === "/reset-password") return <ResetPasswordPage />;
+		return <MobileAuthorization />;
+	if (path === "/reset-password") return <SignIn reset />;
 	if (["/recover", "/forgot-password"].includes(path))
-		return <RecoverPasswordPage />;
-	if (session.isInitializing && !session.data?.user)
-		return <LoadingState message="Checking your session…" />;
-	if (expired || !session.data?.user) {
+		return <SignIn initialMode="recover" />;
+	if (session.isInitializing && !session.user)
+		return <LoadingState layout="brand" message="Checking your session…" />;
+	if (expired || !session.user) {
 		return (
 			<SignInPage key={path} signup={path === "/sign-up"} expired={expired} />
 		);
 	}
 
 	return (
-		<DashboardPage
-			key={session.data.user.id}
-			name={session.data.user.name}
-			email={session.data.user.email}
-		/>
+		<Suspense fallback={<LoadingState message="Loading dashboard..." />}>
+			<DashboardPage
+				key={session.user.id}
+				name={session.user.name}
+				email={session.user.email}
+			/>
+		</Suspense>
 	);
 }
 export default function App() {
@@ -61,10 +61,10 @@ export default function App() {
 	return (
 		<main className="app-shell">
 			{path === "/mobile/callback" ? (
-				<MobileCallbackPage />
-			) : auth ? (
+				<MobileCallback />
+			) : authConfigured ? (
 				<AuthProvider>
-					<Session />
+					<Session path={path} />
 				</AuthProvider>
 			) : (
 				<p role="status">

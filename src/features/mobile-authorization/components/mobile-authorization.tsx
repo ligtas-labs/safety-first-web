@@ -1,21 +1,22 @@
-import { useState } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
-import { SignIn, useAuth } from "@/features/auth";
-import { AuthLayout } from "@/layouts/AuthLayout";
-import { auth, navigateOAuth } from "@/lib/auth-client";
+import { useAuth } from "@/contexts/auth-context";
+import { SignIn } from "@/features/auth";
+import { AuthLayout } from "@/layouts/auth-layout";
+import { useMobileAuthorization } from "../hooks/use-mobile-authorization";
 
 export function MobileAuthorization() {
-	if (!auth) throw new Error("Missing auth configuration");
 	const session = useAuth();
 	const query = location.search.slice(1);
 	const consent = location.pathname === "/mobile/consent";
-	const [error, setError] = useState("");
-	const [busy, setBusy] = useState(false);
+	const { error, busy, send, switchAccount } = useMobileAuthorization(
+		consent,
+		query,
+	);
 	if (!query) return <p role="alert">Start sign-in from the Android app.</p>;
-	if (session.isInitializing && !session.data?.user)
-		return <LoadingState message="Checking session…" />;
-	if (!session.data?.user)
+	if (session.isInitializing && !session.user)
+		return <LoadingState layout="brand" message="Checking session…" />;
+	if (!session.user)
 		return (
 			<SignIn
 				oauthQuery={query}
@@ -23,45 +24,13 @@ export function MobileAuthorization() {
 				onOAuthSignedIn={() => location.reload()}
 			/>
 		);
-	async function send(accept: boolean) {
-		if (!auth) return;
-		setBusy(true);
-		setError("");
-		try {
-			const result = await auth.$fetch<{ url: string }>(
-				consent ? "/oauth2/consent" : "/oauth2/continue",
-				{
-					method: "POST",
-					body: consent
-						? { accept, oauth_query: query }
-						: { selected: true, oauth_query: query },
-				},
-			);
-			if (result.error || !result.data?.url)
-				throw new Error("The sign-in request expired. Start again on Android.");
-			navigateOAuth(result.data.url);
-		} catch (e) {
-			setError(e instanceof Error ? e.message : "Unable to continue.");
-			setBusy(false);
-		}
-	}
-	async function switchAccount() {
-		setBusy(true);
-		try {
-			const result = await auth?.signOut();
-			if (!result || result.error)
-				throw new Error("Could not sign out. Please retry.");
-		} catch {
-			setError("Could not sign out. Please retry.");
-			setBusy(false);
-		}
-	}
+
 	return (
 		<AuthLayout>
 			<div className="auth-authorization">
 				<h1>Continue to Safety First</h1>
 				<p className="auth-description">
-					You’re signed in as {session.data.user.email}.
+					You’re signed in as {session.user.email}.
 				</p>
 				{consent && (
 					<p>

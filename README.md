@@ -68,12 +68,13 @@ The smoke test verifies the starter's visible counter interaction without a back
 | `index.html`, `src/main.tsx` | Vite entry and React mount |
 | `src/App.tsx`, `src/App.test.tsx` | Route selection and app-level interaction tests |
 | `src/pages/`, `src/layouts/`, `src/features/` | Route screens, persistent shells and product features |
+| `src/contexts/` | Auth context and signed-in dashboard query provider |
 | `src/components/ui/`, `src/components/shared/` | Reusable primitives, branding and loading |
 | `src/index.css`, `src/assets/`, `public/` | Global styles, imported assets and static files |
 | `Dockerfile`, `nginx.conf`, `.github/workflows/image.yml` | Build checks and SPA serving |
 | `docs/` | Product requirements and technical design |
 
-Name route screens in `src/pages/` with PascalCase and a `Page` suffix. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh. [React + Vite folder structure guide](https://sandeshrathnayake.medium.com/mastering-modern-react-vite-folder-structure-a-production-ready-guide-for-scalable-applications-9ad8e233f8b9)
+Use kebab-case filenames ending in `-page.tsx` for route screens in `src/pages/`. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh. [React + Vite folder structure guide](https://sandeshrathnayake.medium.com/mastering-modern-react-vite-folder-structure-a-production-ready-guide-for-scalable-applications-9ad8e233f8b9)
 
 ## Deployment
 
