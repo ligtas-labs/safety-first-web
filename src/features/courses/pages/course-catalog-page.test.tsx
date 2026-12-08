@@ -106,7 +106,9 @@ test("a teacher opens My Courses and starts a class from a course card without o
 	expect(
 		await screen.findByRole("heading", { name: "Class offerings" }),
 	).toBeDefined();
-	expect(await screen.findByText(/Stub 749/)).toBeDefined();
+	const classCard = within(await screen.findByRole("article"));
+	expect(classCard.getByText("Stub code")).toBeDefined();
+	expect(classCard.getByText("749")).toBeDefined();
 	expect(
 		screen.getByRole("link", { name: "Go to class" }).getAttribute("href"),
 	).toBe("/classes/class-1");
