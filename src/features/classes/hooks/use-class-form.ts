@@ -8,6 +8,7 @@ import {
 } from "@/lib/forms/form-validation";
 import { createClass, joinClass } from "../api/classes-api";
 import { classDateRange } from "../forms/class-date-fields";
+import { showDuplicateStub } from "../utils/stub-code-error";
 
 export function useClassForm({
 	classDialog,
@@ -42,8 +43,6 @@ export function useClassForm({
 		const saved = await change(
 			teacher
 				? createClass({
-						name: course?.title,
-
 						courseId: course?.id,
 
 						stubCode: body.stubCode,
@@ -55,6 +54,10 @@ export function useClassForm({
 			undefined,
 
 			(message, status) => {
+				if (teacher && status === 409) {
+					showDuplicateStub(form);
+					return;
+				}
 				const code = form.elements.namedItem("code");
 
 				if (!teacher && status === 400 && code instanceof HTMLInputElement) {

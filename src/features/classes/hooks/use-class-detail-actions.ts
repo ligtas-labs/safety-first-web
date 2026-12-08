@@ -9,6 +9,7 @@ import {
 	updateClass,
 } from "../api/classes-api";
 import type { ClassRow } from "../types/classes-types";
+import { showDuplicateStub } from "../utils/stub-code-error";
 
 const decisions = {
 	approve: "Enrollment approved.",
@@ -60,6 +61,7 @@ export function useClassDetailActions(
 	function saveDetails(event: FormEvent<HTMLFormElement>) {
 		if (!selectedClass) return;
 
+		const form = event.currentTarget;
 		const body = formValues(event, setEditClassError);
 
 		if (!body) return;
@@ -73,8 +75,10 @@ export function useClassDetailActions(
 			),
 
 			"Class details saved.",
-
-			setEditClassError,
+			(message, status) => {
+				if (status === 409) showDuplicateStub(form);
+				else setEditClassError(message);
+			},
 		);
 	}
 

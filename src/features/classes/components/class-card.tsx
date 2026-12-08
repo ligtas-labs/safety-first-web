@@ -78,14 +78,30 @@ export function ClassCard({
 					</h3>
 				)}
 				{(classroom.courseCode || classroom.stubCode) && (
-					<p>
-						{[
-							classroom.courseCode,
-							classroom.stubCode && `Stub ${classroom.stubCode}`,
-						]
-							.filter(Boolean)
-							.join(" · ")}
-					</p>
+					<div className="flex flex-wrap gap-2">
+						{classroom.courseCode && (
+							<Badge
+								variant="secondary"
+								className="h-auto max-w-full flex-wrap justify-start rounded-md py-1 whitespace-normal"
+							>
+								<span>Course code</span>
+								<span className="font-mono font-semibold [overflow-wrap:anywhere]">
+									{classroom.courseCode}
+								</span>
+							</Badge>
+						)}
+						{classroom.stubCode && (
+							<Badge
+								variant="outline"
+								className="h-auto max-w-full flex-wrap justify-start rounded-md py-1 whitespace-normal"
+							>
+								<span>Stub code</span>
+								<span className="font-mono font-semibold [overflow-wrap:anywhere]">
+									{classroom.stubCode}
+								</span>
+							</Badge>
+						)}
+					</div>
 				)}
 				<dl className="class-card-facts">
 					{classroom.teacherName && (

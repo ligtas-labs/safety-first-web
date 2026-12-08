@@ -119,7 +119,6 @@ test("class creation sends the date range and the legacy term label", async () =
 	);
 	await waitFor(() =>
 		expect(mocks.api).toHaveBeenCalledWith("classes", "POST", {
-			name: "December class",
 			courseId: "course-1",
 			stubCode: "",
 			startsOn: "2026-12-01",

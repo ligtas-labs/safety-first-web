@@ -168,17 +168,6 @@ export function ClassDetailPage({
 										onSubmit={saveDetails}
 									>
 										<div>
-											<label htmlFor="edit-class-name">Class name</label>
-											<Input
-												id="edit-class-name"
-												name="name"
-												required
-												maxLength={160}
-												defaultValue={selectedClass.name}
-												readOnly={Boolean(selectedClass.courseId)}
-											/>
-										</div>
-										<div>
 											<label htmlFor="edit-stub-code">
 												Section / stub code{" "}
 											</label>

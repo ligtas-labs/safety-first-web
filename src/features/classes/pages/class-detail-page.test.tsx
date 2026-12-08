@@ -13,6 +13,7 @@ import { expect, test, vi } from "vitest";
 import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 
+import { ApiError } from "@/lib/auth-client";
 import { mocks } from "@/test/auth-client-fixture";
 
 vi.mock(
@@ -66,9 +67,12 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 		courseId: "course-1",
 		name: "Site inspection",
 		term: "Term 1",
+		stubCode: "123",
+		startsOn: "2026-11-01",
+		endsOn: "2026-11-30",
 	};
 	let archived = false;
-	mocks.api.mockImplementation(async (path, method) => {
+	mocks.api.mockImplementation(async (path, method, body) => {
 		if (path === "account")
 			return {
 				id: "teacher-1",
@@ -79,6 +83,7 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 		if (path === "classes") return archived ? [] : [classroom];
 		if (path === "classes?archived=true") return archived ? [classroom] : [];
 		if (path === "classes/class-1" && method === "PATCH") {
+			if (body.stubCode === "duplicate") throw new ApiError(409);
 			return undefined;
 		}
 		if (path === "classes/class-1/archive" && method === "POST") {
@@ -103,15 +108,27 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 	const settings = await screen.findByRole("complementary", {
 		name: "Class settings",
 	});
-	const name = within(settings).getByRole("textbox", { name: "Class name" });
+	const edit = within(settings);
+	expect(edit.queryByRole("textbox", { name: "Class name" })).toBeNull();
 	expect(screen.getByRole("region", { name: "Class access" })).toBeDefined();
-	expect(name).toHaveProperty("readOnly", true);
-	await user.type(screen.getByRole("textbox", { name: /stub code/i }), "749");
-	const edit = within(
-		screen
-			.getByRole("button", { name: "Save class details" })
-			.closest("form") as HTMLFormElement,
+	const stubCode = edit.getByRole("textbox", { name: /stub code/i });
+	expect(stubCode).toHaveProperty("value", "123");
+	expect(edit.getByLabelText("Start date")).toHaveProperty(
+		"value",
+		"2026-11-01",
 	);
+	expect(edit.getByLabelText("End date")).toHaveProperty("value", "2026-11-30");
+	await user.clear(stubCode);
+	await user.type(stubCode, "duplicate");
+	await user.click(edit.getByRole("button", { name: "Save class details" }));
+	expect(
+		await edit.findByText(
+			"This course already has a class with that stub code.",
+		),
+	).toBeDefined();
+	expect(stubCode).toHaveProperty("value", "duplicate");
+	await user.clear(stubCode);
+	await user.type(stubCode, "749");
 	fireEvent.change(edit.getByLabelText("Start date"), {
 		target: { value: "2026-12-01" },
 	});
