@@ -1,4 +1,5 @@
 {
+	"css": { "parser": { "tailwindDirectives": true } },
 	"$schema": "https://biomejs.dev/schemas/2.6.4/schema.json",
 	"vcs": {
 		"enabled": true,
@@ -6,6 +7,7 @@
 		"useIgnoreFile": true
 	},
 	"files": {
+		"includes": ["**", "!**/*.md"],
 		"ignoreUnknown": false
 	},
 	"formatter": {
