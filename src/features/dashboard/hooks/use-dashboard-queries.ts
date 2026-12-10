@@ -39,7 +39,7 @@ export function useDashboardQueries(
 	const isManager = !!user?.organization?.isManager;
 
 	const organizations = useOrganizations(
-		!!user && !active && !teacher && !locked,
+		!!user && !active && !teacher && user.status !== "platformAdmin" && !locked,
 	);
 
 	const classes = useClasses(

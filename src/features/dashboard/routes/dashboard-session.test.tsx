@@ -148,3 +148,70 @@ test.each([
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
 	expect(cache.getQueryData([key])).toBeUndefined();
 });
+
+test("superadmins use dashboard navigation and open profile settings from the avatar", async () => {
+	history.replaceState(null, "", "/dashboard");
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account") return { status: "platformAdmin" };
+		if (path === "organization/catalog?offset=0&limit=10") {
+			return {
+				items: [
+					{
+						id: "school",
+						name: "Sample school",
+						description: "",
+						disabledAt: null,
+						managers: [{ id: "manager", name: "Sample Manager" }],
+					},
+				],
+				total: 11,
+				offset: 0,
+				limit: 10,
+			};
+		}
+		if (path === "organization/catalog?offset=10&limit=10") {
+			return {
+				items: [
+					{
+						id: "other",
+						name: "Second school",
+						description: "",
+						disabledAt: "2026-12-10",
+						managers: [],
+					},
+				],
+				total: 11,
+				offset: 10,
+				limit: 10,
+			};
+		}
+		return [];
+	});
+	const cache = new QueryClient();
+	render(
+		<QueryClientProvider client={cache}>
+			<AuthProvider>
+				<Dashboard name="Platform Admin" email="admin@example.test" />
+			</AuthProvider>
+		</QueryClientProvider>,
+	);
+
+	await screen.findByRole("rowheader", { name: "Sample school" });
+	expect(screen.getByText("Sample Manager")).toBeTruthy();
+	expect(
+		screen.getAllByRole("link", { name: "Organizations" }).length,
+	).toBeGreaterThan(0);
+	expect(screen.queryByRole("link", { name: "My Classes" })).toBeNull();
+	expect(mocks.api).not.toHaveBeenCalledWith("account/organizations");
+	const user = userEvent.setup();
+	await user.click(screen.getByRole("button", { name: "Next page" }));
+	await screen.findByRole("rowheader", { name: "Second school" });
+	expect(
+		screen.getByRole("button", { name: "Reactivate Second school" }),
+	).toBeTruthy();
+	await user.click(screen.getByRole("button", { name: "Account menu" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
+	await screen.findByRole("heading", { name: "Account settings" });
+	expect(screen.getByDisplayValue("Platform Admin")).toBeTruthy();
+	expect(screen.getByText("admin@example.test")).toBeTruthy();
+});

@@ -35,8 +35,7 @@ export function ManagerInvitations({
 	const pending = send.isPending || revoke.isPending;
 
 	return (
-		<details>
-			<summary>Organization manager invitations</summary>
+		<div className="grid gap-3">
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();
@@ -64,7 +63,10 @@ export function ManagerInvitations({
 			{revoke.error && <p role="alert">{revoke.error.message}</p>}
 			<ul>
 				{invitations.data?.map((invite) => (
-					<li key={invite.id}>
+					<li
+						key={invite.id}
+						className="flex flex-wrap items-center gap-2 border-t border-border py-2"
+					>
 						<span>
 							{invite.email} · {invite.status}
 							{invite.deliveryFailed && " · Delivery failed"}
@@ -88,6 +90,6 @@ export function ManagerInvitations({
 					</li>
 				))}
 			</ul>
-		</details>
+		</div>
 	);
 }

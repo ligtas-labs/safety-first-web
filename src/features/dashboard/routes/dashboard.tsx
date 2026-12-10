@@ -34,7 +34,7 @@ import {
 	OrganizationSetupPage,
 } from "@/features/organizations";
 import { acceptInvitation } from "@/features/organizations/api/organizations-api";
-import { PlatformOrganizationsPage } from "@/features/organizations/pages/platform-organizations-page";
+import { PlatformDashboard } from "@/features/organizations/pages/platform-dashboard";
 import { TeacherSchoolRequest } from "@/features/organizations/pages/teacher-school-request";
 import { usePathname } from "@/hooks/use-pathname";
 import {
@@ -193,7 +193,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	}
 
 	if (user?.status === "platformAdmin")
-		return <PlatformOrganizationsPage signOut={signOut} />;
+		return (
+			<PlatformDashboard
+				accountSettings={accountSettings}
+				name={name}
+				email={email}
+				signOut={signOut}
+				signingOut={locked}
+			/>
+		);
 
 	if (
 		user?.status === "schoolDisabled" ||

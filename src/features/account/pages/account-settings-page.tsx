@@ -13,6 +13,7 @@ export function AccountSettingsPage({
 	email,
 	role,
 	organization,
+	profileDescription = "Choose the name others see in your classes.",
 	busy,
 	onInput,
 	onSave,
@@ -21,6 +22,7 @@ export function AccountSettingsPage({
 	email?: string;
 	role: string;
 	organization?: string;
+	profileDescription?: string;
 	busy: boolean;
 	onInput: FormEventHandler<HTMLFormElement>;
 	onSave: FormEventHandler<HTMLFormElement>;
@@ -34,9 +36,7 @@ export function AccountSettingsPage({
 			>
 				<CardHeader>
 					<h2 id="account-profile-heading">Profile</h2>
-					<p className="text-sm text-muted-foreground">
-						Choose the name others see in your classes.
-					</p>
+					<p className="text-sm text-muted-foreground">{profileDescription}</p>
 				</CardHeader>
 				<form
 					className="account-profile-form"

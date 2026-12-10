@@ -767,7 +767,7 @@
 		width: 112px;
 		max-width: none;
 		height: 112px;
-		transform: translate(calc(-50% + 2px), -49.2%);
+		transform: translate(calc(-50% - 2.5px), -49.2%);
 		clip-path: url("#dashboard-brand-clip");
 	}
 

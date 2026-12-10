@@ -72,6 +72,7 @@ export const studentPages = [
 
 export function DashboardLayout({
 	teacher,
+	platformAdmin = false,
 	path,
 	children,
 	classesPanel,
@@ -79,6 +80,7 @@ export function DashboardLayout({
 	account,
 }: {
 	teacher: boolean;
+	platformAdmin?: boolean;
 	path: string;
 	children: ReactNode;
 	classesPanel?: ReactNode;
@@ -93,9 +95,11 @@ export function DashboardLayout({
 	useEffect(() => {
 		if (drawer.current?.open) drawer.current.close();
 	}, []);
-	const pages = teacher
-		? teacherPages.filter(({ path }) => path !== "/organization/settings")
-		: studentPages;
+	const pages = platformAdmin
+		? [{ path: "/dashboard", label: "Organizations", icon: Building2 }]
+		: teacher
+			? teacherPages.filter(({ path }) => path !== "/organization/settings")
+			: studentPages;
 	function links(rail: boolean) {
 		return (
 			<nav aria-label="Dashboard navigation" className="grid gap-1">
