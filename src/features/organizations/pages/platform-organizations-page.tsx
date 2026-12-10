@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/auth-client";
+import { ManagerInvitations } from "../components/manager-invitations";
 import { OrganizationFields } from "../forms/organization-fields";
 import type { Org } from "../types/organizations-types";
 
@@ -72,6 +73,10 @@ export function PlatformOrganizationsPage({
 						>
 							{school.disabledAt ? "Reactivate" : "Disable"}
 						</Button>
+						<ManagerInvitations
+							schoolId={school.id}
+							disabled={Boolean(school.disabledAt)}
+						/>
 					</li>
 				))}
 			</ul>

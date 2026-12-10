@@ -33,6 +33,7 @@ import {
 	OrganizationSettingsPage,
 	OrganizationSetupPage,
 } from "@/features/organizations";
+import { acceptInvitation } from "@/features/organizations/api/organizations-api";
 import { PlatformOrganizationsPage } from "@/features/organizations/pages/platform-organizations-page";
 import { usePathname } from "@/hooks/use-pathname";
 import {
@@ -106,7 +107,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	const [rosterClassId, setRosterClassId] = useState<string>();
 
-	const [invite] = useState(() =>
+	const [invite, setInvite] = useState(() =>
 		location.pathname === "/invite"
 			? new URLSearchParams(location.hash.slice(1)).get("token")
 			: null,
@@ -156,6 +157,30 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	if (!user && !err && !message)
 		return <LoadingState layout="brand" message="Loading your account..." />;
+
+	if (invite && user && user.status !== "platformAdmin") {
+		return (
+			<main className="workspace">
+				<h1>School invitation</h1>
+				<p>Use the verified email address that received the invitation.</p>
+				{message && <p role="status">{message}</p>}
+				<Button
+					disabled={busy}
+					onClick={async () => {
+						if (
+							await change(acceptInvitation(invite), "Invitation accepted.")
+						) {
+							setInvite(null);
+							navigate("/courses");
+						}
+					}}
+				>
+					Accept invitation
+				</Button>
+				<Button onClick={signOut}>Sign out</Button>
+			</main>
+		);
+	}
 
 	if (
 		user?.status === "needsOnboarding" &&

@@ -197,7 +197,7 @@ export function useSignInFlow({
 						email,
 						signupPassword,
 						name,
-						oauthQuery
+						oauthQuery || location.pathname === "/invite"
 							? location.href
 							: new URL("/sign-in", location.origin).href,
 					);
