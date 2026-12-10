@@ -17,6 +17,8 @@ import type { Org } from "../types/organizations-types";
 
 type School = Org & {
 	disabledAt: string | null;
+	activeTeachers: number;
+	activeStudents: number;
 	managers: { id: string; name: string }[];
 };
 type SchoolPage = {
@@ -111,6 +113,7 @@ export function PlatformOrganizationsPage() {
 									<th scope="col">Organization name</th>
 									<th scope="col">Status</th>
 									<th scope="col">Organization manager</th>
+									<th scope="col">Active members</th>
 									<th scope="col">Actions</th>
 								</tr>
 							</thead>
@@ -145,22 +148,33 @@ export function PlatformOrganizationsPage() {
 											)}
 										</td>
 										<td>
+											<span className="font-semibold">
+												{school.activeTeachers +
+													school.activeStudents +
+													school.managers.length}
+											</span>
+											<span className="block text-muted-foreground">
+												{school.activeTeachers} teachers,{" "}
+												{school.activeStudents} students
+											</span>
+										</td>
+										<td>
 											<div className="flex flex-wrap gap-2">
 												<Button
 													variant="outline"
-													aria-label={`Manager invitations for ${school.name}`}
+													aria-label={`Invite org manager for ${school.name}`}
 													onClick={() => {
 														setSelected(school);
 														managerDialog.current?.showModal();
 													}}
 												>
-													<Mail aria-hidden="true" /> Invitations
+													<Mail aria-hidden="true" /> Invite org manager
 												</Button>
 												<Button
 													variant={
 														school.disabledAt ? "outline" : "destructive"
 													}
-													aria-label={`${school.disabledAt ? "Reactivate" : "Disable"} ${school.name}`}
+													aria-label={`${school.disabledAt ? "Reactivate organization" : "Disable organization"} ${school.name}`}
 													onClick={() => {
 														setSelected(school);
 														setStatus.reset();
@@ -172,7 +186,9 @@ export function PlatformOrganizationsPage() {
 													) : (
 														<Ban aria-hidden="true" />
 													)}
-													{school.disabledAt ? "Reactivate" : "Disable"}
+													{school.disabledAt
+														? "Reactivate organization"
+														: "Disable organization"}
 												</Button>
 											</div>
 										</td>
@@ -224,9 +240,10 @@ export function PlatformOrganizationsPage() {
 				ref={managerDialog}
 				className="class-dialog"
 				aria-labelledby="manager-invitations-title"
+				style={{ width: "min(36rem, calc(100% - 2rem))" }}
 				onClose={() => setSelected(undefined)}
 			>
-				<h2 id="manager-invitations-title">Manager invitations</h2>
+				<h2 id="manager-invitations-title">Invite org manager</h2>
 				{selected && (
 					<>
 						<p>{selected.name}</p>
@@ -251,7 +268,10 @@ export function PlatformOrganizationsPage() {
 				aria-labelledby="organization-status-title"
 			>
 				<h2 id="organization-status-title">
-					{selected?.disabledAt ? "Reactivate" : "Disable"} {selected?.name}?
+					{selected?.disabledAt
+						? "Reactivate organization"
+						: "Disable organization"}{" "}
+					{selected?.name}?
 				</h2>
 				<p>
 					{selected?.disabledAt
@@ -271,7 +291,9 @@ export function PlatformOrganizationsPage() {
 						disabled={!selected || setStatus.isPending}
 						onClick={() => selected && setStatus.mutate(selected)}
 					>
-						{selected?.disabledAt ? "Reactivate" : "Disable"}
+						{selected?.disabledAt
+							? "Reactivate organization"
+							: "Disable organization"}
 					</Button>
 				</div>
 			</dialog>

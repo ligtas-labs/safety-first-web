@@ -161,6 +161,8 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						name: "Sample school",
 						description: "",
 						disabledAt: null,
+						activeTeachers: 3,
+						activeStudents: 12,
 						managers: [{ id: "manager", name: "Sample Manager" }],
 					},
 				],
@@ -177,6 +179,8 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						name: "Second school",
 						description: "",
 						disabledAt: "2026-12-10",
+						activeTeachers: 0,
+						activeStudents: 0,
 						managers: [],
 					},
 				],
@@ -217,6 +221,15 @@ test("superadmins use dashboard navigation and open profile settings from the av
 
 	await screen.findByRole("rowheader", { name: "Sample school" });
 	expect(screen.getByText("Sample Manager")).toBeTruthy();
+	expect(screen.getByText("3 teachers, 12 students")).toBeTruthy();
+	expect(
+		screen.getByRole("button", {
+			name: "Invite org manager for Sample school",
+		}),
+	).toBeTruthy();
+	expect(
+		screen.getByRole("button", { name: "Disable organization Sample school" }),
+	).toBeTruthy();
 	expect(
 		screen.getAllByRole("link", { name: "Organization Management" }).length,
 	).toBeGreaterThan(0);
@@ -226,7 +239,9 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	await user.click(screen.getByRole("button", { name: "Next page" }));
 	await screen.findByRole("rowheader", { name: "Second school" });
 	expect(
-		screen.getByRole("button", { name: "Reactivate Second school" }),
+		screen.getByRole("button", {
+			name: "Reactivate organization Second school",
+		}),
 	).toBeTruthy();
 	await user.click(screen.getByRole("link", { name: "Invitations" }));
 	await screen.findByRole("heading", { name: "Invitations" });

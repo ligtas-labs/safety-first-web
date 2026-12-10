@@ -41,13 +41,17 @@ export function ManagerInvitations({
 	return (
 		<div className="grid gap-3">
 			<form
+				className="!flex flex-wrap items-end gap-3"
 				onSubmit={(event) => {
 					event.preventDefault();
 					const email = new FormData(event.currentTarget).get("email");
 					if (typeof email === "string") send.mutate(email);
 				}}
 			>
-				<label htmlFor={`manager-email-${schoolId}`}>
+				<label
+					className="grid min-w-48 flex-1 gap-1"
+					htmlFor={`manager-email-${schoolId}`}
+				>
 					Manager email
 					<Input
 						id={`manager-email-${schoolId}`}
@@ -57,7 +61,11 @@ export function ManagerInvitations({
 						maxLength={254}
 					/>
 				</label>
-				<Button type="submit" disabled={disabled || pending}>
+				<Button
+					className="rounded-md"
+					type="submit"
+					disabled={disabled || pending}
+				>
 					Send invitation
 				</Button>
 			</form>
@@ -71,12 +79,13 @@ export function ManagerInvitations({
 						key={invite.id}
 						className="flex flex-wrap items-center gap-2 border-t border-border py-2"
 					>
-						<span>
+						<span className="min-w-48 flex-1">
 							{invite.email} · {invite.status}
 							{invite.deliveryFailed && " · Delivery failed"}
 						</span>
 						{invite.status === "pending" && (
 							<Button
+								variant="destructive"
 								disabled={pending}
 								onClick={() => revoke.mutate(invite.id)}
 							>
@@ -85,6 +94,7 @@ export function ManagerInvitations({
 						)}
 						{invite.status !== "accepted" && (
 							<Button
+								variant="outline"
 								disabled={disabled || pending}
 								onClick={() => send.mutate(invite.email)}
 							>

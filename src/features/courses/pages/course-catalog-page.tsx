@@ -46,7 +46,7 @@ export function CourseCatalogPage({
 	organizationName?: string;
 	canEdit: boolean;
 	onOpen: MouseEventHandler<HTMLAnchorElement>;
-	onCreateClass: (course: Course) => void;
+	onCreateClass?: (course: Course) => void;
 	onEdit: (course: Course) => void;
 	busy: boolean;
 	onPublicationChange: (course: Course) => void;
@@ -104,15 +104,17 @@ export function CourseCatalogPage({
 		<div className={mobile ? "course-card-actions" : "course-row-actions"}>
 			{!course.unpublished && (
 				<>
-					<Button
-						size="sm"
-						variant={mobile ? "default" : "ghost"}
-						onClick={() => onCreateClass(course)}
-						title="New class"
-						aria-label={`Create class for ${course.title}`}
-					>
-						<Plus size={16} aria-hidden="true" /> <span>New class</span>
-					</Button>
+					{onCreateClass && (
+						<Button
+							size="sm"
+							variant={mobile ? "default" : "ghost"}
+							onClick={() => onCreateClass(course)}
+							title="New class"
+							aria-label={`Create class for ${course.title}`}
+						>
+							<Plus size={16} aria-hidden="true" /> <span>New class</span>
+						</Button>
+					)}
 					{canEdit && (
 						<Button
 							size="sm"

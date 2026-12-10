@@ -34,6 +34,7 @@ import {
 	OrganizationSetupPage,
 } from "@/features/organizations";
 import { acceptInvitation } from "@/features/organizations/api/organizations-api";
+import { OrganizationMembersPage } from "@/features/organizations/pages/organization-members-page";
 import { PlatformDashboard } from "@/features/organizations/pages/platform-dashboard";
 import { TeacherSchoolRequest } from "@/features/organizations/pages/teacher-school-request";
 import { usePathname } from "@/hooks/use-pathname";
@@ -206,7 +207,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	if (
 		user?.status === "schoolDisabled" ||
-		user?.status === "teacherSuspended"
+		user?.status === "teacherSuspended" ||
+		user?.status === "studentSuspended"
 	) {
 		return (
 			<main className="workspace">
@@ -220,6 +222,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const page = (teacher ? teacherPages : studentPages).find(
 		(item) => item.path === path,
 	);
+	const userManagement = isManager && path === "/organization/users";
 
 	const selectedClass = [
 		...(classes.data ?? []),
@@ -261,13 +264,19 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	} else if (classList && !teacher) {
 		heading = "My Classes";
 	} else if (overview || classList) {
-		heading = teacher ? "Teacher dashboard" : "Student dashboard";
+		heading = isManager
+			? "Organization manager dashboard"
+			: teacher
+				? "Teacher dashboard"
+				: "Student dashboard";
 	} else if (accountSettings) {
 		heading = "Account settings";
 	} else if (teacher && courseDetail) {
 		heading = selectedCourse?.title ?? "Course details";
 	} else if (detail) {
 		heading = selectedClass?.name ?? "Class details";
+	} else if (userManagement) {
+		heading = "User Management";
 	} else if (organizationSettings && teacher) {
 		heading = "Organization management";
 	}
@@ -356,10 +365,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	return (
 		<DashboardLayout
 			teacher={teacher}
+			organizationManager={isManager}
 			path={overview ? "/dashboard" : path}
-			onToggleClasses={active ? toggleClasses : undefined}
+			onToggleClasses={active && !isManager ? toggleClasses : undefined}
 			classesPanel={
-				active && showClasses ? (
+				active && !isManager && showClasses ? (
 					<ClassesSheet
 						teacher={teacher}
 						toggleClasses={toggleClasses}
@@ -369,7 +379,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						archivedClasses={archivedClasses}
 						openWorkspaceLink={openWorkspaceLink}
 						openClassForm={openClassForm}
-						openCourseForm={openCourseForm}
 					/>
 				) : null
 			}
@@ -411,7 +420,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							<span className="course-code-value">{selectedCourse.code}</span>
 						</Badge>
 					)}
-					{active && teacher && coursesPage && (
+					{active && isManager && coursesPage && (
 						<Button onClick={() => openCourseForm()}>
 							<Plus size={16} aria-hidden="true" /> Add course
 						</Button>
@@ -446,7 +455,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						onSave={(event) => submitDetails(event, updateAccount)}
 					/>
 				)}
-				{active && detail && (
+				{active && !isManager && detail && (
 					<Suspense
 						fallback={<LoadingState layout="detail" message="Loading class…" />}
 					>
@@ -464,6 +473,20 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						/>
 					</Suspense>
 				)}
+				{active && userManagement && <OrganizationMembersPage />}
+				{active && isManager && overview && (
+					<section aria-label="Manage your organization">
+						<h2>{user.organization?.name ?? "Your organization"}</h2>
+						<div className="flex flex-wrap gap-2">
+							<Button onClick={() => navigate("/organization/users")}>
+								User Management
+							</Button>
+							<Button variant="outline" onClick={() => navigate("/courses")}>
+								Course catalog
+							</Button>
+						</div>
+					</section>
+				)}
 				{active && organizationSettings && teacher && (
 					<Suspense
 						fallback={
@@ -478,7 +501,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						/>
 					</Suspense>
 				)}
-				{active && teacher && archivePage && (
+				{active && teacher && !isManager && archivePage && (
 					<ArchivedClassesPage archivedClasses={archivedClasses} />
 				)}
 				{active && teacher && coursesPage && (
@@ -492,7 +515,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							organizationName={user.organization?.name}
 							canEdit={isManager}
 							onOpen={openWorkspaceLink}
-							onCreateClass={openClassForm}
+							onCreateClass={isManager ? undefined : openClassForm}
 							onEdit={openCourseForm}
 							busy={busy}
 							onPublicationChange={changeCoursePublication}
@@ -505,7 +528,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						classes={classes}
 						selectedCourse={selectedCourse}
 						courseOfferings={courseOfferings}
-						openClassForm={openClassForm}
+						openClassForm={isManager ? undefined : openClassForm}
 						openCourseForm={openCourseForm}
 						isManager={isManager}
 						busy={busy}
@@ -535,7 +558,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active && teacher && (
 					<CourseDialog {...courseDialogProps} change={change} busy={busy} />
 				)}
-				{active && studentsPage && teacher && (
+				{active && studentsPage && teacher && !isManager && (
 					<StudentsPage classes={classes} />
 				)}
 				{active && page && "placeholder" in page && (
@@ -557,6 +580,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					!detail &&
 					!(teacher && courseDetail) &&
 					!accountSettings &&
+					!userManagement &&
 					!page && (
 						<section>
 							<p>This page could not be found for your account.</p>

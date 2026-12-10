@@ -52,8 +52,8 @@ test("an organization manager can edit a course and dismiss the save notificatio
 		await screen.findByRole("row", { name: /Safety essentials/ }),
 	);
 	expect(
-		row.getByRole("button", { name: "Create class for Safety essentials" }),
-	).toBeDefined();
+		row.queryByRole("button", { name: "Create class for Safety essentials" }),
+	).toBeNull();
 	await user.click(
 		row.getByRole("button", { name: "Edit course Safety essentials" }),
 	);

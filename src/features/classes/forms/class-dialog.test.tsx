@@ -30,7 +30,7 @@ test("class creation sends the date range and the legacy term label", async () =
 		title: "December class",
 		code: "ENGG 1030",
 	};
-	let courses: (typeof createdCourse)[] = [];
+	const courses = [createdCourse];
 	mocks.api.mockImplementation(async (path, method) => {
 		if (path === "account")
 			return {
@@ -38,10 +38,6 @@ test("class creation sends the date range and the legacy term label", async () =
 				role: "teacher",
 				organization: { name: "School" },
 			};
-		if (path === "courses" && method === "POST") {
-			courses = [createdCourse];
-			return createdCourse;
-		}
 		if (path.startsWith("courses?") || path === "courses") return courses;
 		if (path.startsWith("courses/catalog?"))
 			return catalogFixture(path, courses);
@@ -69,20 +65,7 @@ test("class creation sends the date range and the legacy term label", async () =
 		coursesSheet.queryByRole("heading", { name: "Archived classes" }),
 	).toBeNull();
 	expect(screen.getByRole("link", { name: "Archived classes" })).toBeDefined();
-	await user.click(coursesSheet.getByRole("button", { name: "Add course" }));
-	const courseForm = within(
-		screen.getByRole("dialog", { name: "Create course" }),
-	);
-	const code = courseForm.getByLabelText("Course code (optional)");
-	expect(courseForm.getByText("0/40")).toBeDefined();
-	await user.type(code, "A".repeat(41));
-	expect((code as HTMLInputElement).value).toHaveLength(40);
-	expect(courseForm.getByText("40/40 · Limit reached")).toBeDefined();
-	await user.clear(code);
-	expect(courseForm.getByText("0/40")).toBeDefined();
-	await user.type(courseForm.getByLabelText("Course title"), "December class");
-	await user.click(courseForm.getByRole("button", { name: "Create course" }));
-	expect(location.pathname).toBe("/");
+	expect(coursesSheet.queryByRole("button", { name: "Add course" })).toBeNull();
 	await screen.findByRole("link", { name: "December class ENGG 1030" });
 	await user.click(screen.getByRole("button", { name: "View all courses" }));
 	await user.click(await screen.findByRole("link", { name: "December class" }));

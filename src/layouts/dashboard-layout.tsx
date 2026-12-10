@@ -74,6 +74,7 @@ export const studentPages = [
 export function DashboardLayout({
 	teacher,
 	platformAdmin = false,
+	organizationManager = false,
 	path,
 	children,
 	classesPanel,
@@ -82,6 +83,7 @@ export function DashboardLayout({
 }: {
 	teacher: boolean;
 	platformAdmin?: boolean;
+	organizationManager?: boolean;
 	path: string;
 	children: ReactNode;
 	classesPanel?: ReactNode;
@@ -105,9 +107,19 @@ export function DashboardLayout({
 				},
 				{ path: "/invitations", label: "Invitations", icon: Mail },
 			]
-		: teacher
-			? teacherPages.filter(({ path }) => path !== "/organization/settings")
-			: studentPages;
+		: organizationManager
+			? [
+					overview,
+					{ path: "/courses", label: "Course catalog", icon: BookOpen },
+					{
+						path: "/organization/users",
+						label: "User Management",
+						icon: Users,
+					},
+				]
+			: teacher
+				? teacherPages.filter(({ path }) => path !== "/organization/settings")
+				: studentPages;
 	function links(rail: boolean) {
 		return (
 			<nav aria-label="Dashboard navigation" className="grid gap-1">
@@ -115,7 +127,9 @@ export function DashboardLayout({
 					const active =
 						path === href ||
 						(href === "/classes" && path.startsWith("/classes/"));
-					const workspaceLink = href === "/classes" || href === "/courses";
+					const workspaceLink =
+						!organizationManager &&
+						(href === "/classes" || href === "/courses");
 					if (workspaceLink && !onToggleClasses) return null;
 					if (workspaceLink && rail) {
 						return (

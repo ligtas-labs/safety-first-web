@@ -28,6 +28,23 @@ test("a manager opens organization settings from the account menu without loadin
 				classes: [],
 				people: [],
 			};
+		if (path.startsWith("organization/members?"))
+			return {
+				items: [
+					{
+						id: "student",
+						displayName: "Sample Student",
+						email: "student@example.test",
+						role: "student",
+						isManager: false,
+						disabled: false,
+						suspended: false,
+					},
+				],
+				offset: 0,
+				limit: 10,
+				total: 1,
+			};
 		return [];
 	});
 	render(
@@ -37,7 +54,9 @@ test("a manager opens organization settings from the account menu without loadin
 			</AuthProvider>
 		</QueryClientProvider>,
 	);
-	await screen.findByRole("heading", { name: "Teacher dashboard" });
+	await screen.findByRole("heading", {
+		name: "Organization manager dashboard",
+	});
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
@@ -47,4 +66,11 @@ test("a manager opens organization settings from the account menu without loadin
 	).toBeDefined();
 	expect(location.pathname).toBe("/organization/settings");
 	expect(screen.queryByRole("heading", { name: "My classes" })).toBeNull();
+	await user.click(screen.getByRole("link", { name: "User Management" }));
+	await screen.findByRole("heading", { name: "User Management" });
+	await screen.findByRole("rowheader", { name: /Sample Student/ });
+	expect(
+		screen.getByRole("button", { name: "Deactivate Sample Student" }),
+	).toBeDefined();
+	expect(screen.getByRole("button", { name: "Invite teacher" })).toBeDefined();
 });

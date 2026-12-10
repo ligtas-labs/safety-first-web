@@ -27,7 +27,7 @@ export function ClassesSheet({
 	archivedClasses: UseQueryResult<ClassRow[]>;
 	openWorkspaceLink: (event: MouseEvent<HTMLAnchorElement>) => void;
 	openClassForm: (course?: Course) => void;
-	openCourseForm: (course?: Course) => void;
+	openCourseForm?: (course?: Course) => void;
 }) {
 	return (
 		<aside
@@ -196,7 +196,7 @@ export function ClassesSheet({
 						</>
 					)}
 				</div>
-				{teacher && (
+				{teacher && openCourseForm && (
 					<footer className="classes-sheet-footer">
 						<Button
 							variant="link"

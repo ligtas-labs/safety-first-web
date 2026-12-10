@@ -23,7 +23,7 @@ export function CourseDetailPage({
 	classes: UseQueryResult<ClassRow[]>;
 	selectedCourse?: Course;
 	courseOfferings?: ClassRow[];
-	openClassForm: (course?: Course) => void;
+	openClassForm?: (course?: Course) => void;
 	openCourseForm: (course?: Course) => void;
 	isManager: boolean;
 	busy: boolean;
@@ -92,10 +92,12 @@ export function CourseDetailPage({
 						{selectedCourse.unpublished ? (
 							<p>This course is unpublished.</p>
 						) : (
-							<Button onClick={() => openClassForm(selectedCourse)}>
-								<Plus size={16} aria-hidden="true" /> Create class for this
-								course
-							</Button>
+							openClassForm && (
+								<Button onClick={() => openClassForm(selectedCourse)}>
+									<Plus size={16} aria-hidden="true" /> Create class for this
+									course
+								</Button>
+							)
 						)}
 						{isManager && (
 							<>

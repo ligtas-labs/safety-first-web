@@ -1,13 +1,12 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { LoadingState } from "@/components/shared/loading";
-import { Button, Input } from "@/components/ui";
+import { Button } from "@/components/ui";
 import type { ApiCommand } from "@/lib/api-command";
 import { navigate } from "@/lib/client-navigation";
 import { clearFieldError } from "@/lib/forms/form-validation";
-import { inviteTeacher, updateOrganization } from "../api/organizations-api";
+import { updateOrganization } from "../api/organizations-api";
 import { OrganizationDirectory } from "../components/organization-directory";
-import { TeacherAccess } from "../components/teacher-access";
 import { OrganizationFields } from "../forms/organization-fields";
 import type { Directory } from "../types/organizations-types";
 export function OrganizationSettingsPage({
@@ -53,33 +52,6 @@ export function OrganizationSettingsPage({
 									Save organization
 								</Button>
 							</form>
-							<form
-								noValidate
-								onInput={clearFieldError}
-								onSubmit={(e) =>
-									submitDetails(
-										e,
-
-										inviteTeacher,
-
-										"Invitation sent.",
-									)
-								}
-							>
-								<label htmlFor="dashboard-field-7">
-									Teacher email
-									<Input
-										id="dashboard-field-7"
-										type="email"
-										required
-										name="email"
-									/>
-								</label>
-								<Button disabled={busy} type="submit">
-									Invite teacher
-								</Button>
-							</form>
-							<TeacherAccess people={directory.data.people} />
 							<OrganizationDirectory
 								people={directory.data.people}
 								classes={directory.data.classes}

@@ -353,9 +353,8 @@ test("mobile catalog groups course filters behind one button", async () => {
 		const user = userEvent.setup();
 		const cards = within(await screen.findByRole("list", { name: "Courses" }));
 		expect(
-			cards.getByRole("button", { name: "Create class for Site safety" })
-				.textContent,
-		).toContain("New class");
+			cards.queryByRole("button", { name: "Create class for Site safety" }),
+		).toBeNull();
 		expect(
 			cards.getByRole("button", { name: "Edit course Site safety" })
 				.textContent,
