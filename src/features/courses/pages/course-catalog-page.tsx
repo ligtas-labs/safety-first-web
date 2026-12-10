@@ -7,30 +7,15 @@ import {
 	Search,
 	SlidersHorizontal,
 } from "lucide-react";
-import { type MouseEventHandler, useState, useSyncExternalStore } from "react";
+import { type MouseEventHandler, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { Badge, Button, Card, Input } from "@/components/ui";
+import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import { CoursePublicationAction } from "../components/course-publication-action";
 import type { CourseSort, useCourseCatalog } from "../hooks/use-course-catalog";
 import type { Course } from "../types/courses-types";
-
-const mobileQuery = "(width < 64rem)";
-
-function subscribeToViewport(update: () => void) {
-	const viewport = window.matchMedia?.(mobileQuery);
-	viewport?.addEventListener("change", update);
-	return () => viewport?.removeEventListener("change", update);
-}
-
-function useMobileCatalog() {
-	return useSyncExternalStore(
-		subscribeToViewport,
-		() => window.matchMedia?.(mobileQuery).matches ?? false,
-		() => false,
-	);
-}
 
 export function CourseCatalogPage({
 	catalog,

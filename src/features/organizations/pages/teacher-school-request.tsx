@@ -1,30 +1,18 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { ListFilters } from "@/components/shared/list-filters";
+import { LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
-import { api } from "@/lib/auth-client";
-import type { Org } from "../types/organizations-types";
-
-type JoinRequest = { organizationId: string; name: string; status: string };
+import { useTeacherSchoolRequest } from "../hooks/use-organization-admin";
 
 export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
-	const cache = useQueryClient();
-	const queryKey = ["my-teacher-requests"];
-	const schools = useQuery({
-		queryKey: ["organizations"],
-		queryFn: () => api<Org[]>("account/organizations"),
-	});
-	const requests = useQuery({
-		queryKey,
-		queryFn: () => api<JoinRequest[]>("organization/teacher-requests/mine"),
-	});
-	const send = useMutation({
-		mutationFn: (organizationId: string) =>
-			api("organization/teacher-requests", "POST", { organizationId }),
-		onSuccess: () =>
-			Promise.all([
-				cache.invalidateQueries({ queryKey }),
-				cache.invalidateQueries({ queryKey: ["account"] }),
-			]),
-	});
+	const { schools, requests, send, refresh } = useTeacherSchoolRequest();
+	const [filters, setFilters] = useState<Record<string, string>>({});
+	const term = filters.search?.toLowerCase() ?? "";
+	const matching = requests.data?.filter(
+		(request) =>
+			(!filters.status || filters.status === request.status) &&
+			request.name.toLowerCase().includes(term),
+	);
 	return (
 		<section className="workspace">
 			<h1>Join a school</h1>
@@ -64,19 +52,33 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 			</form>
 			{schools.error && <p role="alert">{schools.error.message}</p>}
 			{requests.error && <p role="alert">{requests.error.message}</p>}
-			{send.error && <p role="alert">{send.error.message}</p>}
+			<h2>My join requests</h2>
+			<ListFilters
+				label="Search my requests"
+				filters={filters}
+				options={[
+					{
+						name: "status",
+						label: "Status",
+						values: ["pending", "approved", "declined"],
+					},
+				]}
+				onChange={(name, value) =>
+					setFilters((current) => ({ ...current, [name]: value }))
+				}
+			/>
+			{requests.isPending && (
+				<LoadingState layout="table" message="Loading your requests…" />
+			)}
+			{matching?.length === 0 && <p>No matching requests.</p>}
 			<ul>
-				{requests.data?.map((request) => (
+				{matching?.map((request) => (
 					<li key={request.organizationId}>
 						{request.name} · {request.status}
 					</li>
 				))}
 			</ul>
-			<Button
-				onClick={() => cache.invalidateQueries({ queryKey: ["account"] })}
-			>
-				Refresh access
-			</Button>
+			<Button onClick={() => refresh()}>Refresh access</Button>
 			<Button onClick={signOut}>Sign out</Button>
 		</section>
 	);

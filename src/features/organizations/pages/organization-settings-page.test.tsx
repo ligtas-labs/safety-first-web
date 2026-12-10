@@ -28,6 +28,13 @@ test("a manager opens organization settings from the account menu without loadin
 				classes: [],
 				people: [],
 			};
+		if (path === "organization/activity")
+			return {
+				pendingRequests: 2,
+				pendingInvitations: 1,
+				activeTeachers: 3,
+				activeStudents: 10,
+			};
 		if (path.startsWith("organization/members?"))
 			return {
 				items: [
@@ -55,8 +62,11 @@ test("a manager opens organization settings from the account menu without loadin
 		</QueryClientProvider>,
 	);
 	await screen.findByRole("heading", {
-		name: "Organization manager dashboard",
+		name: "Welcome, Sample Teacher",
 	});
+	expect(
+		await screen.findByText("Teacher requests awaiting review"),
+	).toBeDefined();
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));

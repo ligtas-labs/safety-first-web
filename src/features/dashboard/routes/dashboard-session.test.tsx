@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { AuthProvider } from "@/contexts/auth-context";
@@ -30,7 +30,7 @@ test("signing out clears private query data and returns to the sign-in route", a
 			</AuthProvider>
 		</QueryClientProvider>,
 	);
-	await screen.findByRole("heading", { name: "Student dashboard" });
+	await screen.findByRole("heading", { name: "Welcome, Sample Student" });
 	expect(cache.getQueryData(["account"])).toBeDefined();
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
@@ -165,6 +165,15 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						activeStudents: 12,
 						managers: [{ id: "manager", name: "Sample Manager" }],
 					},
+					{
+						id: "unassigned",
+						name: "Unassigned school",
+						description: "",
+						disabledAt: null,
+						activeTeachers: 0,
+						activeStudents: 0,
+						managers: [],
+					},
 				],
 				total: 11,
 				offset: 0,
@@ -219,14 +228,18 @@ test("superadmins use dashboard navigation and open profile settings from the av
 		</QueryClientProvider>,
 	);
 
-	await screen.findByRole("rowheader", { name: "Sample school" });
+	await screen.findByRole("heading", { name: "Organization Management" });
+	const schoolRow = within(
+		await screen.findByRole("row", { name: /Sample school/ }),
+	);
 	expect(screen.getByText("Sample Manager")).toBeTruthy();
-	expect(screen.getByText("3 teachers, 12 students")).toBeTruthy();
+	expect(schoolRow.getByText("teachers").textContent).toBe("3 teachers");
+	expect(schoolRow.getByText("students").textContent).toBe("12 students");
 	expect(
-		screen.getByRole("button", {
-			name: "Invite org manager for Sample school",
+		screen.queryByRole("button", {
+			name: "Invite Organization Manager for Sample school",
 		}),
-	).toBeTruthy();
+	).toBeNull();
 	expect(
 		screen.getByRole("button", { name: "Disable organization Sample school" }),
 	).toBeTruthy();
@@ -236,6 +249,14 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	expect(screen.queryByRole("link", { name: "My Classes" })).toBeNull();
 	expect(mocks.api).not.toHaveBeenCalledWith("account/organizations");
 	const user = userEvent.setup();
+	await user.click(
+		screen.getByRole("button", {
+			name: "Invite Organization Manager for Unassigned school",
+		}),
+	);
+	await screen.findByRole("dialog", { name: "Invite Organization Manager" });
+	expect(screen.getByRole("button", { name: "Send invitation" })).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Close" }));
 	await user.click(screen.getByRole("button", { name: "Next page" }));
 	await screen.findByRole("rowheader", { name: "Second school" });
 	expect(
@@ -245,7 +266,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	).toBeTruthy();
 	await user.click(screen.getByRole("link", { name: "Invitations" }));
 	await screen.findByRole("heading", { name: "Invitations" });
-	await screen.findByRole("rowheader", { name: "manager@example.test" });
+	await screen.findByRole("heading", { name: "manager@example.test" });
 	expect(
 		screen.getByRole("button", {
 			name: "Revoke invitation for manager@example.test",

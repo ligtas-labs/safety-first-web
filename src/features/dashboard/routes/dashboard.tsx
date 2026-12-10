@@ -34,6 +34,8 @@ import {
 	OrganizationSetupPage,
 } from "@/features/organizations";
 import { acceptInvitation } from "@/features/organizations/api/organizations-api";
+import { OrganizationActivity } from "@/features/organizations/components/organization-activity";
+import { TeacherAccess } from "@/features/organizations/components/teacher-access";
 import { OrganizationMembersPage } from "@/features/organizations/pages/organization-members-page";
 import { PlatformDashboard } from "@/features/organizations/pages/platform-dashboard";
 import { TeacherSchoolRequest } from "@/features/organizations/pages/teacher-school-request";
@@ -223,6 +225,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		(item) => item.path === path,
 	);
 	const userManagement = isManager && path === "/organization/users";
+	const teacherRequests = isManager && path === "/organization/requests";
 
 	const selectedClass = [
 		...(classes.data ?? []),
@@ -264,17 +267,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	} else if (classList && !teacher) {
 		heading = "My Classes";
 	} else if (overview || classList) {
-		heading = isManager
-			? "Organization manager dashboard"
-			: teacher
-				? "Teacher dashboard"
-				: "Student dashboard";
+		heading = `Welcome, ${user?.displayName || name}`;
 	} else if (accountSettings) {
 		heading = "Account settings";
 	} else if (teacher && courseDetail) {
 		heading = selectedCourse?.title ?? "Course details";
 	} else if (detail) {
 		heading = selectedClass?.name ?? "Class details";
+	} else if (teacherRequests) {
+		heading = "Requests";
 	} else if (userManagement) {
 		heading = "User Management";
 	} else if (organizationSettings && teacher) {
@@ -336,7 +337,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	}
 
 	const accountRole = isManager
-		? "Organization manager"
+		? "Organization Manager"
 		: teacher
 			? "Teacher"
 			: user?.role === "student"
@@ -474,18 +475,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					</Suspense>
 				)}
 				{active && userManagement && <OrganizationMembersPage />}
+				{active && teacherRequests && <TeacherAccess />}
 				{active && isManager && overview && (
-					<section aria-label="Manage your organization">
-						<h2>{user.organization?.name ?? "Your organization"}</h2>
-						<div className="flex flex-wrap gap-2">
-							<Button onClick={() => navigate("/organization/users")}>
-								User Management
-							</Button>
-							<Button variant="outline" onClick={() => navigate("/courses")}>
-								Course catalog
-							</Button>
-						</div>
-					</section>
+					<OrganizationActivity name={user.organization?.name} />
 				)}
 				{active && organizationSettings && teacher && (
 					<Suspense
@@ -581,6 +573,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					!(teacher && courseDetail) &&
 					!accountSettings &&
 					!userManagement &&
+					!teacherRequests &&
 					!page && (
 						<section>
 							<p>This page could not be found for your account.</p>

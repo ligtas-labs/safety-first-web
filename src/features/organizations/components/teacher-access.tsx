@@ -1,59 +1,141 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui";
-import { api } from "@/lib/auth-client";
-
-type Request = {
-	userId: string;
-	displayName: string;
-	email: string;
-	status: string;
-};
+import { useRef, useState } from "react";
+import { ListFilters } from "@/components/shared/list-filters";
+import { LoadError, LoadingState } from "@/components/shared/loading";
+import { Badge, Button, Card } from "@/components/ui";
+import { AccountAvatar } from "@/features/account/components/account-avatar";
+import {
+	useTeacherRequestDecision,
+	useTeacherRequests,
+} from "../hooks/use-organization-admin";
 
 export function TeacherAccess() {
-	const cache = useQueryClient();
-	const queryKey = ["teacher-requests"];
-	const requests = useQuery({
-		queryKey,
-		queryFn: () => api<Request[]>("organization/teacher-requests"),
-	});
-	const update = useMutation({
-		mutationFn: ({ path, body }: { path: string; body: object }) =>
-			api(path, "PATCH", body),
-		onSettled: () =>
-			Promise.all([
-				cache.invalidateQueries({ queryKey }),
-				cache.invalidateQueries({ queryKey: ["organization-members"] }),
-			]),
-	});
+	const requests = useTeacherRequests();
+	const decision = useTeacherRequestDecision();
+	const [filters, setFilters] = useState<Record<string, string>>({});
+	const [selectedId, setSelectedId] = useState<string>();
+	const details = useRef<HTMLElement>(null);
+	const term = filters.search?.toLowerCase() ?? "";
+	const items = requests.data?.filter(
+		(item) =>
+			(!filters.status || item.status === filters.status) &&
+			`${item.displayName} ${item.email}`.toLowerCase().includes(term),
+	);
+	const selected =
+		items?.find((item) => item.userId === selectedId) ?? items?.[0];
+
 	return (
-		<section>
-			<h2>Teacher join requests</h2>
-			{requests.isPending && <p role="status">Loading requests…</p>}
-			{requests.error && <p role="alert">{requests.error.message}</p>}
-			{update.error && <p role="alert">{update.error.message}</p>}
-			{requests.data?.length === 0 && <p>No teacher requests yet.</p>}
-			<ul>
-				{requests.data?.map((request) => (
-					<li key={request.userId}>
-						{request.displayName} ({request.email}) · {request.status}
-						{request.status === "pending" &&
-							[true, false].map((approved) => (
+		<section aria-labelledby="teacher-requests-heading" id="teacher-requests">
+			<h2 id="teacher-requests-heading" className="mb-3 font-semibold">
+				Teacher join requests
+			</h2>
+			<ListFilters
+				label="Search teacher requests"
+				filters={filters}
+				options={[
+					{
+						name: "status",
+						label: "Status",
+						values: ["pending", "approved", "declined"],
+					},
+				]}
+				onChange={(name, value) =>
+					setFilters((previous) => ({ ...previous, [name]: value }))
+				}
+			/>
+			{requests.isPending && (
+				<LoadingState layout="table" message="Loading teacher requests…" />
+			)}
+			{requests.isError && (
+				<LoadError
+					message={requests.error.message}
+					onRetry={() => void requests.refetch()}
+				/>
+			)}
+			{items?.length === 0 && <p>No matching teacher requests.</p>}
+			{selected && (
+				<Card className="grid gap-0 p-0 md:grid-cols-[minmax(15rem,0.85fr)_minmax(0,1.4fr)]">
+					<ul
+						aria-label="Teacher join request inbox"
+						className="divide-y divide-border border-b border-border md:border-r md:border-b-0"
+					>
+						{items?.map((request) => (
+							<li key={request.userId}>
+								<button
+									type="button"
+									aria-pressed={request.userId === selected.userId}
+									className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted"
+									onClick={() => {
+										setSelectedId(request.userId);
+										if (window.matchMedia?.("(width < 48rem)").matches)
+											details.current?.focus();
+									}}
+								>
+									<span className="min-w-0 flex-1">
+										<span className="block font-semibold">
+											{request.displayName}
+										</span>
+										<span className="block break-all text-muted-foreground">
+											{request.email}
+										</span>
+									</span>
+									<Badge variant="outline" className="capitalize">
+										{request.status}
+									</Badge>
+								</button>
+							</li>
+						))}
+					</ul>
+					<section
+						ref={details}
+						tabIndex={-1}
+						aria-label="Teacher request details"
+						className="!m-0 grid content-start gap-4 p-5"
+					>
+						<div className="flex items-center gap-3">
+							<AccountAvatar name={selected.displayName} size="small" />
+							<div className="min-w-0">
+								<h3 className="text-base font-semibold">
+									{selected.displayName}
+								</h3>
+								<p className="break-all text-muted-foreground">
+									{selected.email}
+								</p>
+							</div>
+						</div>
+						<dl className="grid gap-2 sm:grid-cols-2">
+							<div>
+								<dt className="text-muted-foreground">Requested role</dt>
+								<dd>Teacher</dd>
+							</div>
+							<div>
+								<dt className="text-muted-foreground">Status</dt>
+								<dd className="capitalize">{selected.status}</dd>
+							</div>
+						</dl>
+						{selected.status === "pending" && (
+							<div className="flex flex-wrap gap-2">
 								<Button
-									key={String(approved)}
-									disabled={update.isPending}
+									variant="outline"
+									disabled={decision.isPending}
 									onClick={() =>
-										update.mutate({
-											path: `organization/teacher-requests/${request.userId}`,
-											body: { approved },
-										})
+										decision.mutate({ id: selected.userId, approved: false })
 									}
 								>
-									{approved ? "Approve" : "Decline"}
+									Decline
 								</Button>
-							))}
-					</li>
-				))}
-			</ul>
+								<Button
+									disabled={decision.isPending}
+									onClick={() =>
+										decision.mutate({ id: selected.userId, approved: true })
+									}
+								>
+									Approve teacher
+								</Button>
+							</div>
+						)}
+					</section>
+				</Card>
+			)}
 		</section>
 	);
 }

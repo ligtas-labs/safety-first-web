@@ -1,109 +1,68 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import type { RefObject } from "react";
 import { Button, Input } from "@/components/ui";
-import { api } from "@/lib/auth-client";
+import { useInviteManager } from "../hooks/use-organization-admin";
 
-type Invitation = {
-	id: string;
-	email: string;
-	status: "pending" | "accepted" | "revoked" | "expired";
-	deliveryFailed: boolean;
-};
-
-export function ManagerInvitations({
+export function ManagerInvitationDialog({
+	dialog,
 	schoolId,
-	disabled,
+	schoolName,
+	onClose,
 }: {
-	schoolId: string;
-	disabled: boolean;
+	dialog: RefObject<HTMLDialogElement | null>;
+	schoolId?: string;
+	schoolName?: string;
+	onClose: () => void;
 }) {
-	const path = `organization/${schoolId}/manager-invitations`;
-	const queryKey = ["manager-invitations", schoolId];
-	const cache = useQueryClient();
-	const invitations = useQuery({
-		queryKey,
-		queryFn: () => api<Invitation[]>(path),
-	});
-	const refresh = () =>
-		Promise.all([
-			cache.invalidateQueries({ queryKey }),
-			cache.invalidateQueries({ queryKey: ["manager-invitation-catalog"] }),
-		]);
-	const send = useMutation({
-		mutationFn: (email: string) => api(path, "POST", { email }),
-		onSettled: refresh,
-	});
-	const revoke = useMutation({
-		mutationFn: (id: string) => api(`${path}/${id}`, "DELETE"),
-		onSettled: refresh,
-	});
-	const pending = send.isPending || revoke.isPending;
-
+	const send = useInviteManager();
 	return (
-		<div className="grid gap-3">
+		<dialog
+			ref={dialog}
+			className="class-dialog"
+			aria-labelledby="invite-manager-title"
+			onClose={() => {
+				send.reset();
+				onClose();
+			}}
+		>
+			<h2 id="invite-manager-title">Invite Organization Manager</h2>
+			<p className="mb-3">{schoolName}</p>
 			<form
-				className="!flex flex-wrap items-end gap-3"
+				key={schoolId}
 				onSubmit={(event) => {
 					event.preventDefault();
 					const email = new FormData(event.currentTarget).get("email");
-					if (typeof email === "string") send.mutate(email);
+					if (schoolId && typeof email === "string") {
+						send.mutate(
+							{ schoolId, email },
+							{ onSuccess: () => dialog.current?.close() },
+						);
+					}
 				}}
 			>
-				<label
-					className="grid min-w-48 flex-1 gap-1"
-					htmlFor={`manager-email-${schoolId}`}
-				>
-					Manager email
+				<div>
+					<label htmlFor="manager-invitation-email">Manager email</label>
 					<Input
-						id={`manager-email-${schoolId}`}
-						type="email"
+						id="manager-invitation-email"
 						name="email"
+						type="email"
 						required
 						maxLength={254}
 					/>
-				</label>
-				<Button
-					className="rounded-md"
-					type="submit"
-					disabled={disabled || pending}
-				>
-					Send invitation
-				</Button>
-			</form>
-			{invitations.isPending && <p role="status">Loading invitations…</p>}
-			{invitations.error && <p role="alert">{invitations.error.message}</p>}
-			{send.error && <p role="alert">{send.error.message}</p>}
-			{revoke.error && <p role="alert">{revoke.error.message}</p>}
-			<ul>
-				{invitations.data?.map((invite) => (
-					<li
-						key={invite.id}
-						className="flex flex-wrap items-center gap-2 border-t border-border py-2"
+				</div>
+				{send.error && <p role="alert">{send.error.message}</p>}
+				<div className="class-dialog-actions">
+					<Button
+						type="button"
+						variant="outline"
+						onClick={() => dialog.current?.close()}
 					>
-						<span className="min-w-48 flex-1">
-							{invite.email} · {invite.status}
-							{invite.deliveryFailed && " · Delivery failed"}
-						</span>
-						{invite.status === "pending" && (
-							<Button
-								variant="destructive"
-								disabled={pending}
-								onClick={() => revoke.mutate(invite.id)}
-							>
-								Revoke
-							</Button>
-						)}
-						{invite.status !== "accepted" && (
-							<Button
-								variant="outline"
-								disabled={disabled || pending}
-								onClick={() => send.mutate(invite.email)}
-							>
-								Replace
-							</Button>
-						)}
-					</li>
-				))}
-			</ul>
-		</div>
+						Close
+					</Button>
+					<Button type="submit" disabled={!schoolId || send.isPending}>
+						Send invitation
+					</Button>
+				</div>
+			</form>
+		</dialog>
 	);
 }

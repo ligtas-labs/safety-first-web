@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Archive, Plus, X } from "lucide-react";
-import type { MouseEvent } from "react";
+import { type MouseEvent, useState } from "react";
+import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
 import type { ClassRow } from "@/features/classes";
@@ -29,6 +30,23 @@ export function ClassesSheet({
 	openClassForm: (course?: Course) => void;
 	openCourseForm?: (course?: Course) => void;
 }) {
+	const [filters, setFilters] = useState<Record<string, string>>({});
+	const term = filters.search?.toLowerCase() ?? "";
+	const matchesClass = (row: ClassRow) =>
+		`${row.name} ${row.courseCode ?? ""} ${row.teacherName ?? ""}`
+			.toLowerCase()
+			.includes(term);
+	const matchingCourses = courses.data?.filter(
+		(course) =>
+			!course.unpublished &&
+			`${course.title} ${course.code ?? ""}`.toLowerCase().includes(term),
+	);
+	const currentClasses = classes.data?.filter(
+		(row) => filters.status !== "archived" && matchesClass(row),
+	);
+	const archived = archivedClasses.data?.filter(
+		(row) => filters.status !== "current" && matchesClass(row),
+	);
 	return (
 		<aside
 			id="classes-sheet"
@@ -50,6 +68,24 @@ export function ClassesSheet({
 					</Button>
 				</header>
 				<div className="classes-sheet-scroll">
+					<ListFilters
+						label={teacher ? "Search courses" : "Search classes"}
+						filters={filters}
+						options={
+							teacher
+								? undefined
+								: [
+										{
+											name: "status",
+											label: "Status",
+											values: ["current", "archived"],
+										},
+									]
+						}
+						onChange={(name, value) =>
+							setFilters((current) => ({ ...current, [name]: value }))
+						}
+					/>
 					{teacher ? (
 						<>
 							<Button
@@ -75,39 +111,35 @@ export function ClassesSheet({
 									}}
 								/>
 							)}
-							{courses.data?.every((course) => course.unpublished) && (
-								<p>No courses yet.</p>
-							)}
+							{matchingCourses?.length === 0 && <p>No matching courses.</p>}
 							<ul className="classes-sheet-list courses-sheet-list">
-								{courses.data
-									?.filter((course) => !course.unpublished)
-									.map((course) => (
-										<li key={course.id}>
-											<a
-												href={`/courses/${encodeURIComponent(course.id)}`}
-												onClick={openWorkspaceLink}
-												aria-label={
-													course.code
-														? `${course.title} ${course.code}`
-														: course.title
-												}
-												title={
-													course.code
-														? `${course.title} (${course.code})`
-														: course.title
-												}
-											>
-												<span className="course-sidebar-title">
-													{course.title}
+								{matchingCourses?.map((course) => (
+									<li key={course.id}>
+										<a
+											href={`/courses/${encodeURIComponent(course.id)}`}
+											onClick={openWorkspaceLink}
+											aria-label={
+												course.code
+													? `${course.title} ${course.code}`
+													: course.title
+											}
+											title={
+												course.code
+													? `${course.title} (${course.code})`
+													: course.title
+											}
+										>
+											<span className="course-sidebar-title">
+												{course.title}
+											</span>
+											{course.code && (
+												<span className="course-sidebar-code">
+													{course.code}
 												</span>
-												{course.code && (
-													<span className="course-sidebar-code">
-														{course.code}
-													</span>
-												)}
-											</a>
-										</li>
-									))}
+											)}
+										</a>
+									</li>
+								))}
 							</ul>
 						</>
 					) : (
@@ -116,10 +148,13 @@ export function ClassesSheet({
 							{classes.isPending && (
 								<LoadingState layout="list" message="Loading classes…" />
 							)}
-							{classes.data?.length === 0 && <p>No classes yet.</p>}
-							{Boolean(classes.data?.length) && (
+							{currentClasses?.length === 0 &&
+								filters.status !== "archived" && (
+									<p>No matching current classes.</p>
+								)}
+							{Boolean(currentClasses?.length) && (
 								<ul className="classes-sheet-list">
-									{classes.data?.map((classroom) => (
+									{currentClasses?.map((classroom) => (
 										<li key={classroom.id}>
 											{classroom.status === "approved" ? (
 												<a
@@ -172,13 +207,13 @@ export function ClassesSheet({
 									))}
 								</ul>
 							)}
-							{Boolean(archivedClasses.data?.length) && (
+							{Boolean(archived?.length) && (
 								<>
 									<h3 className="classes-sheet-archive-heading">
 										<Archive size={17} aria-hidden="true" /> Archived classes
 									</h3>
 									<ul className="classes-sheet-list">
-										{archivedClasses.data?.map((classroom) => (
+										{archived?.map((classroom) => (
 											<li key={classroom.id}>
 												<a
 													className="archived-class-link"

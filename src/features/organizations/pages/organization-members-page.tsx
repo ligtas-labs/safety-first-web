@@ -1,73 +1,23 @@
-import {
-	keepPreviousData,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
 import { Mail } from "lucide-react";
 import { useRef, useState } from "react";
+import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
-import { Badge, Button, Card, Input } from "@/components/ui";
-import { AccountAvatar } from "@/features/account/components/account-avatar";
+import { Button, Card, Input } from "@/components/ui";
 import "@/features/courses/course-catalog.css";
-import { api } from "@/lib/auth-client";
-import { TeacherAccess } from "../components/teacher-access";
-
-type Member = {
-	id: string;
-	displayName: string;
-	email: string;
-	role: "teacher" | "student";
-	isManager: boolean;
-	suspended: boolean;
-	disabled: boolean;
-};
-type Members = {
-	items: Member[];
-	offset: number;
-	limit: number;
-	total: number;
-};
+import { ListFilters } from "@/components/shared/list-filters";
+import { SchoolMembersTable } from "../components/school-members-table";
+import {
+	type Member,
+	useSchoolMemberChanges,
+	useSchoolMembers,
+} from "../hooks/use-organization-admin";
 
 export function OrganizationMembersPage() {
-	const cache = useQueryClient();
-	const [page, setPage] = useState({ offset: 0, limit: 10 });
 	const [selected, setSelected] = useState<Member>();
-	const [notice, setNotice] = useState("");
 	const inviteDialog = useRef<HTMLDialogElement>(null);
 	const accessDialog = useRef<HTMLDialogElement>(null);
-	const queryKey = ["organization-members"];
-	const members = useQuery({
-		queryKey: [...queryKey, page],
-		queryFn: () =>
-			api<Members>(
-				`organization/members?offset=${page.offset}&limit=${page.limit}`,
-			),
-		placeholderData: keepPreviousData,
-	});
-	const invite = useMutation({
-		mutationFn: (email: string) =>
-			api("organization/invitations", "POST", { email }),
-		onSuccess: () => {
-			inviteDialog.current?.close();
-			setNotice("Teacher invitation sent.");
-		},
-	});
-	const update = useMutation({
-		mutationFn: (member: Member) =>
-			api(`organization/members/${member.id}/status`, "PATCH", {
-				disabled: !member.suspended,
-			}),
-		onSuccess: async (_, member) => {
-			accessDialog.current?.close();
-			setNotice(
-				member.suspended
-					? "School access restored."
-					: "School access deactivated.",
-			);
-			await cache.invalidateQueries({ queryKey });
-		},
-	});
+	const { query: members, setPage, filters, setFilter } = useSchoolMembers();
+	const { invite, update } = useSchoolMemberChanges();
 	const data = members.data;
 
 	return (
@@ -75,96 +25,52 @@ export function OrganizationMembersPage() {
 			className="course-catalog-page"
 			aria-label="School user management"
 		>
-			<div className="flex justify-end">
-				<Button
-					onClick={() => {
-						invite.reset();
-						inviteDialog.current?.querySelector("form")?.reset();
-						inviteDialog.current?.showModal();
-					}}
-				>
-					<Mail aria-hidden="true" /> Invite teacher
-				</Button>
-			</div>
-			{notice && <p role="status">{notice}</p>}
-			{members.isPending && <p role="status">Loading school members…</p>}
-			{members.isError && (
-				<p role="alert">
-					{members.error.message}{" "}
-					<Button onClick={() => members.refetch()}>Retry</Button>
-				</p>
+			<ListFilters
+				label="Search by name or email"
+				filters={filters}
+				options={[
+					{
+						name: "role",
+						label: "Role",
+						values: ["teacher", "student", "manager"],
+					},
+					{ name: "status", label: "Status", values: ["active", "inactive"] },
+				]}
+				onChange={setFilter}
+				action={
+					<Button
+						onClick={() => {
+							invite.reset();
+							inviteDialog.current?.querySelector("form")?.reset();
+							inviteDialog.current?.showModal();
+						}}
+					>
+						<Mail aria-hidden="true" /> Invite teacher
+					</Button>
+				}
+			/>
+			{members.isPending && (
+				<LoadingState layout="table" message="Loading school members…" />
 			)}
-			{data?.total === 0 && <p>No school members yet.</p>}
+			{members.isError && (
+				<LoadError
+					message={members.error.message}
+					onRetry={() => void members.refetch()}
+				/>
+			)}
+			{data?.total === 0 && <p>No matching school members.</p>}
 			{data && data.total > 0 && (
 				<Card className="course-catalog gap-0 p-0">
-					<div className="catalog-grid-scroll">
-						<table className="course-table" aria-label="School members">
-							<thead>
-								<tr>
-									<th scope="col">Name</th>
-									<th scope="col">Role</th>
-									<th scope="col">Status</th>
-									<th scope="col">Actions</th>
-								</tr>
-							</thead>
-							<tbody>
-								{data.items.map((member) => (
-									<tr key={member.id}>
-										<th scope="row">
-											<div className="flex items-center gap-2">
-												<AccountAvatar name={member.displayName} size="small" />
-												<div>
-													<div>{member.displayName}</div>
-													<div className="font-normal text-muted-foreground">
-														{member.email}
-													</div>
-												</div>
-											</div>
-										</th>
-										<td>
-											{member.isManager
-												? "Organization manager"
-												: member.role === "teacher"
-													? "Teacher"
-													: "Student"}
-										</td>
-										<td>
-											<Badge
-												variant={
-													member.suspended || member.disabled
-														? "outline"
-														: "secondary"
-												}
-											>
-												{member.suspended || member.disabled
-													? "Inactive"
-													: "Active"}
-											</Badge>
-										</td>
-										<td>
-											{member.isManager || member.disabled ? (
-												<span className="text-muted-foreground">None</span>
-											) : (
-												<Button
-													variant={member.suspended ? "outline" : "destructive"}
-													aria-label={`${member.suspended ? "Restore" : "Deactivate"} ${member.displayName}`}
-													onClick={() => {
-														update.reset();
-														setSelected(member);
-														accessDialog.current?.showModal();
-													}}
-												>
-													{member.suspended
-														? "Restore access"
-														: "Deactivate access"}
-												</Button>
-											)}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
+					<SchoolMembersTable
+						members={data.items}
+						pending={members.isPlaceholderData}
+						onSelect={(member) => {
+							update.reset();
+							setSelected(member);
+							accessDialog.current?.showModal();
+						}}
+					/>
+
 					<OffsetPagination
 						label="Member pagination"
 						offset={data.offset}
@@ -176,7 +82,6 @@ export function OrganizationMembersPage() {
 					/>
 				</Card>
 			)}
-			<TeacherAccess />
 			<dialog
 				ref={inviteDialog}
 				className="class-dialog"
@@ -187,7 +92,10 @@ export function OrganizationMembersPage() {
 					onSubmit={(event) => {
 						event.preventDefault();
 						const email = new FormData(event.currentTarget).get("email");
-						if (typeof email === "string") invite.mutate(email);
+						if (typeof email === "string")
+							invite.mutate(email, {
+								onSuccess: () => inviteDialog.current?.close(),
+							});
 					}}
 				>
 					<label htmlFor="school-teacher-email">Teacher email</label>
@@ -232,7 +140,12 @@ export function OrganizationMembersPage() {
 					</Button>
 					<Button
 						variant={selected?.suspended ? "default" : "destructive"}
-						onClick={() => selected && update.mutate(selected)}
+						onClick={() =>
+							selected &&
+							update.mutate(selected, {
+								onSuccess: () => accessDialog.current?.close(),
+							})
+						}
 						disabled={!selected || update.isPending}
 					>
 						{selected?.suspended ? "Restore access" : "Deactivate access"}

@@ -40,7 +40,7 @@ test.each(["student", "teacher"])(
 		);
 		expect(
 			await screen.findByRole("heading", {
-				name: role === "student" ? "Student dashboard" : "Teacher dashboard",
+				name: "Welcome, Casey",
 			}),
 		).toBeDefined();
 		if (role === "student") {

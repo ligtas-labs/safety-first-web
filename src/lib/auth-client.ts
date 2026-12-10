@@ -28,6 +28,7 @@ export async function api<T>(
 	path: string,
 	method = "GET",
 	body?: unknown,
+	signal?: AbortSignal,
 ): Promise<T> {
 	const session = await auth?.getSession();
 	const token = session?.data?.session?.token;
@@ -36,6 +37,7 @@ export async function api<T>(
 		`${import.meta.env.VITE_API_BASE_URL ?? ""}/api/${path}`,
 		{
 			method,
+			signal,
 			headers: {
 				Authorization: `Bearer ${token}`,
 				...(body ? { "Content-Type": "application/json" } : {}),

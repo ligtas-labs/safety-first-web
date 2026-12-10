@@ -110,11 +110,16 @@ export function DashboardLayout({
 		: organizationManager
 			? [
 					overview,
-					{ path: "/courses", label: "Course catalog", icon: BookOpen },
+					{ path: "/courses", label: "Course Catalog", icon: BookOpen },
 					{
 						path: "/organization/users",
 						label: "User Management",
 						icon: Users,
+					},
+					{
+						path: "/organization/requests",
+						label: "Requests",
+						icon: ClipboardList,
 					},
 				]
 			: teacher

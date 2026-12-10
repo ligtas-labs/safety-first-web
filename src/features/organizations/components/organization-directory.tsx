@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ListFilters } from "@/components/shared/list-filters";
 
 type Person = { id: string; displayName: string; role?: string };
 type Roster = {
@@ -34,48 +36,80 @@ export function OrganizationDirectory({
 	people: Person[];
 	classes: Roster[];
 }) {
+	const [filters, setFilters] = useState<Record<string, string>>({});
+	const term = filters.search?.toLowerCase() ?? "";
+	const members = people.filter(
+		(person) =>
+			person.displayName.toLowerCase().includes(term) &&
+			(!filters.role || person.role === filters.role),
+	);
+	const rosters = classes.filter(
+		(classroom) =>
+			`${classroom.name} ${classroom.teacherName}`
+				.toLowerCase()
+				.includes(term) ||
+			classroom.roster.some((person) =>
+				person.displayName.toLowerCase().includes(term),
+			),
+	);
 	return (
-		<div className="directory-grid">
-			<div className="directory-card">
-				<h3>
-					Members <small>{people.length}</small>
-				</h3>
-				{people.length ? (
-					<ul>
-						{people.map((person) => (
-							<PersonRow key={person.id} person={person} />
-						))}
-					</ul>
-				) : (
-					<EmptyState title="No members yet." />
-				)}
-			</div>
-			<div className="directory-card">
-				<h3>
-					Class rosters <small>{classes.length}</small>
-				</h3>
-				{classes.length ? (
-					classes.map((classroom) => (
-						<details className="roster-card" key={classroom.id}>
-							<summary>
-								<strong>{classroom.name}</strong>
-								<span>{classroom.roster.length} approved</span>
-							</summary>
-							<p>{classroom.teacherName}</p>
-							{classroom.roster.length ? (
-								<ul>
-									{classroom.roster.map((person) => (
-										<PersonRow key={person.id} person={person} />
-									))}
-								</ul>
-							) : (
-								<EmptyState title="No approved students yet." />
-							)}
-						</details>
-					))
-				) : (
-					<EmptyState title="No classes yet." />
-				)}
+		<div>
+			<ListFilters
+				label="Search members or classes"
+				filters={filters}
+				options={[
+					{
+						name: "role",
+						label: "Member role",
+						values: ["teacher", "student"],
+					},
+				]}
+				onChange={(name, value) =>
+					setFilters((current) => ({ ...current, [name]: value }))
+				}
+			/>
+			<div className="directory-grid">
+				<div className="directory-card">
+					<h3>
+						Members <small>{members.length}</small>
+					</h3>
+					{members.length ? (
+						<ul>
+							{members.map((person) => (
+								<PersonRow key={person.id} person={person} />
+							))}
+						</ul>
+					) : (
+						<EmptyState title="No members yet." />
+					)}
+				</div>
+				<div className="directory-card">
+					<h3>
+						Class rosters <small>{rosters.length}</small>
+					</h3>
+					{rosters.length ? (
+						rosters.map((classroom) => (
+							<details className="roster-card" key={classroom.id}>
+								<summary>
+									<strong>{classroom.name}</strong>
+									<span>{classroom.roster.length} approved</span>
+								</summary>
+								<p>{classroom.teacherName}</p>
+								{classroom.roster.length ? (
+									<ul>
+										{classroom.roster.map((person) => (
+											<PersonRow key={person.id} person={person} />
+										))}
+									</ul>
+								) : (
+									<EmptyState title="No approved students yet." />
+								)}
+							</details>
+						))
+					) : (
+						<EmptyState title="No classes yet." />
+					)}
+				</div>
 			</div>
 		</div>
 	);
