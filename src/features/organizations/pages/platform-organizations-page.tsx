@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui";
 import { api } from "@/lib/auth-client";
 import { OrganizationFields } from "../forms/organization-fields";
@@ -13,11 +13,17 @@ export function PlatformOrganizationsPage({
 	const queryKey = ["platform-organizations"];
 	const schools = useQuery({
 		queryKey,
-		queryFn: () => api<Org[]>("organization"),
+		queryFn: () => api<(Org & { disabledAt: string | null })[]>("organization"),
 	});
 	const create = useMutation({
 		mutationFn: (fields: FormData) =>
 			api("organization", "POST", Object.fromEntries(fields)),
+		onSuccess: () => cache.invalidateQueries({ queryKey }),
+	});
+
+	const setStatus = useMutation({
+		mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
+			api(`organization/${id}/status`, "PATCH", { disabled }),
 		onSuccess: () => cache.invalidateQueries({ queryKey }),
 	});
 
@@ -43,11 +49,29 @@ export function PlatformOrganizationsPage({
 			{schools.isPending && <p role="status">Loading organizations…</p>}
 			{schools.isError && <p role="alert">{schools.error.message}</p>}
 			{schools.data?.length === 0 && <p>No organizations yet.</p>}
+			{setStatus.isError && <p role="alert">{setStatus.error.message}</p>}
 			<ul>
 				{schools.data?.map((school) => (
 					<li key={school.id}>
 						<h2>{school.name}</h2>
 						<p>{school.description}</p>
+						<p>{school.disabledAt ? "Disabled" : "Active"}</p>
+						<Button
+							disabled={setStatus.isPending}
+							onClick={() => {
+								const disabled = !school.disabledAt;
+								if (
+									disabled &&
+									!window.confirm(
+										`Disable ${school.name}? Staff and students will lose online school access.`,
+									)
+								)
+									return;
+								setStatus.mutate({ id: school.id, disabled });
+							}}
+						>
+							{school.disabledAt ? "Reactivate" : "Disable"}
+						</Button>
 					</li>
 				))}
 			</ul>

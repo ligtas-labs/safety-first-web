@@ -181,6 +181,16 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (user?.status === "platformAdmin")
 		return <PlatformOrganizationsPage signOut={signOut} />;
 
+	if (user?.status === "schoolDisabled") {
+		return (
+			<main className="workspace">
+				<h1>School access suspended</h1>
+				<p>Contact your organization manager for help.</p>
+				<Button onClick={signOut}>Sign out</Button>
+			</main>
+		);
+	}
+
 	const page = (teacher ? teacherPages : studentPages).find(
 		(item) => item.path === path,
 	);
