@@ -1,4 +1,4 @@
-﻿import {
+import {
 	keepPreviousData,
 	useMutation,
 	useQuery,
@@ -99,13 +99,11 @@ export function PlatformOrganizationsPage() {
 			)}
 			{data && data.total === 0 && <p>No organizations yet.</p>}
 			{data && data.total > 0 && (
-				<Card className="overflow-hidden p-0">
-					<section
-						className="catalog-grid-scroll"
-						aria-label="Organization list"
-					>
+				<Card className="course-catalog gap-0 p-0">
+					<div className="catalog-grid-scroll">
 						<table
 							className="course-table"
+							aria-label="Organization list"
 							aria-busy={schools.isPlaceholderData}
 						>
 							<thead>
@@ -182,7 +180,7 @@ export function PlatformOrganizationsPage() {
 								))}
 							</tbody>
 						</table>
-					</section>
+					</div>
 					<OffsetPagination
 						label="Organization pagination"
 						offset={data.offset}
