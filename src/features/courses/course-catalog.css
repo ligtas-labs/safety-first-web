@@ -268,23 +268,28 @@
 	border-top: 1px solid var(--border);
 }
 
-.workspace .catalog-toolbar-row > label {
+.app-shell .catalog-toolbar-row > label {
 	font-size: 0.8125rem;
 	font-weight: 650;
 }
 
-.workspace .catalog-toolbar form {
+.app-shell .catalog-toolbar form {
 	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	min-width: 0;
 	gap: 0.4rem;
 	max-width: 30rem;
 	margin: 0;
 }
 
 .catalog-toolbar form input {
-	flex: 1;
+	flex: 1 1 0;
+	min-width: 0;
 }
 
 .catalog-toolbar form button {
+	flex: 0 0 2.75rem;
 	width: 2.75rem;
 	padding: 0;
 }
@@ -296,7 +301,7 @@
 	gap: 0.4rem;
 }
 
-.workspace .catalog-filter-controls select {
+.app-shell .catalog-filter-controls select {
 	width: auto;
 	max-width: 100%;
 	font-size: 0.875rem;
@@ -339,6 +344,12 @@
 	flex-wrap: wrap;
 	gap: 0.75rem 1.25rem;
 	padding: 1rem;
+}
+.list-catalog-toolbar {
+	margin-block-end: 0.75rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	background: var(--card);
 }
 .catalog-toolbar .catalog-toolbar-row {
 	grid-template-columns: minmax(0, 1fr);
@@ -425,9 +436,9 @@
 	}
 }
 
-.workspace .catalog-toolbar form input,
-.workspace .catalog-toolbar form button,
-.workspace .catalog-filter-controls select {
+.app-shell .catalog-toolbar form input,
+.app-shell .catalog-toolbar form button,
+.app-shell .catalog-filter-controls select {
 	height: 2.75rem;
 }
 
