@@ -96,7 +96,13 @@ export function DashboardLayout({
 		if (drawer.current?.open) drawer.current.close();
 	}, []);
 	const pages = platformAdmin
-		? [{ path: "/dashboard", label: "Organizations", icon: Building2 }]
+		? [
+				{
+					path: "/dashboard",
+					label: "Organization Management",
+					icon: Building2,
+				},
+			]
 		: teacher
 			? teacherPages.filter(({ path }) => path !== "/organization/settings")
 			: studentPages;
@@ -149,7 +155,15 @@ export function DashboardLayout({
 							className="dashboard-nav-item"
 						>
 							<Icon size={rail ? 25 : 22} aria-hidden="true" />
-							<span>{label}</span>
+							{platformAdmin ? (
+								<span>
+									Organization
+									<br />
+									Management
+								</span>
+							) : (
+								<span>{label}</span>
+							)}
 						</a>
 					);
 				})}

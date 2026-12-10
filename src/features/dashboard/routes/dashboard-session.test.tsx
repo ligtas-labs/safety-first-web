@@ -199,7 +199,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	await screen.findByRole("rowheader", { name: "Sample school" });
 	expect(screen.getByText("Sample Manager")).toBeTruthy();
 	expect(
-		screen.getAllByRole("link", { name: "Organizations" }).length,
+		screen.getAllByRole("link", { name: "Organization Management" }).length,
 	).toBeGreaterThan(0);
 	expect(screen.queryByRole("link", { name: "My Classes" })).toBeNull();
 	expect(mocks.api).not.toHaveBeenCalledWith("account/organizations");
