@@ -21,6 +21,7 @@ export function CourseCatalogPage({
 	catalog,
 	organizationName,
 	canEdit,
+	onAddCourse,
 	onOpen,
 	onCreateClass,
 	onEdit,
@@ -30,6 +31,7 @@ export function CourseCatalogPage({
 	catalog: ReturnType<typeof useCourseCatalog>;
 	organizationName?: string;
 	canEdit: boolean;
+	onAddCourse?: () => void;
 	onOpen: MouseEventHandler<HTMLAnchorElement>;
 	onCreateClass?: (course: Course) => void;
 	onEdit: (course: Course) => void;
@@ -173,12 +175,13 @@ export function CourseCatalogPage({
 						<Button
 							variant="outline"
 							type="button"
+							aria-label="Filters"
 							aria-expanded={filtersOpen}
 							aria-controls="course-catalog-filters"
 							onClick={() => setFiltersOpen((open) => !open)}
 						>
 							<SlidersHorizontal size={16} aria-hidden="true" />
-							Filters
+							<span className="hidden sm:inline">Filters</span>
 						</Button>
 					)}
 					<div
@@ -263,6 +266,16 @@ export function CourseCatalogPage({
 							</div>
 						)}
 					</div>
+					{onAddCourse && (
+						<Button
+							className="ml-auto shrink-0"
+							aria-label="Add course"
+							onClick={onAddCourse}
+						>
+							<Plus size={16} aria-hidden="true" />
+							<span className="hidden sm:inline">Add course</span>
+						</Button>
+					)}
 				</div>
 				{loading && (
 					<LoadingState layout="table" message="Loading courses..." />

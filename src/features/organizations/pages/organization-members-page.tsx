@@ -1,5 +1,6 @@
 import { Mail } from "lucide-react";
 import { useRef, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { Button, Card, Input } from "@/components/ui";
@@ -39,13 +40,15 @@ export function OrganizationMembersPage() {
 				onChange={setFilter}
 				action={
 					<Button
+						aria-label="Invite teacher"
 						onClick={() => {
 							invite.reset();
 							inviteDialog.current?.querySelector("form")?.reset();
 							inviteDialog.current?.showModal();
 						}}
 					>
-						<Mail aria-hidden="true" /> Invite teacher
+						<Mail aria-hidden="true" />
+						<span className="hidden sm:inline">Invite teacher</span>
 					</Button>
 				}
 			/>
@@ -58,7 +61,7 @@ export function OrganizationMembersPage() {
 					onRetry={() => void members.refetch()}
 				/>
 			)}
-			{data?.total === 0 && <p>No matching school members.</p>}
+			{data?.total === 0 && <EmptyState title="No matching school members." />}
 			{data && data.total > 0 && (
 				<Card className="course-catalog gap-0 p-0">
 					<SchoolMembersTable

@@ -136,7 +136,7 @@ export function StudentClassesPage({
 						/>
 					)}
 					{archivedClasses.data?.length === 0 && (
-						<p>No archived classes yet.</p>
+						<EmptyState title="No archived classes yet." />
 					)}
 					<div className="class-tile-grid">
 						{archived?.map((classroom) => (

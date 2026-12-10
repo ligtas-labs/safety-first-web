@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
@@ -41,13 +42,15 @@ export function PlatformOrganizationsPage() {
 				onChange={setFilter}
 				action={
 					<Button
+						aria-label="Create organization"
 						onClick={() => {
 							create.reset();
 							createDialog.current?.querySelector("form")?.reset();
 							createDialog.current?.showModal();
 						}}
 					>
-						<Plus aria-hidden="true" /> Create organization
+						<Plus aria-hidden="true" />
+						<span className="hidden sm:inline">Create organization</span>
 					</Button>
 				}
 			/>
@@ -60,7 +63,7 @@ export function PlatformOrganizationsPage() {
 					onRetry={() => void query.refetch()}
 				/>
 			)}
-			{data?.total === 0 && <p>No matching organizations.</p>}
+			{data?.total === 0 && <EmptyState title="No matching organizations." />}
 			{data && data.total > 0 && (
 				<Card className="course-catalog gap-0 p-0">
 					<PlatformOrganizationsTable

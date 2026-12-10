@@ -1,6 +1,7 @@
 import { notify } from "@/components/shared/notifications";
 import { AccountMenu, AccountSettingsPage } from "@/features/account";
 import { useUpdateAuthProfile } from "@/features/account/hooks/use-update-auth-profile";
+import { DashboardBreadcrumb } from "@/features/dashboard/components/dashboard-breadcrumb";
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 import { clearFieldError, formValues } from "@/lib/forms/form-validation";
 import { PlatformInvitationsPage } from "./platform-invitations-page";
@@ -23,6 +24,11 @@ export function PlatformDashboard({
 }) {
 	const updateProfile = useUpdateAuthProfile();
 	const role = "Superadmin";
+	const heading = accountSettings
+		? "Account settings"
+		: invitations
+			? "Invitations"
+			: "Organization Management";
 	return (
 		<DashboardLayout
 			teacher={false}
@@ -48,14 +54,16 @@ export function PlatformDashboard({
 			)}
 		>
 			<div className="workspace">
+				<DashboardBreadcrumb
+					current={heading}
+					parents={
+						accountSettings || invitations
+							? [{ label: "Organization Management", href: "/dashboard" }]
+							: []
+					}
+				/>
 				<header className="workspace-heading">
-					<h1>
-						{accountSettings
-							? "Account settings"
-							: invitations
-								? "Invitations"
-								: "Organization Management"}
-					</h1>
+					<h1>{heading}</h1>
 				</header>
 				{accountSettings ? (
 					<AccountSettingsPage

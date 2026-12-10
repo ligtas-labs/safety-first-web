@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
@@ -70,7 +71,7 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 			{requests.isPending && (
 				<LoadingState layout="table" message="Loading your requests…" />
 			)}
-			{matching?.length === 0 && <p>No matching requests.</p>}
+			{matching?.length === 0 && <EmptyState title="No matching requests." />}
 			<ul>
 				{matching?.map((request) => (
 					<li key={request.organizationId}>

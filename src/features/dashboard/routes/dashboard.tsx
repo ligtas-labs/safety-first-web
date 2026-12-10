@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import {
 	type FormEvent,
 	type MouseEvent,
@@ -421,11 +421,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							<span className="course-code-value">{selectedCourse.code}</span>
 						</Badge>
 					)}
-					{active && isManager && coursesPage && (
-						<Button onClick={() => openCourseForm()}>
-							<Plus size={16} aria-hidden="true" /> Add course
-						</Button>
-					)}
 				</header>
 				{err && (
 					<p role="alert">
@@ -506,6 +501,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 							catalog={catalog}
 							organizationName={user.organization?.name}
 							canEdit={isManager}
+							onAddCourse={isManager ? () => openCourseForm() : undefined}
 							onOpen={openWorkspaceLink}
 							onCreateClass={isManager ? undefined : openClassForm}
 							onEdit={openCourseForm}

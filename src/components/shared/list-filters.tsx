@@ -22,8 +22,8 @@ export function ListFilters({
 	const [open, setOpen] = useState(false);
 	const mobile = useMobileCatalog();
 	return (
-		<div className="mb-3 flex min-w-0 flex-wrap items-end gap-2">
-			<div className="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-2 lg:max-w-sm">
+		<div className="mb-3 flex min-w-0 flex-wrap items-end gap-2 lg:flex-nowrap">
+			<div className="flex min-w-0 flex-1 items-center gap-2 lg:max-w-sm">
 				<form
 					className="flex min-w-0 flex-1 items-center gap-2"
 					aria-label={label}
@@ -55,19 +55,22 @@ export function ListFilters({
 					<Button
 						type="button"
 						variant="outline"
+						aria-label="Filters"
 						aria-expanded={open}
 						onClick={() => setOpen(!open)}
 					>
-						<SlidersHorizontal aria-hidden="true" /> Filters
+						<SlidersHorizontal aria-hidden="true" />
+						<span className="hidden sm:inline">Filters</span>
 					</Button>
 				)}
 			</div>
 			{options.length > 0 && (!mobile || open) && (
-				<div className="catalog-filter-controls order-last flex w-full flex-wrap items-end gap-2 lg:order-none lg:w-auto">
+				<div className="order-last flex w-full flex-wrap items-end gap-2 lg:order-none lg:w-auto lg:shrink-0 lg:flex-nowrap">
 					{options.map((option) => (
 						<label className="grid gap-1" key={option.name}>
 							{option.label}
 							<select
+								className="h-8 min-w-24 rounded-md border border-border bg-background px-2 text-sm"
 								value={filters[option.name] ?? ""}
 								onChange={(event) => onChange(option.name, event.target.value)}
 							>

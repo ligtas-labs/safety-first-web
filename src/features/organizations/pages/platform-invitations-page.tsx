@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
@@ -39,7 +40,9 @@ export function PlatformInvitationsPage() {
 					onRetry={() => void query.refetch()}
 				/>
 			)}
-			{data?.total === 0 && <p>No matching manager invitations.</p>}
+			{data?.total === 0 && (
+				<EmptyState title="No matching manager invitations." />
+			)}
 			{data && data.total > 0 && (
 				<>
 					<ManagerInvitationInbox

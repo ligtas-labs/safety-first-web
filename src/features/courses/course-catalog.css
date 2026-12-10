@@ -349,11 +349,28 @@
 .catalog-filter-panel:not([hidden]) {
 	display: contents;
 }
+.catalog-toolbar > .catalog-toolbar-row {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+@media (width >= 64rem) {
+	.catalog-toolbar {
+		flex-wrap: nowrap;
+	}
+	.catalog-filter-panel .catalog-toolbar-row {
+		flex: none;
+	}
+	.catalog-filter-panel .catalog-filter-controls {
+		flex-wrap: nowrap;
+	}
+}
 
 @media (width < 64rem) {
 	.catalog-filter-panel:not([hidden]) {
 		display: grid;
 		flex-basis: 100%;
+		order: 1;
 		gap: 0.75rem;
 		padding-block-start: 0.75rem;
 		border-top: 1px solid var(--border);

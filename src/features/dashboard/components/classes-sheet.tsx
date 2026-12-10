@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Archive, Plus, X } from "lucide-react";
 import { type MouseEvent, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
@@ -111,7 +112,9 @@ export function ClassesSheet({
 									}}
 								/>
 							)}
-							{matchingCourses?.length === 0 && <p>No matching courses.</p>}
+							{matchingCourses?.length === 0 && (
+								<EmptyState title="No matching courses." />
+							)}
 							<ul className="classes-sheet-list courses-sheet-list">
 								{matchingCourses?.map((course) => (
 									<li key={course.id}>
@@ -150,7 +153,7 @@ export function ClassesSheet({
 							)}
 							{currentClasses?.length === 0 &&
 								filters.status !== "archived" && (
-									<p>No matching current classes.</p>
+									<EmptyState title="No matching current classes." />
 								)}
 							{Boolean(currentClasses?.length) && (
 								<ul className="classes-sheet-list">

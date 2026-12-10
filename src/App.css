@@ -168,8 +168,12 @@
 }
 .empty-state {
 	display: grid;
-	gap: 0.25rem;
-	padding: 1rem;
+	place-content: center;
+	justify-items: center;
+	min-height: 9rem;
+	gap: 0.5rem;
+	padding: 1.5rem;
+	text-align: center;
 	border: 1px dashed var(--border);
 	border-radius: var(--radius-md);
 	background: var(--muted);
@@ -178,6 +182,7 @@
 
 .empty-state p {
 	margin: 0;
+	max-width: 44ch;
 }
 
 .empty-state .empty-state-title {
@@ -1027,9 +1032,13 @@
 	padding-top: 0.75rem;
 }
 
-.workspace .dashboard-breadcrumb a {
+.workspace .dashboard-breadcrumb a,
+.dashboard-breadcrumb [aria-current="page"] {
 	display: block;
 	padding-block: 0.4rem;
+}
+
+.workspace .dashboard-breadcrumb a {
 	text-decoration: underline;
 	text-underline-offset: 0.2em;
 }
@@ -1037,6 +1046,13 @@
 .dashboard-breadcrumb [aria-current="page"] {
 	color: var(--foreground);
 	font-weight: 600;
+}
+
+@media (width < 64rem) {
+	.dashboard-breadcrumb [aria-current="page"] {
+		align-content: center;
+		min-block-size: 44px;
+	}
 }
 
 .account-settings-grid {

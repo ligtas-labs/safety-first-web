@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button, Card } from "@/components/ui";
@@ -51,7 +52,9 @@ export function TeacherAccess() {
 					onRetry={() => void requests.refetch()}
 				/>
 			)}
-			{items?.length === 0 && <p>No matching teacher requests.</p>}
+			{items?.length === 0 && (
+				<EmptyState title="No matching teacher requests." />
+			)}
 			{selected && (
 				<Card className="grid gap-0 p-0 md:grid-cols-[minmax(15rem,0.85fr)_minmax(0,1.4fr)]">
 					<ul
