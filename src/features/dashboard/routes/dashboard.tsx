@@ -35,6 +35,7 @@ import {
 } from "@/features/organizations";
 import { acceptInvitation } from "@/features/organizations/api/organizations-api";
 import { PlatformOrganizationsPage } from "@/features/organizations/pages/platform-organizations-page";
+import { TeacherSchoolRequest } from "@/features/organizations/pages/teacher-school-request";
 import { usePathname } from "@/hooks/use-pathname";
 import {
 	DashboardLayout,
@@ -183,30 +184,21 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	}
 
 	if (
-		user?.status === "needsOnboarding" &&
-		email &&
-		requestedTeacherSignup(email)
+		(user?.status === "needsOrganization" && teacher) ||
+		(user?.status === "needsOnboarding" &&
+			email &&
+			requestedTeacherSignup(email))
 	) {
-		return (
-			<div className="workspace">
-				<section>
-					<header className="workspace-heading">
-						<h1>Teacher access</h1>
-					</header>
-					<p>
-						Ask your organization administrator to provision this email for
-						teacher access, then sign in again.
-					</p>
-					<Button onClick={signOut}>Sign out</Button>
-				</section>
-			</div>
-		);
+		return <TeacherSchoolRequest signOut={signOut} />;
 	}
 
 	if (user?.status === "platformAdmin")
 		return <PlatformOrganizationsPage signOut={signOut} />;
 
-	if (user?.status === "schoolDisabled") {
+	if (
+		user?.status === "schoolDisabled" ||
+		user?.status === "teacherSuspended"
+	) {
 		return (
 			<main className="workspace">
 				<h1>School access suspended</h1>
@@ -427,10 +419,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 				{user && !active && (
 					<OrganizationSetupPage
-						teacher={teacher}
-						invite={invite}
 						busy={busy}
-						change={change}
 						submitDetails={submitDetails}
 						name={name}
 						organizations={organizations}

@@ -11,8 +11,6 @@ export function getDirectory() {
 }
 
 const organizationQueries = ["account", "organizations", "directory"];
-export const createOrganization = (body: unknown) =>
-	apiCommand("organization", organizationQueries, "POST", body);
 export const updateOrganization = (body: unknown) =>
 	apiCommand("organization", organizationQueries, "PATCH", body);
 export const inviteTeacher = (body: unknown) =>

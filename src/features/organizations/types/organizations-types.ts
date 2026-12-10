@@ -16,4 +16,10 @@ export type Directory = {
 	}[];
 };
 
-type Person = { id: string; displayName: string; role: string };
+type Person = {
+	id: string;
+	displayName: string;
+	role: string;
+	isManager?: boolean;
+	suspendedAt?: string | null;
+};

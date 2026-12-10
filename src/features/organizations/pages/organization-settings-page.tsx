@@ -7,6 +7,7 @@ import { navigate } from "@/lib/client-navigation";
 import { clearFieldError } from "@/lib/forms/form-validation";
 import { inviteTeacher, updateOrganization } from "../api/organizations-api";
 import { OrganizationDirectory } from "../components/organization-directory";
+import { TeacherAccess } from "../components/teacher-access";
 import { OrganizationFields } from "../forms/organization-fields";
 import type { Directory } from "../types/organizations-types";
 export function OrganizationSettingsPage({
@@ -78,6 +79,7 @@ export function OrganizationSettingsPage({
 									Invite teacher
 								</Button>
 							</form>
+							<TeacherAccess people={directory.data.people} />
 							<OrganizationDirectory
 								people={directory.data.people}
 								classes={directory.data.classes}
