@@ -23,7 +23,11 @@ export function ManagerInvitations({
 		queryKey,
 		queryFn: () => api<Invitation[]>(path),
 	});
-	const refresh = () => cache.invalidateQueries({ queryKey });
+	const refresh = () =>
+		Promise.all([
+			cache.invalidateQueries({ queryKey }),
+			cache.invalidateQueries({ queryKey: ["manager-invitation-catalog"] }),
+		]);
 	const send = useMutation({
 		mutationFn: (email: string) => api(path, "POST", { email }),
 		onSettled: refresh,

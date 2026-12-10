@@ -7,6 +7,7 @@ import {
 	GraduationCap,
 	House,
 	Layers,
+	Mail,
 	Menu,
 	TrendingUp,
 	Users,
@@ -102,6 +103,7 @@ export function DashboardLayout({
 					label: "Organization Management",
 					icon: Building2,
 				},
+				{ path: "/invitations", label: "Invitations", icon: Mail },
 			]
 		: teacher
 			? teacherPages.filter(({ path }) => path !== "/organization/settings")
@@ -155,7 +157,7 @@ export function DashboardLayout({
 							className="dashboard-nav-item"
 						>
 							<Icon size={rail ? 25 : 22} aria-hidden="true" />
-							{platformAdmin ? (
+							{platformAdmin && href === "/dashboard" ? (
 								<span>
 									Organization
 									<br />

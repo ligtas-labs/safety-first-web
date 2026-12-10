@@ -196,6 +196,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		return (
 			<PlatformDashboard
 				accountSettings={accountSettings}
+				invitations={path === "/invitations"}
 				name={name}
 				email={email}
 				signOut={signOut}

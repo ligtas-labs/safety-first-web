@@ -1,19 +1,22 @@
-﻿import { useMutation } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { AccountMenu, AccountSettingsPage } from "@/features/account";
 import { DashboardLayout } from "@/layouts/dashboard-layout";
 import { auth } from "@/lib/auth-client";
 import { clearFieldError, formValues } from "@/lib/forms/form-validation";
+import { PlatformInvitationsPage } from "./platform-invitations-page";
 import { PlatformOrganizationsPage } from "./platform-organizations-page";
 
 export function PlatformDashboard({
 	accountSettings,
+	invitations,
 	name,
 	email,
 	signOut,
 	signingOut,
 }: {
 	accountSettings: boolean;
+	invitations: boolean;
 	name: string;
 	email?: string;
 	signOut: () => void;
@@ -34,7 +37,13 @@ export function PlatformDashboard({
 		<DashboardLayout
 			teacher={false}
 			platformAdmin
-			path={accountSettings ? "/account/settings" : "/dashboard"}
+			path={
+				accountSettings
+					? "/account/settings"
+					: invitations
+						? "/invitations"
+						: "/dashboard"
+			}
 			account={(collapsed, container) => (
 				<AccountMenu
 					name={name}
@@ -50,7 +59,13 @@ export function PlatformDashboard({
 		>
 			<div className="workspace">
 				<header className="workspace-heading">
-					<h1>{accountSettings ? "Account settings" : "Organizations"}</h1>
+					<h1>
+						{accountSettings
+							? "Account settings"
+							: invitations
+								? "Invitations"
+								: "Organizations"}
+					</h1>
 				</header>
 				{accountSettings ? (
 					<>
@@ -70,6 +85,8 @@ export function PlatformDashboard({
 							}}
 						/>
 					</>
+				) : invitations ? (
+					<PlatformInvitationsPage />
 				) : (
 					<PlatformOrganizationsPage />
 				)}

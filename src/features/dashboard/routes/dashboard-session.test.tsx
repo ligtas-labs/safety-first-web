@@ -185,6 +185,25 @@ test("superadmins use dashboard navigation and open profile settings from the av
 				limit: 10,
 			};
 		}
+		if (path === "organization/manager-invitations?offset=0&limit=10") {
+			return {
+				items: [
+					{
+						id: "invite",
+						email: "manager@example.test",
+						organizationId: "school",
+						organizationName: "Sample school",
+						organizationDisabled: false,
+						expiresAt: "2026-12-20T12:00:00Z",
+						deliveryFailed: false,
+						status: "pending",
+					},
+				],
+				offset: 0,
+				limit: 10,
+				total: 1,
+			};
+		}
 		return [];
 	});
 	const cache = new QueryClient();
@@ -208,6 +227,14 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	await screen.findByRole("rowheader", { name: "Second school" });
 	expect(
 		screen.getByRole("button", { name: "Reactivate Second school" }),
+	).toBeTruthy();
+	await user.click(screen.getByRole("link", { name: "Invitations" }));
+	await screen.findByRole("heading", { name: "Invitations" });
+	await screen.findByRole("rowheader", { name: "manager@example.test" });
+	expect(
+		screen.getByRole("button", {
+			name: "Revoke invitation for manager@example.test",
+		}),
 	).toBeTruthy();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
 	await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
