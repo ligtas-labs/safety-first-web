@@ -33,6 +33,7 @@ import {
 	OrganizationSettingsPage,
 	OrganizationSetupPage,
 } from "@/features/organizations";
+import { PlatformOrganizationsPage } from "@/features/organizations/pages/platform-organizations-page";
 import { usePathname } from "@/hooks/use-pathname";
 import {
 	DashboardLayout,
@@ -176,6 +177,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			</div>
 		);
 	}
+
+	if (user?.status === "platformAdmin")
+		return <PlatformOrganizationsPage signOut={signOut} />;
 
 	const page = (teacher ? teacherPages : studentPages).find(
 		(item) => item.path === path,
