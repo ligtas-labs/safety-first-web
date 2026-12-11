@@ -142,3 +142,40 @@ test.each([false, true])(
 		}
 	},
 );
+
+test.each([false, true])(
+	"assigned schools offer moderator handover, mobile=%s",
+	async (mobile) => {
+		viewport(mobile);
+		const onInvite = vi.fn();
+		const school = {
+			id: "school",
+			name: "Sample School",
+			description: "",
+			disabledAt: null,
+			activeTeachers: 1,
+			activeStudents: 2,
+			managers: [{ id: "moderator", name: "Current Moderator" }],
+			createdAt: "2026-12-11T00:00:00Z",
+		};
+		render(
+			<PlatformOrganizationsTable
+				schools={[school]}
+				pending={false}
+				onInvite={onInvite}
+				onStatus={vi.fn()}
+			/>,
+		);
+		const user = userEvent.setup();
+		screen.getByRole("button", { name: "Actions for Sample School" }).focus();
+		await user.keyboard("{Enter}");
+		const replacement = await screen.findByRole("menuitem", {
+			name: "Replace Organization Moderator",
+		});
+		expect(
+			screen.queryByRole("menuitem", { name: "Invite Organization Moderator" }),
+		).toBeNull();
+		await user.click(replacement);
+		expect(onInvite).toHaveBeenCalledWith(school);
+	},
+);

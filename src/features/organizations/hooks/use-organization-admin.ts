@@ -28,6 +28,7 @@ export type ManagerInvitation = {
 	organizationId: string;
 	organizationName: string;
 	organizationDisabled: boolean;
+	replacesModeratorId?: string | null;
 	expiresAt: string;
 	sentAt: string;
 	deliveryFailed: boolean;
@@ -101,9 +102,25 @@ export function useInviteManager() {
 	const cache = useQueryClient();
 	return useMutation({
 		onError: notifyError,
-		mutationFn: ({ schoolId, email }: { schoolId: string; email: string }) =>
-			api(`organization/${schoolId}/manager-invitations`, "POST", { email }),
-		onSuccess: () => notify("Invitation sent."),
+		mutationFn: ({
+			schoolId,
+			email,
+			replacesModeratorId,
+		}: {
+			schoolId: string;
+			email: string;
+			replacesModeratorId?: string;
+		}) =>
+			api(`organization/${schoolId}/manager-invitations`, "POST", {
+				email,
+				...(replacesModeratorId ? { replacesModeratorId } : {}),
+			}),
+		onSuccess: (_, { replacesModeratorId }) =>
+			notify(
+				replacesModeratorId
+					? "Replacement invitation sent."
+					: "Invitation sent.",
+			),
 		onSettled: () => cache.invalidateQueries({ queryKey: keys.invitations }),
 	});
 }
@@ -116,7 +133,12 @@ export function useManagerInvitationChange() {
 			const path = `organization/${invitation.organizationId}/manager-invitations`;
 			return action === "Revoke"
 				? api(`${path}/${invitation.id}`, "DELETE")
-				: api(path, "POST", { email: invitation.email });
+				: api(path, "POST", {
+						email: invitation.email,
+						...(invitation.replacesModeratorId
+							? { replacesModeratorId: invitation.replacesModeratorId }
+							: {}),
+					});
 		},
 		onSuccess: (_, { action }) =>
 			notify(

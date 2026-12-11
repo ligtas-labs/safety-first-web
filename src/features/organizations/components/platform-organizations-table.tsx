@@ -80,10 +80,12 @@ export function PlatformOrganizationsTable({
 			label={school.name}
 			disabled={pending}
 			items={[
-				...(!school.managers.length && !school.disabledAt
+				...(!school.disabledAt && school.managers.length <= 1
 					? [
 							{
-								label: "Invite Organization Moderator",
+								label: school.managers.length
+									? "Replace Organization Moderator"
+									: "Invite Organization Moderator",
 								icon: MailPlus,
 								action: () => onInvite(school),
 							},

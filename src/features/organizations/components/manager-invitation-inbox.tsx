@@ -73,7 +73,11 @@ export function ManagerInvitationInbox({
 						<h2 className="break-all text-base font-semibold">
 							{selected.email}
 						</h2>
-						<Badge variant="secondary">Organization Moderator</Badge>
+						<Badge variant="secondary">
+							{selected.replacesModeratorId
+								? "Moderator Handover"
+								: "Organization Moderator"}
+						</Badge>
 					</div>
 				</div>
 				<dl className="grid gap-3 sm:grid-cols-2">

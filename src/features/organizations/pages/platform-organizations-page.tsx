@@ -140,6 +140,7 @@ export function PlatformOrganizationsPage() {
 				dialog={managerDialog}
 				schoolId={inviteSchool?.id}
 				schoolName={inviteSchool?.name}
+				moderator={inviteSchool?.managers[0]}
 				onClose={() => setInviteSchool(undefined)}
 			/>
 			<dialog
