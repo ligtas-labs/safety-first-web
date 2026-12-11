@@ -137,8 +137,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (forbidden) {
 		return (
 			<div className="workspace">
-				<DashboardBreadcrumb current="Access denied" />
-				<h1>Access denied</h1>
+				<DashboardBreadcrumb current="Access Denied" />
+				<h1>Access Denied</h1>
 				<p role="alert">
 					{detail
 						? "You don?t have access to this class."
@@ -165,7 +165,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (invite && user && user.status !== "platformAdmin") {
 		return (
 			<main className="workspace">
-				<h1>School invitation</h1>
+				<h1>School Invitation</h1>
 				<p>Use the verified email address that received the invitation.</p>
 				{message && <p role="status">{message}</p>}
 				<Button
@@ -214,7 +214,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	) {
 		return (
 			<main className="workspace">
-				<h1>School access suspended</h1>
+				<h1>School Access Suspended</h1>
 				<p>Contact your organization manager for help.</p>
 				<Button onClick={signOut}>Sign out</Button>
 			</main>
@@ -256,30 +256,30 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		navigate(event.currentTarget.pathname);
 	}
 
-	let heading = page?.label ?? "Page unavailable";
+	let heading = page?.label ?? "Page Unavailable";
 
 	if (!active) {
 		heading = user
 			? teacher
-				? "Set up your organization"
-				: "Choose your organization"
+				? "Set Up Your Organization"
+				: "Choose Your Organization"
 			: "Account";
 	} else if (classList && !teacher) {
 		heading = "My Classes";
 	} else if (overview || classList) {
 		heading = `Welcome, ${user?.displayName || name}`;
 	} else if (accountSettings) {
-		heading = "Account settings";
+		heading = "Account Settings";
 	} else if (teacher && courseDetail) {
-		heading = selectedCourse?.title ?? "Course details";
+		heading = selectedCourse?.title ?? "Course Details";
 	} else if (detail) {
-		heading = selectedClass?.name ?? "Class details";
+		heading = selectedClass?.name ?? "Class Details";
 	} else if (teacherRequests) {
 		heading = "Requests";
 	} else if (userManagement) {
 		heading = "User Management";
 	} else if (organizationSettings && teacher) {
-		heading = "Organization management";
+		heading = "Organization Management";
 	}
 
 	const breadcrumbParents = [{ label: "Overview", href: "/dashboard" }];
@@ -294,7 +294,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			breadcrumbParents.push({ label: "My Classes", href: "/classes" });
 		} else if (selectedClass?.archived) {
 			breadcrumbParents.push({
-				label: "Archived classes",
+				label: "Archived Classes",
 				href: "/archived-classes",
 			});
 		} else {
@@ -304,7 +304,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					(item) => item.id === selectedClass.courseId,
 				);
 				breadcrumbParents.push({
-					label: course?.title ?? "Course details",
+					label: course?.title ?? "Course Details",
 					href: `/courses/${encodeURIComponent(selectedClass.courseId)}`,
 				});
 			}

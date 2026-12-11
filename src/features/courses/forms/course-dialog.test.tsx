@@ -57,7 +57,7 @@ test("an organization manager can edit a course and dismiss the save notificatio
 	await user.click(
 		row.getByRole("button", { name: "Edit course Safety essentials" }),
 	);
-	const dialog = within(screen.getByRole("dialog", { name: "Edit course" }));
+	const dialog = within(screen.getByRole("dialog", { name: "Edit Course" }));
 	const title = dialog.getByRole("textbox", { name: "Course title" });
 	const code = dialog.getByRole("textbox", { name: /course code/i });
 	expect(title).toHaveProperty("value", "Safety essentials");
@@ -77,7 +77,7 @@ test("an organization manager can edit a course and dismiss the save notificatio
 		await screen.findByRole("link", { name: "Construction safety" }),
 	);
 	const actions = within(
-		await screen.findByRole("complementary", { name: "Course actions" }),
+		await screen.findByRole("complementary", { name: "Course Actions" }),
 	);
 	expect(actions.getByRole("button", { name: "Edit course" })).toBeDefined();
 	expect((await screen.findByText("Course saved.")).getAttribute("role")).toBe(

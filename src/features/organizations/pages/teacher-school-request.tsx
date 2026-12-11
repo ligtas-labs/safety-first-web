@@ -16,7 +16,7 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 	);
 	return (
 		<section className="workspace">
-			<h1>Join a school</h1>
+			<h1>Join a School</h1>
 			<p>Your organization manager will review your request.</p>
 			<form
 				onSubmit={(event) => {
@@ -53,7 +53,7 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 			</form>
 			{schools.error && <p role="alert">{schools.error.message}</p>}
 			{requests.error && <p role="alert">{requests.error.message}</p>}
-			<h2>My join requests</h2>
+			<h2>My Join Requests</h2>
 			<ListFilters
 				label="Search my requests"
 				filters={filters}

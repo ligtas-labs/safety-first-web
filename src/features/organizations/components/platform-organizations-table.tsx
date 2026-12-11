@@ -1,4 +1,4 @@
-﻿import { Ban, Mail, RotateCcw } from "lucide-react";
+import { Ban, Mail, RotateCcw } from "lucide-react";
 import { Badge, Button } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
@@ -107,7 +107,7 @@ export function PlatformOrganizationsTable({
 								</dd>
 							</div>
 							<div>
-								<dt className="mb-1 font-semibold">Active members</dt>
+								<dt className="mb-1 font-semibold">Active Members</dt>
 								<dd>
 									<SeatCounts school={school} />
 								</dd>
@@ -134,10 +134,10 @@ export function PlatformOrganizationsTable({
 				</colgroup>
 				<thead>
 					<tr>
-						<th scope="col">Organization name</th>
+						<th scope="col">Organization Name</th>
 						<th scope="col">Status</th>
 						<th scope="col">Organization Manager</th>
-						<th scope="col">Active members</th>
+						<th scope="col">Active Members</th>
 						<th scope="col">Actions</th>
 					</tr>
 				</thead>

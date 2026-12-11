@@ -20,11 +20,17 @@ test("a manager opens organization settings from the account menu without loadin
 			return {
 				status: "active",
 				role: "teacher",
-				organization: { name: "School", isManager: true },
+				organization: {
+					name: "Central Philippine University",
+					isManager: true,
+				},
 			};
 		if (path === "organization/directory")
 			return {
-				organization: { name: "School", description: "Training" },
+				organization: {
+					name: "Central Philippine University",
+					description: "Training",
+				},
 				classes: [],
 				people: [],
 			};
@@ -65,17 +71,26 @@ test("a manager opens organization settings from the account menu without loadin
 		name: "Welcome, Sample Teacher",
 	});
 	expect(
+		await screen.findByRole("heading", {
+			name: "Central Philippine University Activity",
+		}),
+	).toBeDefined();
+	expect(
 		await screen.findByText("Teacher requests awaiting review"),
 	).toBeDefined();
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
-	await user.click(await screen.findByRole("menuitem", { name: "School" }));
+	await user.click(
+		await screen.findByRole("menuitem", {
+			name: "Central Philippine University",
+		}),
+	);
 	expect(
-		await screen.findByRole("heading", { name: "Organization management" }),
+		await screen.findByRole("heading", { name: "Organization Management" }),
 	).toBeDefined();
 	expect(location.pathname).toBe("/organization/settings");
-	expect(screen.queryByRole("heading", { name: "My classes" })).toBeNull();
+	expect(screen.queryByRole("heading", { name: "My Classes" })).toBeNull();
 	await user.click(screen.getByRole("link", { name: "User Management" }));
 	await screen.findByRole("heading", { name: "User Management" });
 	await screen.findByRole("rowheader", { name: /Sample Student/ });
@@ -83,4 +98,8 @@ test("a manager opens organization settings from the account menu without loadin
 		screen.getByRole("button", { name: "Deactivate Sample Student" }),
 	).toBeDefined();
 	expect(screen.getByRole("button", { name: "Invite teacher" })).toBeDefined();
+	await user.click(screen.getByRole("link", { name: "Requests" }));
+	expect(
+		await screen.findByRole("heading", { name: "Teacher Join Requests" }),
+	).toBeDefined();
 });

@@ -68,7 +68,7 @@ export function StudentsPage({
 				))}
 			{filters.status !== "pending" && classes.isSuccess && (
 				<>
-					<h2>Approved students</h2>
+					<h2>Approved Students</h2>
 					{classes.isSuccess && approvedClasses?.length === 0 && (
 						<EmptyState
 							title="No approved students yet."

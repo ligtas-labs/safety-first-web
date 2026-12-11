@@ -32,7 +32,7 @@ export function CourseDialog({
 			className="class-dialog"
 		>
 			<h2 id="create-course-title">
-				{editingCourse ? "Edit course" : "Create course"}
+				{editingCourse ? "Edit Course" : "Create Course"}
 			</h2>
 			<form
 				key={editingCourse?.id ?? "new"}

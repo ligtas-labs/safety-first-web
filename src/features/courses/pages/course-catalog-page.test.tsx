@@ -104,7 +104,7 @@ test("a teacher opens My Courses and starts a class from a course card without o
 		courseTrail.getByRole("link", { name: "My Courses" }).getAttribute("href"),
 	).toBe("/courses");
 	expect(
-		await screen.findByRole("heading", { name: "Class offerings" }),
+		await screen.findByRole("heading", { name: "Class Offerings" }),
 	).toBeDefined();
 	const classCard = within(await screen.findByRole("article"));
 	expect(classCard.getByText("Stub code")).toBeDefined();
@@ -115,7 +115,7 @@ test("a teacher opens My Courses and starts a class from a course card without o
 	await user.click(
 		screen.getByRole("button", { name: "Create class for this course" }),
 	);
-	const form = within(screen.getByRole("dialog", { name: "Create class" }));
+	const form = within(screen.getByRole("dialog", { name: "Create Class" }));
 	expect(form.getByText("Occupational Safety and Health")).toBeDefined();
 	expect(form.queryByLabelText("Course title")).toBeNull();
 });

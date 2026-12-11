@@ -54,7 +54,7 @@ export function CourseDetailPage({
 						className="course-offerings"
 						aria-labelledby="course-offerings-heading"
 					>
-						<h2 id="course-offerings-heading">Class offerings</h2>
+						<h2 id="course-offerings-heading">Class Offerings</h2>
 						{classes.isPending && (
 							<LoadingState
 								layout="cards"
@@ -88,7 +88,7 @@ export function CourseDetailPage({
 						className="course-actions-card"
 						aria-labelledby="course-actions-heading"
 					>
-						<h2 id="course-actions-heading">Course actions</h2>
+						<h2 id="course-actions-heading">Course Actions</h2>
 						{selectedCourse.unpublished ? (
 							<p>This course is unpublished.</p>
 						) : (

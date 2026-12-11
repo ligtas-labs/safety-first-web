@@ -85,7 +85,7 @@ export function OrganizationDirectory({
 				</div>
 				<div className="directory-card">
 					<h3>
-						Class rosters <small>{rosters.length}</small>
+						Class Rosters <small>{rosters.length}</small>
 					</h3>
 					{rosters.length ? (
 						rosters.map((classroom) => (

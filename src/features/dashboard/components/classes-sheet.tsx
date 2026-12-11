@@ -57,7 +57,7 @@ export function ClassesSheet({
 			<div className="classes-sheet-content">
 				<header className="class-section-heading">
 					<h2 id="classes-sheet-heading">
-						{teacher ? "My Courses" : "My classes"}
+						{teacher ? "My Courses" : "My Classes"}
 					</h2>
 					<Button
 						variant="outline"
@@ -213,7 +213,7 @@ export function ClassesSheet({
 							{Boolean(archived?.length) && (
 								<>
 									<h3 className="classes-sheet-archive-heading">
-										<Archive size={17} aria-hidden="true" /> Archived classes
+										<Archive size={17} aria-hidden="true" /> Archived Classes
 									</h3>
 									<ul className="classes-sheet-list">
 										{archived?.map((classroom) => (

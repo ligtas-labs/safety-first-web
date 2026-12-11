@@ -1,4 +1,4 @@
-﻿import { ArrowRight, Inbox, Mail, Users } from "lucide-react";
+import { ArrowRight, Inbox, Mail, Users } from "lucide-react";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button, Card } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
@@ -11,7 +11,7 @@ export function OrganizationActivity({ name }: { name?: string }) {
 		<section aria-labelledby="organization-activity-heading">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<h2 id="organization-activity-heading" className="font-semibold">
-					{name ? `${name} activity` : "School activity"}
+					{name ? `${name} Activity` : "School Activity"}
 				</h2>
 				<Button variant="outline" onClick={() => navigate("/courses")}>
 					Course catalog

@@ -59,7 +59,7 @@ test.each([true, false])(
 			</QueryClientProvider>,
 		);
 		const actions = within(
-			await screen.findByRole("complementary", { name: "Course actions" }),
+			await screen.findByRole("complementary", { name: "Course Actions" }),
 		);
 		if (!isManager) {
 			expect(

@@ -39,7 +39,7 @@ export function ClassDialog({
 			className="class-dialog"
 		>
 			<h2 id="class-dialog-title">
-				{teacher ? "Create class" : "Request class access"}
+				{teacher ? "Create Class" : "Request Class Access"}
 			</h2>
 			<form
 				id={teacher ? undefined : "class-enrollment-form"}

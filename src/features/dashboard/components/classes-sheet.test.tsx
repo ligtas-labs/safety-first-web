@@ -44,7 +44,7 @@ test.each(["student", "teacher"])(
 			}),
 		).toBeDefined();
 		if (role === "student") {
-			expect(screen.getByRole("heading", { name: "My classes" })).toBeDefined();
+			expect(screen.getByRole("heading", { name: "My Classes" })).toBeDefined();
 		} else {
 			expect(screen.getByRole("button", { name: "My Courses" })).toBeDefined();
 			expect(
@@ -71,7 +71,7 @@ test.each(["student", "teacher"])(
 			breadcrumb.getByRole("link", { name: "Overview" }).getAttribute("href"),
 		).toBe("/dashboard");
 		expect(
-			within(screen.getByRole("region", { name: "Account details" })).getByText(
+			within(screen.getByRole("region", { name: "Account Details" })).getByText(
 				"user@example.test",
 			),
 		).toBeDefined();

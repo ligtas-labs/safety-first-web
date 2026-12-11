@@ -136,7 +136,7 @@ test("a regular teacher sees both roster sections without the organization direc
 	);
 	expect(await screen.findByText("Sam")).toBeDefined();
 	expect(
-		screen.getByRole("heading", { name: "Approved students" }),
+		screen.getByRole("heading", { name: "Approved Students" }),
 	).toBeDefined();
 	expect(screen.getByText("Lee")).toBeDefined();
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");

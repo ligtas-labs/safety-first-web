@@ -63,7 +63,7 @@ export function ClassDetailPage({
 								}
 								onClick={() => setRosterClassId(undefined)}
 							>
-								Class details
+								Class Details
 							</Button>
 							<Button
 								aria-pressed={rosterClassId === selectedClass.id}
@@ -99,9 +99,9 @@ export function ClassDetailPage({
 							>
 								<h2 id="class-workspace-heading">
 									{selectedClass.archived
-										? "Class details"
+										? "Class Details"
 										: teacher
-											? "Class access"
+											? "Class Access"
 											: "Enrollment"}
 								</h2>
 								<ClassCard
@@ -121,7 +121,7 @@ export function ClassDetailPage({
 									className="class-detail-panel class-detail-settings"
 									aria-labelledby="class-republish-heading"
 								>
-									<h2 id="class-republish-heading">Republish class</h2>
+									<h2 id="class-republish-heading">Republish Class</h2>
 									<p>
 										Republishing makes the class active again. Extend the end
 										date if the class has ended.
@@ -157,7 +157,7 @@ export function ClassDetailPage({
 									aria-labelledby="class-settings-heading"
 									key={selectedClass.id}
 								>
-									<h2 id="class-settings-heading">Class settings</h2>
+									<h2 id="class-settings-heading">Class Settings</h2>
 									<form
 										noValidate
 										onInput={(event) => {

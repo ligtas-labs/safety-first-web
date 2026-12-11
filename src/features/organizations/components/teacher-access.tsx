@@ -27,7 +27,7 @@ export function TeacherAccess() {
 	return (
 		<section aria-labelledby="teacher-requests-heading" id="teacher-requests">
 			<h2 id="teacher-requests-heading" className="mb-3 font-semibold">
-				Teacher join requests
+				Teacher Join Requests
 			</h2>
 			<ListFilters
 				label="Search teacher requests"

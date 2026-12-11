@@ -62,9 +62,9 @@ test("class creation sends the date range and the legacy term label", async () =
 		screen.getByRole("complementary", { name: "My Courses" }),
 	);
 	expect(
-		coursesSheet.queryByRole("heading", { name: "Archived classes" }),
+		coursesSheet.queryByRole("heading", { name: "Archived Classes" }),
 	).toBeNull();
-	expect(screen.getByRole("link", { name: "Archived classes" })).toBeDefined();
+	expect(screen.getByRole("link", { name: "Archived Classes" })).toBeDefined();
 	expect(coursesSheet.queryByRole("button", { name: "Add course" })).toBeNull();
 	await screen.findByRole("link", { name: "December class ENGG 1030" });
 	await user.click(screen.getByRole("button", { name: "View all courses" }));
@@ -78,7 +78,7 @@ test("class creation sends the date range and the legacy term label", async () =
 	fireEvent.change(screen.getByLabelText("End date"), {
 		target: { value: "2026-11-30" },
 	});
-	const dialog = within(screen.getByRole("dialog", { name: "Create class" }));
+	const dialog = within(screen.getByRole("dialog", { name: "Create Class" }));
 	await user.click(dialog.getByRole("button", { name: "Create class" }));
 	expect(dialog.getByLabelText("End date").getAttribute("aria-invalid")).toBe(
 		"true",
@@ -95,7 +95,7 @@ test("class creation sends the date range and the legacy term label", async () =
 		target: { value: "2026-12-30" },
 	});
 	await user.click(
-		within(screen.getByRole("dialog", { name: "Create class" })).getByRole(
+		within(screen.getByRole("dialog", { name: "Create Class" })).getByRole(
 			"button",
 			{ name: "Create class" },
 		),
@@ -110,7 +110,7 @@ test("class creation sends the date range and the legacy term label", async () =
 		}),
 	);
 	await waitFor(() =>
-		expect(screen.queryByRole("dialog", { name: "Create class" })).toBeNull(),
+		expect(screen.queryByRole("dialog", { name: "Create Class" })).toBeNull(),
 	);
 	expect(screen.getByRole("status").textContent).toContain("DEMO3401");
 });
@@ -139,7 +139,7 @@ test("shows class code validation beside the input and preserves a rejected code
 		await screen.findByRole("button", { name: "Enter class code" }),
 	);
 	const form = within(
-		screen.getByRole("dialog", { name: "Request class access" }),
+		screen.getByRole("dialog", { name: "Request Class Access" }),
 	);
 	const code = form.getByRole("textbox", { name: "Class code" });
 	await user.type(code, "bad code");
@@ -187,7 +187,7 @@ test("a fresh class draft clears values and inline errors from the previous cour
 
 	render(<CourseActions save={save} />);
 	fireEvent.click(screen.getByRole("button", { name: "Create for A" }));
-	const dialog = within(screen.getByRole("dialog", { name: "Create class" }));
+	const dialog = within(screen.getByRole("dialog", { name: "Create Class" }));
 	const stub = dialog.getByLabelText("Section / stub code (optional)");
 	const start = dialog.getByLabelText("Start date");
 	const end = dialog.getByLabelText("End date");

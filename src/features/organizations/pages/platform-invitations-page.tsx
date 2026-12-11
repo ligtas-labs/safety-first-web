@@ -70,7 +70,7 @@ export function PlatformInvitationsPage() {
 				className="class-dialog"
 				aria-labelledby="invitation-confirmation"
 			>
-				<h2 id="invitation-confirmation">{selected?.action} invitation?</h2>
+				<h2 id="invitation-confirmation">{selected?.action} Invitation?</h2>
 				{selected && (
 					<p>
 						{selected.invitation.email} · {selected.invitation.organizationName}

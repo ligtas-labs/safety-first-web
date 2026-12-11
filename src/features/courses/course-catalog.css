@@ -409,7 +409,6 @@
 	font-size: 0.875rem;
 	font-weight: 750;
 	letter-spacing: 0.025em;
-	text-transform: uppercase;
 }
 .catalog-grid-scroll .course-table :is(th, td) + :is(th, td) {
 	border-inline-start: 1px solid var(--border);

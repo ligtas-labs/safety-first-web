@@ -90,7 +90,7 @@ export function OrganizationMembersPage() {
 				className="class-dialog"
 				aria-labelledby="invite-school-teacher"
 			>
-				<h2 id="invite-school-teacher">Invite teacher</h2>
+				<h2 id="invite-school-teacher">Invite Teacher</h2>
 				<form
 					onSubmit={(event) => {
 						event.preventDefault();
@@ -130,7 +130,7 @@ export function OrganizationMembersPage() {
 				aria-labelledby="school-member-access"
 			>
 				<h2 id="school-member-access">
-					{selected?.suspended ? "Restore" : "Deactivate"} school access?
+					{selected?.suspended ? "Restore" : "Deactivate"} School Access?
 				</h2>
 				{selected && <p>{selected.displayName}</p>}
 				{update.error && <p role="alert">{update.error.message}</p>}

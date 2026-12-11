@@ -25,7 +25,7 @@ export function PlatformDashboard({
 	const updateProfile = useUpdateAuthProfile();
 	const role = "Superadmin";
 	const heading = accountSettings
-		? "Account settings"
+		? "Account Settings"
 		: invitations
 			? "Invitations"
 			: "Organization Management";

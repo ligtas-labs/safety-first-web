@@ -28,7 +28,7 @@ export const teacherPages = [
 	overview,
 
 	{ path: "/courses", label: "My Courses", icon: BookOpen },
-	{ path: "/archived-classes", label: "Archived classes", icon: Archive },
+	{ path: "/archived-classes", label: "Archived Classes", icon: Archive },
 
 	{ path: "/organization/settings", label: "Organization", icon: Building2 },
 	{ path: "/students", label: "Students", icon: Users },

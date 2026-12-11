@@ -343,7 +343,7 @@ export function CourseCatalogPage({
 									<thead>
 										<tr>
 											{sortHeader("Course", "title")}
-											{sortHeader("Course code", "code", "course-table-code")}
+											{sortHeader("Course Code", "code", "course-table-code")}
 											{sortHeader("Classes", "classes", "course-table-count")}
 											<th scope="col" className="course-table-actions">
 												Actions

@@ -274,7 +274,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	).toBeTruthy();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
 	await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
-	await screen.findByRole("heading", { name: "Account settings" });
+	await screen.findByRole("heading", { name: "Account Settings" });
 	expect(screen.getByDisplayValue("Platform Admin")).toBeTruthy();
 	expect(screen.getByText("admin@example.test")).toBeTruthy();
 });

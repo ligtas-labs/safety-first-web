@@ -68,7 +68,7 @@ export function AccountSettingsPage({
 			>
 				<CardHeader className="flex flex-row items-center gap-3">
 					<AccountAvatar name={name} size="small" />
-					<h2 id="account-details-heading">Account details</h2>
+					<h2 id="account-details-heading">Account Details</h2>
 				</CardHeader>
 				<CardContent>
 					<dl className="account-details-list">

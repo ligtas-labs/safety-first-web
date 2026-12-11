@@ -95,7 +95,7 @@ export function PlatformOrganizationsPage() {
 				className="class-dialog"
 				aria-labelledby="create-organization-title"
 			>
-				<h2 id="create-organization-title">Create organization</h2>
+				<h2 id="create-organization-title">Create Organization</h2>
 				<form
 					onSubmit={(event) => {
 						event.preventDefault();
@@ -132,7 +132,10 @@ export function PlatformOrganizationsPage() {
 				aria-labelledby="organization-status-title"
 			>
 				<h2 id="organization-status-title">
-					{statusAction} {statusSchool?.name}?
+					{statusSchool?.disabledAt
+						? "Reactivate Organization"
+						: "Disable Organization"}{" "}
+					{statusSchool?.name}?
 				</h2>
 				<p>
 					{statusSchool?.disabledAt

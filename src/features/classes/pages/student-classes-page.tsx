@@ -41,7 +41,7 @@ export function StudentClassesPage({
 		<section aria-labelledby="dashboard-classes-heading">
 			<div className="class-section-heading">
 				<h2 id="dashboard-classes-heading">
-					{classList ? "Current classes" : "My classes"}
+					{classList ? "Current Classes" : "My Classes"}
 				</h2>
 				<div className="desktop-only">
 					<Button variant="outline" onClick={toggleClasses}>
@@ -107,7 +107,7 @@ export function StudentClassesPage({
 			)}
 			{Boolean(requests?.length) && (
 				<div className="mt-4">
-					<h2>Enrollment requests</h2>
+					<h2>Enrollment Requests</h2>
 					<ul className="grid gap-2">
 						{requests?.map((row) => (
 							<li
@@ -125,7 +125,7 @@ export function StudentClassesPage({
 			)}
 			{classList && (!filters.status || filters.status === "archived") && (
 				<div className="mobile-only student-archived-classes">
-					<h2>Archived classes</h2>
+					<h2>Archived Classes</h2>
 					{archivedClasses.isPending && (
 						<LoadingState layout="cards" message="Loading archived classes?" />
 					)}
