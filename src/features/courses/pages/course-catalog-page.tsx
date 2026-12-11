@@ -333,14 +333,18 @@ export function CourseCatalogPage({
 							? "No courses match your search and filters."
 							: filters.unpublished
 								? "No unpublished courses."
-								: "No published courses yet."
+								: canEdit
+									? "No published courses yet."
+									: "No assigned courses yet."
 					}
 					description={
 						filtered
 							? "Clear filters or search by another course name or code."
 							: filters.unpublished
 								? "Courses you unpublish appear here."
-								: "Create a course to start adding class offerings."
+								: canEdit
+									? "Create a course to start adding class offerings."
+									: "Ask your Organization Manager to assign a course."
 					}
 				/>
 			)}

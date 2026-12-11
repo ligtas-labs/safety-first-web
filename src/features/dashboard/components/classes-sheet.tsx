@@ -12,8 +12,8 @@ import { navigate } from "@/lib/client-navigation";
 
 export function ClassesSheet({
 	teacher,
+	showCourses,
 	toggleClasses,
-	setClassesOpen,
 	courses,
 	classes,
 	archivedClasses,
@@ -22,8 +22,8 @@ export function ClassesSheet({
 	openCourseForm,
 }: {
 	teacher: boolean;
+	showCourses?: boolean;
 	toggleClasses: () => void;
-	setClassesOpen: (open: boolean) => void;
 	courses: UseQueryResult<Course[]>;
 	classes: UseQueryResult<ClassRow[]>;
 	archivedClasses: UseQueryResult<ClassRow[]>;
@@ -57,12 +57,12 @@ export function ClassesSheet({
 			<div className="classes-sheet-content">
 				<header className="class-section-heading">
 					<h2 id="classes-sheet-heading">
-						{teacher ? "My Courses" : "My Classes"}
+						{showCourses ? "My Courses" : "My Classes"}
 					</h2>
 					<Button
 						variant="outline"
 						size="icon"
-						aria-label={teacher ? "Close courses" : "Close classes"}
+						aria-label={showCourses ? "Close courses" : "Close classes"}
 						onClick={toggleClasses}
 					>
 						<X aria-hidden="true" />
@@ -70,10 +70,10 @@ export function ClassesSheet({
 				</header>
 				<div className="classes-sheet-scroll">
 					<ListFilters
-						label={teacher ? "Search courses" : "Search classes"}
+						label={showCourses ? "Search courses" : "Search classes"}
 						filters={filters}
 						options={
-							teacher
+							showCourses
 								? undefined
 								: [
 										{
@@ -87,14 +87,13 @@ export function ClassesSheet({
 							setFilters((current) => ({ ...current, [name]: value }))
 						}
 					/>
-					{teacher ? (
+					{showCourses ? (
 						<>
 							<Button
 								variant="link"
 								className="course-text-action"
 								onClick={() => {
-									setClassesOpen(false);
-
+									toggleClasses();
 									navigate("/courses");
 								}}
 							>
@@ -147,7 +146,26 @@ export function ClassesSheet({
 						</>
 					) : (
 						<>
-							<Button onClick={() => openClassForm()}>Enter class code</Button>
+							{teacher ? (
+								<Button
+									variant="link"
+									className="course-text-action"
+									onClick={() => {
+										toggleClasses();
+										navigate(
+											filters.status === "archived"
+												? "/classes/archived"
+												: "/classes",
+										);
+									}}
+								>
+									View all classes
+								</Button>
+							) : (
+								<Button onClick={() => openClassForm()}>
+									Enter class code
+								</Button>
+							)}
 							{classes.isPending && (
 								<LoadingState layout="list" message="Loading classes…" />
 							)}
@@ -159,22 +177,10 @@ export function ClassesSheet({
 								<ul className="classes-sheet-list">
 									{currentClasses?.map((classroom) => (
 										<li key={classroom.id}>
-											{classroom.status === "approved" ? (
+											{teacher || classroom.status === "approved" ? (
 												<a
 													href={`/classes/${encodeURIComponent(classroom.id)}`}
-													onClick={(event) => {
-														if (
-															event.metaKey ||
-															event.ctrlKey ||
-															event.shiftKey ||
-															event.altKey
-														)
-															return;
-
-														event.preventDefault();
-
-														navigate(event.currentTarget.pathname);
-													}}
+													onClick={openWorkspaceLink}
 												>
 													{classroom.name}
 													{!teacher && classroom.teacherName && (
@@ -210,6 +216,21 @@ export function ClassesSheet({
 									))}
 								</ul>
 							)}
+							{filters.status !== "current" && archivedClasses.isPending && (
+								<LoadingState
+									layout="list"
+									message="Loading archived classes..."
+								/>
+							)}
+							{filters.status !== "current" && archivedClasses.isError && (
+								<LoadError
+									message={archivedClasses.error.message}
+									onRetry={() => void archivedClasses.refetch()}
+								/>
+							)}
+							{filters.status === "archived" && archived?.length === 0 && (
+								<EmptyState title="No matching archived classes." />
+							)}
 							{Boolean(archived?.length) && (
 								<>
 									<h3 className="classes-sheet-archive-heading">
@@ -234,7 +255,7 @@ export function ClassesSheet({
 						</>
 					)}
 				</div>
-				{teacher && openCourseForm && (
+				{showCourses && openCourseForm && (
 					<footer className="classes-sheet-footer">
 						<Button
 							variant="link"

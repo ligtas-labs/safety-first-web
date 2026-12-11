@@ -163,10 +163,10 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 	await user.click(
 		within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
 			"link",
-			{ name: "Archived Classes" },
+			{ name: "Archived" },
 		),
 	);
-	expect(location.pathname).toBe("/archived-classes");
+	expect(location.pathname).toBe("/classes/archived");
 	await user.click(
 		await screen.findByRole("link", { name: "View class details" }),
 	);
@@ -226,7 +226,7 @@ test("students can open archived class details without teacher actions", async (
 	);
 	expect(await screen.findByText("Archived · Read-only")).toBeDefined();
 	expect(screen.queryByRole("button", { name: "Republish class" })).toBeNull();
-	expect(screen.queryByRole("link", { name: "Archived Classes" })).toBeNull();
+	expect(screen.queryByRole("link", { name: "Archived" })).toBeNull();
 	expect(
 		screen.queryByRole("button", { name: "Approve enrollment" }),
 	).toBeNull();

@@ -1,5 +1,4 @@
 import {
-	Archive,
 	BookOpen,
 	Building2,
 	ClipboardList,
@@ -28,7 +27,7 @@ export const teacherPages = [
 	overview,
 
 	{ path: "/courses", label: "My Courses", icon: BookOpen },
-	{ path: "/archived-classes", label: "Archived Classes", icon: Archive },
+	{ path: "/classes", label: "My Classes", icon: GraduationCap },
 
 	{ path: "/organization/settings", label: "Organization", icon: Building2 },
 	{ path: "/students", label: "Students", icon: Users },
@@ -78,6 +77,7 @@ export function DashboardLayout({
 	path,
 	children,
 	classesPanel,
+	activeSheet,
 	onToggleClasses,
 	account,
 }: {
@@ -87,7 +87,8 @@ export function DashboardLayout({
 	path: string;
 	children: ReactNode;
 	classesPanel?: ReactNode;
-	onToggleClasses?: () => void;
+	onToggleClasses?: (path: "/classes" | "/courses") => void;
+	activeSheet?: "/classes" | "/courses" | null;
 	account: (
 		collapsed: boolean,
 		container?: RefObject<HTMLDialogElement | null>,
@@ -142,11 +143,13 @@ export function DashboardLayout({
 								key={href}
 								type="button"
 								className="dashboard-nav-item"
-								aria-expanded={Boolean(classesPanel)}
-								aria-controls={classesPanel ? "classes-sheet" : undefined}
+								aria-expanded={activeSheet === href}
+								aria-controls={
+									activeSheet === href ? "classes-sheet" : undefined
+								}
 								onClick={() => {
 									drawer.current?.close();
-									onToggleClasses?.();
+									onToggleClasses?.(href);
 								}}
 							>
 								<Icon size={rail ? 25 : 22} aria-hidden="true" />
@@ -171,7 +174,8 @@ export function DashboardLayout({
 									return;
 								event.preventDefault();
 								if (drawer.current?.open) drawer.current.close();
-								navigate(href);
+								if (teacher && workspaceLink) onToggleClasses?.(href);
+								else navigate(href);
 							}}
 							className="dashboard-nav-item"
 						>

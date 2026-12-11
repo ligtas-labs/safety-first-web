@@ -64,7 +64,8 @@ test("class creation sends the date range and the legacy term label", async () =
 	expect(
 		coursesSheet.queryByRole("heading", { name: "Archived Classes" }),
 	).toBeNull();
-	expect(screen.getByRole("link", { name: "Archived Classes" })).toBeDefined();
+	expect(screen.queryByRole("link", { name: "Archived Classes" })).toBeNull();
+	expect(screen.getByRole("button", { name: "My Classes" })).toBeDefined();
 	expect(coursesSheet.queryByRole("button", { name: "Add course" })).toBeNull();
 	await screen.findByRole("link", { name: "December class ENGG 1030" });
 	await user.click(screen.getByRole("button", { name: "View all courses" }));

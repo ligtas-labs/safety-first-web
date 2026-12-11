@@ -1,4 +1,5 @@
 import {
+	BookOpen,
 	CalendarDays,
 	Circle,
 	Shield,
@@ -61,6 +62,7 @@ export function SchoolMembersTable({
 	sort,
 	onSort,
 	onSelect,
+	onAssignCourses,
 	onBulkStatus,
 }: {
 	members: Member[];
@@ -68,6 +70,7 @@ export function SchoolMembersTable({
 	sort?: CatalogSort;
 	onSort?: (key: string) => void;
 	onSelect: (member: Member) => void;
+	onAssignCourses?: (member: Member) => void;
 	onBulkStatus?: (ids: string[], disabled: boolean) => Promise<boolean>;
 }) {
 	const mobile = useMobileCatalog();
@@ -88,6 +91,15 @@ export function SchoolMembersTable({
 				label={member.displayName}
 				disabled={pending}
 				items={[
+					...(member.role === "teacher" && onAssignCourses
+						? [
+								{
+									label: "Assign Courses",
+									icon: BookOpen,
+									action: () => onAssignCourses(member),
+								},
+							]
+						: []),
 					{
 						label: member.suspended ? "Restore Access" : "Deactivate Access",
 						destructive: !member.suspended,

@@ -8,6 +8,7 @@ import { Button, Card, Input } from "@/components/ui";
 import "@/features/courses/course-catalog.css";
 import { ListFilters } from "@/components/shared/list-filters";
 import { SchoolMembersTable } from "../components/school-members-table";
+import { TeacherCoursesDialog } from "../components/teacher-courses-dialog";
 import {
 	type Member,
 	useSchoolMemberChanges,
@@ -16,6 +17,7 @@ import {
 
 export function OrganizationMembersPage() {
 	const [selected, setSelected] = useState<Member>();
+	const [courseTeacher, setCourseTeacher] = useState<Member>();
 	const inviteDialog = useRef<HTMLDialogElement>(null);
 	const accessDialog = useRef<HTMLDialogElement>(null);
 	const {
@@ -102,6 +104,7 @@ export function OrganizationMembersPage() {
 								return false;
 							}
 						}}
+						onAssignCourses={setCourseTeacher}
 						onSelect={(member) => {
 							update.reset();
 							setSelected(member);
@@ -119,6 +122,13 @@ export function OrganizationMembersPage() {
 						onChange={setPage}
 					/>
 				</Card>
+			)}
+			{courseTeacher && (
+				<TeacherCoursesDialog
+					key={courseTeacher.id}
+					teacher={courseTeacher}
+					onClose={() => setCourseTeacher(undefined)}
+				/>
 			)}
 			<dialog
 				ref={inviteDialog}

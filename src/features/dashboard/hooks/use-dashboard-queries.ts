@@ -17,7 +17,13 @@ export function useDashboardQueries(
 		expired,
 		locked,
 		showClasses,
-	}: { expired: boolean; locked: boolean; showClasses: boolean },
+		showCourses,
+	}: {
+		expired: boolean;
+		locked: boolean;
+		showClasses: boolean;
+		showCourses: boolean;
+	},
 ) {
 	const cache = useQueryClient();
 	const { expireSession } = useAuth();
@@ -55,11 +61,11 @@ export function useDashboardQueries(
 	);
 
 	const archivedClasses = useArchivedClasses(
-		active && !locked && (detail || (teacher ? archivePage : showClasses)),
+		active && !locked && (detail || archivePage || showClasses),
 	);
 
 	const courses = useCourses(
-		active && teacher && (showClasses || courseDetail) && !locked,
+		active && teacher && (showCourses || courseDetail) && !locked,
 		isManager,
 	);
 

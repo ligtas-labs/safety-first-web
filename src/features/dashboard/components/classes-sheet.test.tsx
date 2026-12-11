@@ -85,3 +85,70 @@ test.each(["student", "teacher"])(
 		);
 	},
 );
+
+test("teachers can browse assigned courses and active or archived classes in separate sheets", async () => {
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "courses")
+			return [{ id: "assigned", title: "Assigned Safety Course" }];
+		if (path === "classes")
+			return [{ id: "active", name: "Active Class", term: "Term 1" }];
+		if (path === "classes?archived=true")
+			return [
+				{
+					id: "archived",
+					name: "Archived Class",
+					term: "Term 1",
+					archived: true,
+				},
+			];
+		return [];
+	});
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
+		</QueryClientProvider>,
+	);
+	await user.click(await screen.findByRole("button", { name: "My Courses" }));
+	const courses = within(
+		await screen.findByRole("complementary", { name: "My Courses" }),
+	);
+	expect(
+		await courses.findByRole("link", { name: "Assigned Safety Course" }),
+	).toBeDefined();
+
+	await user.click(screen.getByRole("button", { name: "My Classes" }));
+	const classes = within(
+		await screen.findByRole("complementary", { name: "My Classes" }),
+	);
+	expect(
+		await classes.findByRole("link", { name: /Active Class/ }),
+	).toBeDefined();
+	expect(
+		await classes.findByRole("link", { name: /Archived Class/ }),
+	).toBeDefined();
+	expect(
+		screen.queryByRole("complementary", { name: "My Courses" }),
+	).toBeNull();
+	await user.click(classes.getByRole("button", { name: "View all classes" }));
+	await screen.findByRole("heading", { name: "My Classes" });
+	expect(location.pathname).toBe("/classes");
+	await user.click(
+		within(screen.getByRole("navigation", { name: "Class status" })).getByRole(
+			"link",
+			{ name: "Archived" },
+		),
+	);
+	expect(location.pathname).toBe("/classes/archived");
+	expect(
+		await screen.findByRole("heading", { name: "Archived Class" }),
+	).toBeDefined();
+});

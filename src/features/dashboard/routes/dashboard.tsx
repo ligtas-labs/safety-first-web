@@ -16,10 +16,10 @@ import {
 	updateAccount,
 } from "@/features/account";
 import {
-	ArchivedClassesPage,
 	ClassDetailPage,
 	ClassDialog,
 	StudentClassesPage,
+	TeacherClassesPage,
 	useClassDialog,
 } from "@/features/classes";
 import {
@@ -73,8 +73,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		archivePage,
 		courseDetail,
 	} = route;
-	const [classesOpen, setClassesOpen] = useState(false);
-	const showClasses = classesOpen || classList;
+	const [sheet, setSheet] = useState<"/classes" | "/courses" | null>(null);
+	const showClasses = sheet === "/classes" || classList;
+	const showCourses = sheet === "/courses";
 	const {
 		busy,
 		change,
@@ -98,7 +99,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		err,
 		unauthorized,
 		forbidden,
-	} = useDashboardQueries(route, { expired, locked, showClasses });
+	} = useDashboardQueries(route, { expired, locked, showClasses, showCourses });
 	const active = user?.status === "active";
 	useErrorToast(
 		unauthorized
@@ -121,12 +122,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const [rosterClassId, setRosterClassId] = useState<string>();
 
 	useEffect(() => {
-		if (!active || !teacher || !classList || err) return;
-
-		history.replaceState(history.state, "", "/courses");
-
-		window.dispatchEvent(new PopStateEvent("popstate"));
-	}, [active, classList, err, teacher]);
+		if (active && teacher && path === "/archived-classes")
+			navigate("/classes/archived", { replace: true });
+	}, [active, path, teacher]);
 
 	const changeCoursePublication = useCoursePublication(
 		change,
@@ -225,7 +223,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			return;
 
 		event.preventDefault();
-
+		setSheet(null);
 		navigate(event.currentTarget.pathname);
 	}
 
@@ -237,7 +235,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				? "Set Up Your Organization"
 				: "Choose Your Organization"
 			: "Account";
-	} else if (classList && !teacher) {
+	} else if (classList || (teacher && archivePage)) {
 		heading = "My Classes";
 	} else if (overview || classList) {
 		heading = `Welcome, ${user?.displayName || name}`;
@@ -263,27 +261,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	} else if (teacher && courseDetail) {
 		breadcrumbParents.push({ label: "My Courses", href: "/courses" });
 	} else if (detail) {
-		if (!teacher) {
-			breadcrumbParents.push({ label: "My Classes", href: "/classes" });
-		} else if (selectedClass?.archived) {
-			breadcrumbParents.push({
-				label: "Archived Classes",
-				href: "/archived-classes",
-			});
-		} else {
-			breadcrumbParents.push({ label: "My Courses", href: "/courses" });
-			if (selectedClass?.courseId) {
-				const course = courses.data?.find(
-					(item) => item.id === selectedClass.courseId,
-				);
-				breadcrumbParents.push({
-					label: course?.title ?? "Course Details",
-					href: `/courses/${encodeURIComponent(selectedClass.courseId)}`,
-				});
-			}
+		breadcrumbParents.push({ label: "My Classes", href: "/classes" });
+		if (teacher && selectedClass?.archived) {
+			breadcrumbParents.push({ label: "Archived", href: "/classes/archived" });
 		}
-	} else if (classList && !teacher) {
-		breadcrumbCurrent = "My Classes";
 	}
 
 	function submitDetails(
@@ -297,16 +278,16 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		if (body) void change(command(body), done);
 	}
 
-	function toggleClasses() {
-		if (classList) {
-			setClassesOpen(false);
+	const activeSheet = sheet ?? (!teacher && classList ? "/classes" : null);
 
-			navigate("/dashboard");
+	function closeSheet() {
+		setSheet(null);
+		if (!teacher && classList) navigate("/dashboard");
+	}
 
-			return;
-		}
-
-		setClassesOpen((open) => !open);
+	function toggleClasses(next: "/classes" | "/courses" = "/classes") {
+		if (activeSheet === next) closeSheet();
+		else setSheet(next);
 	}
 
 	const accountRole = isManager
@@ -341,13 +322,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			teacher={teacher}
 			organizationManager={isManager}
 			path={overview ? "/dashboard" : path}
+			activeSheet={activeSheet}
 			onToggleClasses={active && !isManager ? toggleClasses : undefined}
 			classesPanel={
-				active && !isManager && showClasses ? (
+				active && !isManager && activeSheet ? (
 					<ClassesSheet
+						key={activeSheet}
 						teacher={teacher}
-						toggleClasses={toggleClasses}
-						setClassesOpen={setClassesOpen}
+						showCourses={activeSheet === "/courses"}
+						toggleClasses={closeSheet}
 						courses={courses}
 						classes={classes}
 						archivedClasses={archivedClasses}
@@ -454,8 +437,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						submitDetails={submitDetails}
 					/>
 				)}
-				{active && teacher && !isManager && archivePage && (
-					<ArchivedClassesPage archivedClasses={archivedClasses} />
+				{active && teacher && !isManager && (classList || archivePage) && (
+					<TeacherClassesPage
+						key={archivePage ? "archived" : "active"}
+						classes={archivePage ? archivedClasses : classes}
+						archived={archivePage}
+						onOpen={openWorkspaceLink}
+					/>
 				)}
 				{active && teacher && coursesPage && (
 					<Suspense

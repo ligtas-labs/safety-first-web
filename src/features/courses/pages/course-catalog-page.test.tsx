@@ -16,8 +16,8 @@ vi.mock(
 	async () => (await import("@/test/auth-client-fixture")).authClientMock,
 );
 
-test("redirects the old teacher classes route to My Courses", async () => {
-	history.replaceState(null, "", "/classes");
+test("redirects the old archived classes route into My Classes", async () => {
+	history.replaceState(null, "", "/archived-classes");
 	mocks.api.mockImplementation(async (path) =>
 		path === "account"
 			? { status: "active", role: "teacher", organization: { name: "School" } }
@@ -34,9 +34,9 @@ test("redirects the old teacher classes route to My Courses", async () => {
 			</Notifications>
 		</QueryClientProvider>,
 	);
-	await waitFor(() => expect(location.pathname).toBe("/courses"));
+	await waitFor(() => expect(location.pathname).toBe("/classes/archived"));
 	expect(
-		await screen.findByRole("heading", { name: "My Courses" }),
+		await screen.findByRole("heading", { name: "My Classes" }),
 	).toBeDefined();
 });
 
