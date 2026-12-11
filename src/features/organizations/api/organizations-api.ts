@@ -27,7 +27,7 @@ export const acceptInvitation = (token: string) =>
 export type InvitationPreview = {
 	email: string;
 	organizationName: string;
-	role: "teacher" | "organization manager";
+	role: "Teacher" | "Organization Moderator";
 	accepted: boolean;
 };
 

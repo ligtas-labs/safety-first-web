@@ -70,8 +70,8 @@ test.each(["classes", "organization/details"])(
 			if (path.startsWith("courses/catalog?")) return catalogFixture(path, []);
 			return {
 				status: "active",
-				role: "teacher",
-				organization: { isManager: true },
+				role: isClasses ? "teacher" : "organization_moderator",
+				organization: { isManager: !isClasses },
 			};
 		});
 		render(
@@ -269,10 +269,10 @@ test("superadmins land in Organization Management and open profile settings from
 	);
 	await user.click(
 		await screen.findByRole("menuitem", {
-			name: "Invite Organization Manager",
+			name: "Invite Organization Moderator",
 		}),
 	);
-	await screen.findByRole("dialog", { name: "Invite Organization Manager" });
+	await screen.findByRole("dialog", { name: "Invite Organization Moderator" });
 	expect(screen.getByRole("button", { name: "Send invitation" })).toBeDefined();
 	await user.click(screen.getByRole("button", { name: "Close" }));
 	await user.click(screen.getByRole("button", { name: "Next page" }));

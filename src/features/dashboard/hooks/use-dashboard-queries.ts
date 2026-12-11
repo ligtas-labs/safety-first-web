@@ -45,14 +45,20 @@ export function useDashboardQueries(
 
 	const teacher = user?.role === "teacher";
 
-	const isManager = !!user?.organization?.isManager;
+	const isManager = user?.role === "organization_moderator";
 
 	const organizations = useOrganizations(
-		!!user && !active && !teacher && user.status !== "platformAdmin" && !locked,
+		!!user &&
+			!active &&
+			!teacher &&
+			!isManager &&
+			user.status !== "platformAdmin" &&
+			!locked,
 	);
 
 	const classes = useClasses(
 		active &&
+			!isManager &&
 			(detail ||
 				showClasses ||
 				overview ||
@@ -61,18 +67,23 @@ export function useDashboardQueries(
 	);
 
 	const archivedClasses = useArchivedClasses(
-		active && !locked && (detail || archivePage || showClasses),
+		active && !isManager && !locked && (detail || archivePage || showClasses),
 	);
 
 	const courses = useCourses(
-		active && teacher && (showCourses || courseDetail) && !locked,
+		active &&
+			(teacher || isManager) &&
+			(showCourses || courseDetail) &&
+			!locked,
 		isManager,
 	);
 
-	const catalog = useCourseCatalog(active && teacher && coursesPage && !locked);
+	const catalog = useCourseCatalog(
+		active && (teacher || isManager) && coursesPage && !locked,
+	);
 
 	const organizationDetails = useOrganizationDetails(
-		teacher && organizationSettings && isManager && !locked,
+		organizationSettings && isManager && !locked,
 	);
 
 	const errors = [

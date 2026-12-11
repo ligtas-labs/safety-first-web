@@ -83,7 +83,7 @@ export function PlatformOrganizationsTable({
 				...(!school.managers.length && !school.disabledAt
 					? [
 							{
-								label: "Invite Organization Manager",
+								label: "Invite Organization Moderator",
 								icon: MailPlus,
 								action: () => onInvite(school),
 							},
@@ -129,7 +129,7 @@ export function PlatformOrganizationsTable({
 						</div>
 						<dl className="grid gap-3 sm:grid-cols-2">
 							<div>
-								<dt className="mb-1 font-semibold">Organization Manager</dt>
+								<dt className="mb-1 font-semibold">Organization Moderator</dt>
 								<dd>
 									<SchoolManagers school={school} />
 								</dd>
@@ -168,7 +168,7 @@ export function PlatformOrganizationsTable({
 						onSort={onSort}
 					/>
 					<RecordHeader label="Status" icon={Circle} />
-					<RecordHeader label="Organization Manager" icon={UserRound} />
+					<RecordHeader label="Organization Moderator" icon={UserRound} />
 					<RecordHeader label="Active Members" icon={Users} />
 					<RecordHeader
 						label="Created On"

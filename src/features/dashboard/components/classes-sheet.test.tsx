@@ -125,6 +125,7 @@ test("teachers can browse assigned courses and active or archived classes in sep
 		await courses.findByRole("link", { name: "Assigned Safety Course" }),
 	).toBeDefined();
 
+	expect(courses.queryByRole("searchbox")).toBeNull();
 	await user.click(screen.getByRole("button", { name: "My Classes" }));
 	const classes = within(
 		await screen.findByRole("complementary", { name: "My Classes" }),
@@ -134,6 +135,10 @@ test("teachers can browse assigned courses and active or archived classes in sep
 	).toBeDefined();
 	expect(
 		await classes.findByRole("link", { name: /Archived Class/ }),
+	).toBeDefined();
+	expect(classes.queryByRole("searchbox")).toBeNull();
+	expect(
+		classes.getByRole("heading", { name: "Archived Classes" }),
 	).toBeDefined();
 	expect(
 		screen.queryByRole("complementary", { name: "My Courses" }),

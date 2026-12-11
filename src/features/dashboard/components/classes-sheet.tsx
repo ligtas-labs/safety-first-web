@@ -1,8 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Archive, Plus, X } from "lucide-react";
-import { type MouseEvent, useState } from "react";
+import type { MouseEvent } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
-import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
 import type { ClassRow } from "@/features/classes";
@@ -31,23 +30,11 @@ export function ClassesSheet({
 	openClassForm: (course?: Course) => void;
 	openCourseForm?: (course?: Course) => void;
 }) {
-	const [filters, setFilters] = useState<Record<string, string>>({});
-	const term = filters.search?.toLowerCase() ?? "";
-	const matchesClass = (row: ClassRow) =>
-		`${row.name} ${row.courseCode ?? ""} ${row.teacherName ?? ""}`
-			.toLowerCase()
-			.includes(term);
-	const matchingCourses = courses.data?.filter(
-		(course) =>
-			!course.unpublished &&
-			`${course.title} ${course.code ?? ""}`.toLowerCase().includes(term),
+	const publishedCourses = courses.data?.filter(
+		(course) => !course.unpublished,
 	);
-	const currentClasses = classes.data?.filter(
-		(row) => filters.status !== "archived" && matchesClass(row),
-	);
-	const archived = archivedClasses.data?.filter(
-		(row) => filters.status !== "current" && matchesClass(row),
-	);
+	const currentClasses = classes.data;
+	const archived = archivedClasses.data;
 	return (
 		<aside
 			id="classes-sheet"
@@ -69,24 +56,6 @@ export function ClassesSheet({
 					</Button>
 				</header>
 				<div className="classes-sheet-scroll">
-					<ListFilters
-						label={showCourses ? "Search courses" : "Search classes"}
-						filters={filters}
-						options={
-							showCourses
-								? undefined
-								: [
-										{
-											name: "status",
-											label: "Status",
-											values: ["current", "archived"],
-										},
-									]
-						}
-						onChange={(name, value) =>
-							setFilters((current) => ({ ...current, [name]: value }))
-						}
-					/>
 					{showCourses ? (
 						<>
 							<Button
@@ -111,11 +80,11 @@ export function ClassesSheet({
 									}}
 								/>
 							)}
-							{matchingCourses?.length === 0 && (
-								<EmptyState title="No matching courses." />
+							{publishedCourses?.length === 0 && (
+								<EmptyState title="No assigned courses." />
 							)}
 							<ul className="classes-sheet-list courses-sheet-list">
-								{matchingCourses?.map((course) => (
+								{publishedCourses?.map((course) => (
 									<li key={course.id}>
 										<a
 											href={`/courses/${encodeURIComponent(course.id)}`}
@@ -152,11 +121,7 @@ export function ClassesSheet({
 									className="course-text-action"
 									onClick={() => {
 										toggleClasses();
-										navigate(
-											filters.status === "archived"
-												? "/classes/archived"
-												: "/classes",
-										);
+										navigate("/classes");
 									}}
 								>
 									View all classes
@@ -166,13 +131,17 @@ export function ClassesSheet({
 									Enter class code
 								</Button>
 							)}
+							{teacher && (
+								<h3 className="classes-sheet-archive-heading">
+									Active Classes
+								</h3>
+							)}
 							{classes.isPending && (
 								<LoadingState layout="list" message="Loading classes…" />
 							)}
-							{currentClasses?.length === 0 &&
-								filters.status !== "archived" && (
-									<EmptyState title="No matching current classes." />
-								)}
+							{currentClasses?.length === 0 && (
+								<EmptyState title="No active classes." />
+							)}
 							{Boolean(currentClasses?.length) && (
 								<ul className="classes-sheet-list">
 									{currentClasses?.map((classroom) => (
@@ -216,20 +185,17 @@ export function ClassesSheet({
 									))}
 								</ul>
 							)}
-							{filters.status !== "current" && archivedClasses.isPending && (
+							{teacher && archivedClasses.isPending && (
 								<LoadingState
 									layout="list"
 									message="Loading archived classes..."
 								/>
 							)}
-							{filters.status !== "current" && archivedClasses.isError && (
+							{teacher && archivedClasses.isError && (
 								<LoadError
 									message={archivedClasses.error.message}
 									onRetry={() => void archivedClasses.refetch()}
 								/>
-							)}
-							{filters.status === "archived" && archived?.length === 0 && (
-								<EmptyState title="No matching archived classes." />
 							)}
 							{Boolean(archived?.length) && (
 								<>

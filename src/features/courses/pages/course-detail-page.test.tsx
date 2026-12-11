@@ -15,7 +15,7 @@ vi.mock(
 );
 
 test.each([true, false])(
-	"course publishing requires an organization manager (%s)",
+	"course publishing requires an organization moderator (%s)",
 	async (isManager) => {
 		const user = userEvent.setup();
 		const course = { id: "course-1", title: "Site safety" };
@@ -24,7 +24,7 @@ test.each([true, false])(
 			if (path === "account")
 				return {
 					status: "active",
-					role: "teacher",
+					role: isManager ? "organization_moderator" : "teacher",
 					organization: { name: "School", isManager },
 				};
 			if (path === "courses?includeUnpublished=true")

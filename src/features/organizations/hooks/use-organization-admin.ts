@@ -16,7 +16,7 @@ export type Member = {
 	id: string;
 	displayName: string;
 	email: string;
-	role: "teacher" | "student";
+	role: "teacher" | "student" | "organization_moderator";
 	isManager: boolean;
 	suspended: boolean;
 	joinedAt: string;
@@ -262,6 +262,7 @@ export function useTeacherRequestDecision() {
 type Activity = {
 	pendingRequests: number;
 	pendingInvitations: number;
+	pendingInvitationEmails?: string[];
 	activeTeachers: number;
 	activeStudents: number;
 };

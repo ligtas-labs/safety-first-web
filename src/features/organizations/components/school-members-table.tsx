@@ -20,7 +20,7 @@ import {
 	SelectionSummary,
 	useRowSelection,
 } from "@/components/shared/row-selection";
-import { Badge } from "@/components/ui";
+import { Badge, Button } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import type { Member } from "../hooks/use-organization-admin";
@@ -28,7 +28,7 @@ import { OrganizationStatusBadge } from "./organization-status-badge";
 
 function memberRole(member: Member) {
 	return member.isManager
-		? "Organization Manager"
+		? "Organization Moderator"
 		: member.role === "teacher"
 			? "Teacher"
 			: "Student";
@@ -63,6 +63,7 @@ export function SchoolMembersTable({
 	onSort,
 	onSelect,
 	onAssignCourses,
+	onBulkAssignCourses,
 	onBulkStatus,
 }: {
 	members: Member[];
@@ -71,6 +72,7 @@ export function SchoolMembersTable({
 	onSort?: (key: string) => void;
 	onSelect: (member: Member) => void;
 	onAssignCourses?: (member: Member) => void;
+	onBulkAssignCourses?: (members: Member[]) => void;
 	onBulkStatus?: (ids: string[], disabled: boolean) => Promise<boolean>;
 }) {
 	const mobile = useMobileCatalog();
@@ -128,31 +130,51 @@ export function SchoolMembersTable({
 		<SelectionSummary
 			selection={selection}
 			actions={
-				onBulkStatus &&
-				selectedMembers.length > 0 &&
-				[true, false].map((disabled) => {
-					if (!selectedMembers.some((member) => member.suspended !== disabled))
-						return null;
-					const label = disabled ? "Deactivate Selected" : "Restore Selected";
-					const Icon = disabled ? UserX : UserCheck;
-					return (
-						<ConfirmAction
-							key={label}
-							label={label}
-							description={`This will ${disabled ? "deactivate" : "restore"} school access for all ${selectedMembers.length} selected members.`}
-							disabled={pending}
-							compactTrigger={{ icon: <Icon aria-hidden="true" />, label }}
-							onConfirm={() => {
-								void onBulkStatus(
-									selectedMembers.map((member) => member.id),
-									disabled,
-								).then((saved) => {
-									if (saved) selection.clear();
-								});
-							}}
-						/>
-					);
-				})
+				<>
+					{onBulkAssignCourses &&
+						selectedMembers.length > 0 &&
+						selectedMembers.every(
+							(member) => member.role === "teacher" && !member.suspended,
+						) && (
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={pending}
+								onClick={() => onBulkAssignCourses(selectedMembers)}
+							>
+								<BookOpen aria-hidden="true" /> Assign Courses
+							</Button>
+						)}
+					{onBulkStatus &&
+						selectedMembers.length > 0 &&
+						[true, false].map((disabled) => {
+							if (
+								!selectedMembers.some((member) => member.suspended !== disabled)
+							)
+								return null;
+							const label = disabled
+								? "Deactivate Selected"
+								: "Restore Selected";
+							const Icon = disabled ? UserX : UserCheck;
+							return (
+								<ConfirmAction
+									key={label}
+									label={label}
+									description={`This will ${disabled ? "deactivate" : "restore"} school access for all ${selectedMembers.length} selected members.`}
+									disabled={pending}
+									compactTrigger={{ icon: <Icon aria-hidden="true" />, label }}
+									onConfirm={() => {
+										void onBulkStatus(
+											selectedMembers.map((member) => member.id),
+											disabled,
+										).then((saved) => {
+											if (saved) selection.clear();
+										});
+									}}
+								/>
+							);
+						})}
+				</>
 			}
 		/>
 	);

@@ -344,7 +344,7 @@ export function CourseCatalogPage({
 								? "Courses you unpublish appear here."
 								: canEdit
 									? "Create a course to start adding class offerings."
-									: "Ask your Organization Manager to assign a course."
+									: "Ask your Organization Moderator to assign a course."
 					}
 				/>
 			)}

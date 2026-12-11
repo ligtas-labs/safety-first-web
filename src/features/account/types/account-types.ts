@@ -3,7 +3,7 @@ export type Account = {
 
 	id?: string;
 
-	role?: "student" | "teacher";
+	role?: "student" | "teacher" | "organization_moderator";
 
 	displayName?: string;
 

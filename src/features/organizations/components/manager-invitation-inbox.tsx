@@ -26,7 +26,7 @@ export function ManagerInvitationInbox({
 	return (
 		<Card className="grid gap-0 p-0 md:grid-cols-[minmax(15rem,0.85fr)_minmax(0,1.4fr)]">
 			<ul
-				aria-label="Manager invitation inbox"
+				aria-label="Moderator invitation inbox"
 				className="divide-y divide-border border-b border-border md:border-r md:border-b-0"
 			>
 				{invitations.map((invite) => (
@@ -73,7 +73,7 @@ export function ManagerInvitationInbox({
 						<h2 className="break-all text-base font-semibold">
 							{selected.email}
 						</h2>
-						<Badge variant="secondary">Organization Manager</Badge>
+						<Badge variant="secondary">Organization Moderator</Badge>
 					</div>
 				</div>
 				<dl className="grid gap-3 sm:grid-cols-2">

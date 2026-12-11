@@ -273,7 +273,7 @@ test("a manager can unpublish from the course row menu after confirming", async 
 		if (path === "account")
 			return {
 				status: "active",
-				role: "teacher",
+				role: "organization_moderator",
 				organization: { name: "School", isManager: true },
 			};
 		if (path === "courses/course-1/unpublish" && method === "POST") {
@@ -344,7 +344,7 @@ test("mobile catalog groups course filters behind one button", async () => {
 			if (path === "account")
 				return {
 					status: "active",
-					role: "teacher",
+					role: "organization_moderator",
 					organization: { name: "School", isManager: true },
 				};
 			if (path.startsWith("courses/catalog?"))

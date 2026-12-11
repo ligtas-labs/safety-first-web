@@ -186,13 +186,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		return (
 			<main className="workspace">
 				<h1>School Access Suspended</h1>
-				<p>Contact your organization manager for help.</p>
+				<p>Contact your organization moderator for help.</p>
 				<Button onClick={signOut}>Sign out</Button>
 			</main>
 		);
 	}
 
-	const page = (teacher ? teacherPages : studentPages).find(
+	const page = (teacher || isManager ? teacherPages : studentPages).find(
 		(item) => item.path === path,
 	);
 	const userManagement = isManager && path === "/organization/users";
@@ -241,7 +241,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		heading = `Welcome, ${user?.displayName || name}`;
 	} else if (accountSettings) {
 		heading = "Account Settings";
-	} else if (teacher && courseDetail) {
+	} else if (isManager && coursesPage) {
+		heading = "Course Catalog";
+	} else if ((teacher || isManager) && courseDetail) {
 		heading = selectedCourse?.title ?? "Course Details";
 	} else if (detail) {
 		heading = selectedClass?.name ?? "Class Details";
@@ -249,7 +251,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		heading = "Requests";
 	} else if (userManagement) {
 		heading = "User Management";
-	} else if (organizationSettings && teacher) {
+	} else if (organizationSettings && isManager) {
 		heading = "Organization Management";
 	}
 
@@ -258,8 +260,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (!active || overview) {
 		breadcrumbParents.length = 0;
 		if (active) breadcrumbCurrent = "Overview";
-	} else if (teacher && courseDetail) {
-		breadcrumbParents.push({ label: "My Courses", href: "/courses" });
+	} else if ((teacher || isManager) && courseDetail) {
+		breadcrumbParents.push({
+			label: isManager ? "Course Catalog" : "My Courses",
+			href: "/courses",
+		});
 	} else if (detail) {
 		breadcrumbParents.push({ label: "My Classes", href: "/classes" });
 		if (teacher && selectedClass?.archived) {
@@ -291,7 +296,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	}
 
 	const accountRole = isManager
-		? "Organization Manager"
+		? "Organization Moderator"
 		: teacher
 			? "Teacher"
 			: user?.role === "student"
@@ -349,9 +354,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				/>
 				<header
 					className={
-						active && teacher && coursesPage
+						active && (teacher || isManager) && coursesPage
 							? "workspace-heading course-catalog-heading"
-							: active && teacher && courseDetail
+							: active && (teacher || isManager) && courseDetail
 								? "workspace-heading course-detail-heading workspace-detail-title"
 								: detail
 									? "workspace-heading workspace-detail-title"
@@ -361,22 +366,25 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					<h1
 						id="workspace-page-heading"
 						title={
-							active && teacher && courseDetail
+							active && (teacher || isManager) && courseDetail
 								? selectedCourse?.title
 								: undefined
 						}
 					>
 						{heading}
 					</h1>
-					{active && teacher && courseDetail && selectedCourse?.code && (
-						<Badge
-							variant="secondary"
-							className="course-detail-code"
-							title={selectedCourse.code}
-						>
-							<span className="course-code-value">{selectedCourse.code}</span>
-						</Badge>
-					)}
+					{active &&
+						(teacher || isManager) &&
+						courseDetail &&
+						selectedCourse?.code && (
+							<Badge
+								variant="secondary"
+								className="course-detail-code"
+								title={selectedCourse.code}
+							>
+								<span className="course-code-value">{selectedCourse.code}</span>
+							</Badge>
+						)}
 				</header>
 				{err && (
 					<p role="alert">
@@ -429,7 +437,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active && isManager && overview && (
 					<OrganizationActivity name={user.organization?.name} />
 				)}
-				{active && organizationSettings && teacher && (
+				{active && organizationSettings && isManager && (
 					<OrganizationSettingsPage
 						busy={busy}
 						organizationDetails={organizationDetails}
@@ -445,7 +453,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						onOpen={openWorkspaceLink}
 					/>
 				)}
-				{active && teacher && coursesPage && (
+				{active && (teacher || isManager) && coursesPage && (
 					<Suspense
 						fallback={
 							<LoadingState
@@ -478,7 +486,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						/>
 					</Suspense>
 				)}
-				{active && teacher && courseDetail && (
+				{active && (teacher || isManager) && courseDetail && (
 					<CourseDetailPage
 						courses={courses}
 						classes={classes}
@@ -493,7 +501,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						}
 					/>
 				)}
-				{active && !teacher && (overview || classList) && (
+				{active && !teacher && !isManager && (overview || classList) && (
 					<StudentClassesPage
 						classes={classes}
 						archivedClasses={archivedClasses}
@@ -511,7 +519,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						busy={busy}
 					/>
 				)}
-				{active && teacher && (
+				{active && isManager && (
 					<CourseDialog {...courseDialogProps} change={change} busy={busy} />
 				)}
 				{active && studentsPage && teacher && !isManager && (
@@ -534,7 +542,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active &&
 					!overview &&
 					!detail &&
-					!(teacher && courseDetail) &&
+					!((teacher || isManager) && courseDetail) &&
 					!accountSettings &&
 					!userManagement &&
 					!teacherRequests &&

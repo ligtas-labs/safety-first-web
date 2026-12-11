@@ -18,7 +18,7 @@ export function PlatformInvitationsPage() {
 	const change = useManagerInvitationChange();
 	const data = query.data;
 	return (
-		<section className="course-catalog-page" aria-label="Manager invitations">
+		<section className="course-catalog-page" aria-label="Moderator invitations">
 			<ListFilters
 				label="Search by email or organization"
 				filters={filters}
@@ -44,7 +44,7 @@ export function PlatformInvitationsPage() {
 				/>
 			)}
 			{data?.total === 0 && (
-				<EmptyState title="No matching manager invitations." />
+				<EmptyState title="No matching moderator invitations." />
 			)}
 			{data && data.total > 0 && (
 				<>

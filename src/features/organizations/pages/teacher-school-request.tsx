@@ -18,7 +18,7 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 	return (
 		<section className="workspace">
 			<h1>Join a School</h1>
-			<p>Your organization manager will review your request.</p>
+			<p>Your organization moderator will review your request.</p>
 			<form
 				onSubmit={(event) => {
 					event.preventDefault();

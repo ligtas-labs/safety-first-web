@@ -49,7 +49,7 @@ export function OrganizationSettingsPage({
 				</>
 			) : (
 				<section>
-					<p>Only organization managers can access these settings.</p>
+					<p>Only organization moderators can access these settings.</p>
 				</section>
 			)}
 		</>

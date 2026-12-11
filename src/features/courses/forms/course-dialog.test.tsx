@@ -15,7 +15,7 @@ vi.mock(
 	async () => (await import("@/test/auth-client-fixture")).authClientMock,
 );
 
-test("an organization manager can edit a course and dismiss the save notification", async () => {
+test("an organization moderator can edit a course and dismiss the save notification", async () => {
 	const course = {
 		id: "course-1",
 		title: "Safety essentials",
@@ -24,7 +24,7 @@ test("an organization manager can edit a course and dismiss the save notificatio
 	mocks.api.mockImplementation(async (path, method, body) => {
 		if (path === "account")
 			return {
-				role: "teacher",
+				role: "organization_moderator",
 				status: "active",
 				organization: { name: "School", isManager: true },
 			};

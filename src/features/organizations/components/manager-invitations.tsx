@@ -24,8 +24,10 @@ export function ManagerInvitationDialog({
 				onClose();
 			}}
 		>
-			<h2 id="invite-manager-title">Invite Organization Manager</h2>
-			<p className="mb-3">{schoolName}</p>
+			<h2 id="invite-manager-title">Invite Organization Moderator</h2>
+			<p className="mb-3 break-words text-muted-foreground">
+				Invite an Organization Moderator for {schoolName}.
+			</p>
 			<form
 				key={schoolId}
 				onSubmit={(event) => {
@@ -40,7 +42,7 @@ export function ManagerInvitationDialog({
 				}}
 			>
 				<div>
-					<label htmlFor="manager-invitation-email">Manager email</label>
+					<label htmlFor="manager-invitation-email">Moderator email</label>
 					<Input
 						id="manager-invitation-email"
 						name="email"

@@ -8,7 +8,10 @@ import { Button, Card, Input } from "@/components/ui";
 import "@/features/courses/course-catalog.css";
 import { ListFilters } from "@/components/shared/list-filters";
 import { SchoolMembersTable } from "../components/school-members-table";
-import { TeacherCoursesDialog } from "../components/teacher-courses-dialog";
+import {
+	BulkTeacherCoursesDialog,
+	TeacherCoursesDialog,
+} from "../components/teacher-courses-dialog";
 import {
 	type Member,
 	useSchoolMemberChanges,
@@ -17,6 +20,7 @@ import {
 
 export function OrganizationMembersPage() {
 	const [selected, setSelected] = useState<Member>();
+	const [bulkCourseTeachers, setBulkCourseTeachers] = useState<Member[]>();
 	const [courseTeacher, setCourseTeacher] = useState<Member>();
 	const inviteDialog = useRef<HTMLDialogElement>(null);
 	const accessDialog = useRef<HTMLDialogElement>(null);
@@ -105,6 +109,7 @@ export function OrganizationMembersPage() {
 							}
 						}}
 						onAssignCourses={setCourseTeacher}
+						onBulkAssignCourses={setBulkCourseTeachers}
 						onSelect={(member) => {
 							update.reset();
 							setSelected(member);
@@ -122,6 +127,12 @@ export function OrganizationMembersPage() {
 						onChange={setPage}
 					/>
 				</Card>
+			)}
+			{bulkCourseTeachers && (
+				<BulkTeacherCoursesDialog
+					teachers={bulkCourseTeachers}
+					onClose={() => setBulkCourseTeachers(undefined)}
+				/>
 			)}
 			{courseTeacher && (
 				<TeacherCoursesDialog

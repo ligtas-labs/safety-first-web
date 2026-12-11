@@ -22,7 +22,7 @@ test("a manager opens organization settings from the account menu without loadin
 		if (path === "account")
 			return {
 				status: "active",
-				role: "teacher",
+				role: "organization_moderator",
 				organization: {
 					name: "Central Philippine University",
 					isManager: true,

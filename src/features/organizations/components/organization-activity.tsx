@@ -13,9 +13,6 @@ export function OrganizationActivity({ name }: { name?: string }) {
 				<h2 id="organization-activity-heading" className="font-semibold">
 					{name ? `${name} Activity` : "School Activity"}
 				</h2>
-				<Button variant="outline" onClick={() => navigate("/courses")}>
-					Course catalog
-				</Button>
 			</div>
 			{activity.isPending && (
 				<LoadingState layout="activity" message="Loading school activity…" />
@@ -44,6 +41,28 @@ export function OrganizationActivity({ name }: { name?: string }) {
 						<Mail size={18} aria-hidden="true" />
 						<p className="text-xl font-semibold">{data.pendingInvitations}</p>
 						<p>Teacher invitations awaiting acceptance</p>
+						{!!data.pendingInvitationEmails?.length && (
+							<details className="text-sm">
+								<summary className="cursor-pointer font-medium">
+									View pending recipients
+								</summary>
+								<ul className="mt-2 space-y-1 text-muted-foreground">
+									{data.pendingInvitationEmails.map((email) => (
+										<li key={email} className="break-all">
+											{email}
+										</li>
+									))}
+								</ul>
+								{data.pendingInvitations >
+									data.pendingInvitationEmails.length && (
+									<p className="mt-1 text-muted-foreground">
+										{data.pendingInvitations -
+											data.pendingInvitationEmails.length}{" "}
+										more pending
+									</p>
+								)}
+							</details>
+						)}
 					</Card>
 					<Card className="gap-2 px-4">
 						<Users size={18} aria-hidden="true" />
