@@ -9,7 +9,7 @@ export function OrganizationFields({
 	return (
 		<>
 			<div>
-				<label htmlFor="dashboard-field-1">Organization name</label>
+				<label htmlFor="dashboard-field-1">Organization Name</label>
 				<Input
 					id="dashboard-field-1"
 					required
