@@ -1,4 +1,5 @@
-﻿import type { UseQueryResult } from "@tanstack/react-query";
+import "./teacher-courses-dialog.css";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
@@ -63,10 +64,10 @@ function AssignmentPicker({
 				>
 					{visible.map((course) => (
 						<li key={course.id}>
-							<label className="flex min-h-11 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-muted">
+							<label className="assignment-option min-h-11 cursor-pointer items-center px-3 py-2 hover:bg-muted">
 								<input
 									type="checkbox"
-									className="size-4 shrink-0"
+									className="shrink-0"
 									aria-label={`Assign ${course.title}${course.code ? ` (${course.code})` : ""}`}
 									checked={selected.includes(course.id)}
 									disabled={
