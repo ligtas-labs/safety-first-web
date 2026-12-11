@@ -63,7 +63,7 @@ export function InvitationPage() {
 			!valid || !current || ("unavailable" in current && current.unavailable);
 		return (
 			<AuthLayout>
-				<div className="auth-screen">
+				<div className="auth-screen auth-invitation">
 					<h1>
 						{unavailable
 							? "Invitation unavailable"
@@ -126,23 +126,32 @@ export function InvitationPage() {
 
 	return (
 		<AuthLayout>
-			<div className="auth-screen">
+			<div className="auth-screen auth-invitation">
 				<h1>You’re invited</h1>
 				<p className="auth-description">
 					{matchingAccount
 						? `Join ${invitation.organizationName} as a ${invitation.role}.`
 						: "Sign out and use the email address that received this invitation."}
 				</p>
-				<label htmlFor="invited-email">Invited email</label>
-				<Input
-					id="invited-email"
-					type="email"
-					value={invitation.email}
-					readOnly
-				/>
-				<Button disabled={busy} onClick={() => void continueInvitation()}>
-					{matchingAccount ? "Accept invitation" : "Use the invited account"}
-				</Button>
+				<form
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (!busy) void continueInvitation();
+					}}
+				>
+					<div className="grid gap-2">
+						<label htmlFor="invited-email">Invited email</label>
+						<Input
+							id="invited-email"
+							type="email"
+							value={invitation.email}
+							readOnly
+						/>
+					</div>
+					<Button className="auth-submit" type="submit" disabled={busy}>
+						{matchingAccount ? "Accept invitation" : "Use the invited account"}
+					</Button>
+				</form>
 			</div>
 		</AuthLayout>
 	);

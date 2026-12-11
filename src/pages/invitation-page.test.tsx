@@ -44,10 +44,7 @@ test("an invitation pre-fills the email and requires a verification code after p
 		}),
 	);
 	await user.type(screen.getByLabelText(/^Password$/), "teacher-pass123");
-	await user.type(
-		screen.getByLabelText(/^Confirm password$/i),
-		"teacher-pass123",
-	);
+	await user.type(screen.getByLabelText("Confirm Password"), "teacher-pass123");
 	await user.click(
 		screen.getByRole("button", { name: "Send verification code" }),
 	);

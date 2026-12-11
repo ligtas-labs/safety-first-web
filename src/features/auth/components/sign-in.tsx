@@ -84,7 +84,10 @@ export function SignIn(options: SignInFlowOptions) {
 
 	return (
 		<AuthLayout>
-			<div className="auth-screen" key={screen}>
+			<div
+				className={invitation ? "auth-screen auth-invitation" : "auth-screen"}
+				key={screen}
+			>
 				{mode !== "signin" && !invitation && (
 					<div className="auth-back">
 						{accountLink("signin", "Back to sign in", true)}
@@ -292,6 +295,9 @@ export function SignIn(options: SignInFlowOptions) {
 								<PasswordField
 									current={false}
 									confirmation
+									confirmationLabel={
+										invitation ? "Confirm Password" : undefined
+									}
 									value={field.state.value}
 									onChange={field.handleChange}
 									onBlur={field.handleBlur}
