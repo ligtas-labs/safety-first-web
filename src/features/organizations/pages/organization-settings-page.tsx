@@ -27,7 +27,10 @@ export function OrganizationSettingsPage({
 			{isManager ? (
 				<>
 					{organizationDetails.isPending && (
-						<LoadingState layout="form" message="Loading organization…" />
+						<LoadingState
+							layout="organization-form"
+							message="Loading organization…"
+						/>
 					)}
 					{organizationDetails.data && (
 						<section>

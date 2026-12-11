@@ -23,6 +23,7 @@ import {
 } from "@/components/shared/record-table";
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
+import { ApiError } from "@/lib/auth-client";
 import type { getCourseCatalog } from "../api/courses-api";
 import { coursePublication } from "../components/course-publication-action";
 import type { CourseSort } from "../hooks/use-course-catalog";
@@ -36,7 +37,7 @@ export function CourseCatalogPage({
 	updateFilters,
 	loading,
 	pending,
-	failed,
+	failure,
 	onRetry,
 	organizationName,
 	canEdit,
@@ -68,7 +69,7 @@ export function CourseCatalogPage({
 	) => void;
 	loading: boolean;
 	pending: boolean;
-	failed: boolean;
+	failure: Error | null;
 	onRetry: () => void;
 	organizationName?: string;
 	canEdit: boolean;
@@ -312,11 +313,20 @@ export function CourseCatalogPage({
 					</Button>
 				)}
 			</div>
-			{loading && <LoadingState layout="table" message="Loading courses..." />}
-			{failed && !loading && (
-				<LoadError message="Courses could not be loaded." onRetry={onRetry} />
+			{loading && (
+				<LoadingState layout="course-records" message="Loading courses..." />
 			)}
-			{!failed && !pending && data?.total === 0 && offset === 0 && (
+			{failure && !loading && (
+				<LoadError
+					message={
+						failure instanceof ApiError && failure.status === 429
+							? failure.message
+							: "Courses could not be loaded."
+					}
+					onRetry={onRetry}
+				/>
+			)}
+			{!failure && !pending && data?.total === 0 && offset === 0 && (
 				<EmptyState
 					title={
 						filtered

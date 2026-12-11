@@ -66,7 +66,10 @@ export function PlatformOrganizationsPage() {
 				}
 			/>
 			{query.isPending && (
-				<LoadingState layout="table" message="Loading organizations…" />
+				<LoadingState
+					layout="organization-records"
+					message="Loading organizations…"
+				/>
 			)}
 			{query.isError && (
 				<LoadError

@@ -70,7 +70,7 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 				}
 			/>
 			{requests.isPending && (
-				<LoadingState layout="table" message="Loading your requests…" />
+				<LoadingState layout="list" message="Loading your requests…" />
 			)}
 			{matching?.length === 0 && <EmptyState title="No matching requests." />}
 			<ul>

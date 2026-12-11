@@ -32,7 +32,10 @@ export function PlatformInvitationsPage() {
 				onChange={setFilter}
 			/>
 			{query.isPending && (
-				<LoadingState layout="table" message="Loading invitations…" />
+				<LoadingState
+					layout="invitation-inbox"
+					message="Loading invitations…"
+				/>
 			)}
 			{query.isError && (
 				<LoadError

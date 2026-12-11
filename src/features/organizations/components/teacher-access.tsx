@@ -45,7 +45,7 @@ export function TeacherAccess() {
 				}
 			/>
 			{requests.isPending && (
-				<LoadingState layout="table" message="Loading teacher requests…" />
+				<LoadingState layout="inbox" message="Loading teacher requests…" />
 			)}
 			{requests.isError && (
 				<LoadError

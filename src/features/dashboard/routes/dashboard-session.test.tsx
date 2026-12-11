@@ -149,7 +149,7 @@ test.each([
 	expect(cache.getQueryData([key])).toBeUndefined();
 });
 
-test("superadmins use dashboard navigation and open profile settings from the avatar", async () => {
+test("superadmins land in Organization Management and open profile settings from the avatar", async () => {
 	history.replaceState(null, "", "/dashboard");
 	mocks.api.mockImplementation(async (path) => {
 		if (path === "account") return { status: "platformAdmin" };
@@ -233,6 +233,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	);
 
 	await screen.findByRole("heading", { name: "Organization Management" });
+	await waitFor(() => expect(location.pathname).toBe("/organizations"));
 	const schoolRow = within(
 		await screen.findByRole("row", { name: /Sample school/ }),
 	);
@@ -270,6 +271,12 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	).toBeTruthy();
 	await user.click(screen.getByRole("link", { name: "Invitations" }));
 	await screen.findByRole("heading", { name: "Invitations" });
+	expect(location.pathname).toBe("/invitations");
+	expect(
+		within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+			.getByRole("link", { name: "Organization Management" })
+			.getAttribute("href"),
+	).toBe("/organizations");
 	await screen.findByRole("heading", { name: "manager@example.test" });
 	expect(
 		screen.getByRole("button", {

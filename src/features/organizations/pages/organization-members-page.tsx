@@ -72,7 +72,10 @@ export function OrganizationMembersPage() {
 				}
 			/>
 			{members.isPending && (
-				<LoadingState layout="table" message="Loading school members…" />
+				<LoadingState
+					layout="member-records"
+					message="Loading school members…"
+				/>
 			)}
 			{members.isError && (
 				<LoadError

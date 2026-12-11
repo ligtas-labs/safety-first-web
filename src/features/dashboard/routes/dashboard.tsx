@@ -198,8 +198,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (user?.status === "platformAdmin")
 		return (
 			<PlatformDashboard
-				accountSettings={accountSettings}
-				invitations={path === "/invitations"}
+				path={path}
 				name={name}
 				email={email}
 				signOut={signOut}
@@ -488,7 +487,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active && teacher && coursesPage && (
 					<Suspense
 						fallback={
-							<LoadingState layout="table" message="Loading courses..." />
+							<LoadingState
+								layout="course-records"
+								message="Loading courses..."
+							/>
 						}
 					>
 						<CourseCatalogPage
@@ -502,7 +504,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 								(!catalog.query.data && catalog.query.isFetching)
 							}
 							pending={catalog.query.isPlaceholderData}
-							failed={catalog.query.isError}
+							failure={catalog.query.error}
 							onRetry={() => void catalog.query.refetch()}
 							organizationName={user.organization?.name}
 							canEdit={isManager}

@@ -101,7 +101,7 @@ export function DashboardLayout({
 	const pages = platformAdmin
 		? [
 				{
-					path: "/dashboard",
+					path: "/organizations",
 					label: "Organization Management",
 					icon: Building2,
 				},
@@ -176,7 +176,7 @@ export function DashboardLayout({
 							className="dashboard-nav-item"
 						>
 							<Icon size={rail ? 25 : 22} aria-hidden="true" />
-							{platformAdmin && href === "/dashboard" ? (
+							{platformAdmin && href === "/organizations" ? (
 								<span>
 									Organization
 									<br />

@@ -18,7 +18,7 @@ export function OrganizationActivity({ name }: { name?: string }) {
 				</Button>
 			</div>
 			{activity.isPending && (
-				<LoadingState layout="table" message="Loading school activity…" />
+				<LoadingState layout="activity" message="Loading school activity…" />
 			)}
 			{activity.isError && (
 				<LoadError

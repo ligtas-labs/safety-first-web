@@ -1,28 +1,34 @@
+import { useEffect } from "react";
 import { notify } from "@/components/shared/notifications";
 import { AccountMenu, AccountSettingsPage } from "@/features/account";
 import { useUpdateAuthProfile } from "@/features/account/hooks/use-update-auth-profile";
 import { DashboardBreadcrumb } from "@/features/dashboard/components/dashboard-breadcrumb";
 import { DashboardLayout } from "@/layouts/dashboard-layout";
+import { navigate } from "@/lib/client-navigation";
 import { clearFieldError, formValues } from "@/lib/forms/form-validation";
 import { PlatformInvitationsPage } from "./platform-invitations-page";
 import { PlatformOrganizationsPage } from "./platform-organizations-page";
 
 export function PlatformDashboard({
-	accountSettings,
-	invitations,
+	path,
 	name,
 	email,
 	signOut,
 	signingOut,
 }: {
-	accountSettings: boolean;
-	invitations: boolean;
+	path: string;
 	name: string;
 	email?: string;
 	signOut: () => void;
 	signingOut: boolean;
 }) {
 	const updateProfile = useUpdateAuthProfile();
+	const accountSettings = path === "/account/settings";
+	const invitations = path === "/invitations";
+	const destination = accountSettings || invitations ? path : "/organizations";
+	useEffect(() => {
+		if (path !== destination) navigate(destination, { replace: true });
+	}, [path, destination]);
 	const role = "Superadmin";
 	const heading = accountSettings
 		? "Account Settings"
@@ -33,13 +39,7 @@ export function PlatformDashboard({
 		<DashboardLayout
 			teacher={false}
 			platformAdmin
-			path={
-				accountSettings
-					? "/account/settings"
-					: invitations
-						? "/invitations"
-						: "/dashboard"
-			}
+			path={destination}
 			account={(collapsed, container) => (
 				<AccountMenu
 					name={name}
@@ -58,7 +58,7 @@ export function PlatformDashboard({
 					current={heading}
 					parents={
 						accountSettings || invitations
-							? [{ label: "Organization Management", href: "/dashboard" }]
+							? [{ label: "Organization Management", href: "/organizations" }]
 							: []
 					}
 				/>
