@@ -48,7 +48,6 @@ export function PlatformOrganizationsPage() {
 						options={[
 							{ key: "name", label: "Name" },
 							{ key: "created", label: "Created On" },
-							{ key: "status", label: "Status" },
 						]}
 					/>
 				}

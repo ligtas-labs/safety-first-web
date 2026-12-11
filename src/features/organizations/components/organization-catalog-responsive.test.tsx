@@ -52,6 +52,8 @@ test("desktop records expose column sorting and keyboard row actions", async () 
 			.getByRole("columnheader", { name: "Organization Name" })
 			.getAttribute("aria-sort"),
 	).toBe("ascending");
+	expect(screen.getByRole("columnheader", { name: "Status" })).toBeDefined();
+	expect(screen.queryByRole("button", { name: "Status" })).toBeNull();
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Created On" }));
 	expect(onSort).toHaveBeenCalledWith("created");

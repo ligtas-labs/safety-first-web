@@ -15,10 +15,10 @@ import {
 	RecordHeader,
 	RecordTable,
 } from "@/components/shared/record-table";
-import { Badge } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import type { School } from "../hooks/use-organization-admin";
+import { OrganizationStatusBadge } from "./organization-status-badge";
 
 type Props = {
 	schools: School[];
@@ -29,26 +29,25 @@ type Props = {
 	onStatus: (school: School) => void;
 };
 
-function SchoolStatus({ school }: { school: School }) {
-	return (
-		<Badge variant={school.disabledAt ? "outline" : "secondary"}>
-			{school.disabledAt ? "Disabled" : "Active"}
-		</Badge>
-	);
-}
-
 function SchoolManagers({ school }: { school: School }) {
-	if (!school.managers.length)
+	const [manager, ...otherManagers] = school.managers;
+	if (!manager)
 		return <span className="text-muted-foreground">Unassigned</span>;
 	return (
-		<ul className="grid gap-2">
-			{school.managers.map((manager) => (
-				<li key={manager.id} className="flex items-center gap-2">
-					<AccountAvatar name={manager.name} size="small" />
-					<span>{manager.name}</span>
-				</li>
-			))}
-		</ul>
+		<div className="flex min-w-0 items-center gap-2">
+			<AccountAvatar name={manager.name} size="small" />
+			<span className="truncate" title={manager.name}>
+				{manager.name}
+			</span>
+			{otherManagers.length > 0 && (
+				<span
+					className="shrink-0 text-muted-foreground"
+					title={otherManagers.map(({ name }) => name).join(", ")}
+				>
+					+{otherManagers.length}
+				</span>
+			)}
+		</div>
 	);
 }
 
@@ -114,11 +113,17 @@ export function PlatformOrganizationsTable({
 						className="grid min-w-0 gap-3 rounded-md border border-border bg-card p-4"
 					>
 						<div className="record-card-header">
-							<h3 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">
+							<h3
+								className="min-w-0 truncate text-base font-semibold"
+								title={school.name}
+							>
 								{school.name}
 							</h3>
 							<div className="record-card-actions">
-								<SchoolStatus school={school} />
+								<OrganizationStatusBadge
+									active={!school.disabledAt}
+									inactiveLabel="Disabled"
+								/>
 								{actions(school)}
 							</div>
 						</div>
@@ -162,13 +167,7 @@ export function PlatformOrganizationsTable({
 						active={sort}
 						onSort={onSort}
 					/>
-					<RecordHeader
-						label="Status"
-						icon={Circle}
-						sort="status"
-						active={sort}
-						onSort={onSort}
-					/>
+					<RecordHeader label="Status" icon={Circle} />
 					<RecordHeader label="Organization Manager" icon={UserRound} />
 					<RecordHeader label="Active Members" icon={Users} />
 					<RecordHeader
@@ -186,9 +185,16 @@ export function PlatformOrganizationsTable({
 			<tbody>
 				{schools.map((school) => (
 					<tr key={school.id}>
-						<th scope="row">{school.name}</th>
+						<th scope="row">
+							<span className="block truncate" title={school.name}>
+								{school.name}
+							</span>
+						</th>
 						<td>
-							<SchoolStatus school={school} />
+							<OrganizationStatusBadge
+								active={!school.disabledAt}
+								inactiveLabel="Disabled"
+							/>
 						</td>
 						<td>
 							<SchoolManagers school={school} />

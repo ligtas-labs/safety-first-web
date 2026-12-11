@@ -41,7 +41,7 @@ export function OrganizationMembersPage() {
 					{
 						name: "role",
 						label: "Role",
-						values: ["teacher", "student", "manager"],
+						values: ["teacher", "student"],
 					},
 					{ name: "status", label: "Status", values: ["active", "inactive"] },
 				]}
@@ -54,7 +54,6 @@ export function OrganizationMembersPage() {
 							{ key: "name", label: "Name" },
 							{ key: "joined", label: "Joined On" },
 							{ key: "role", label: "Role" },
-							{ key: "status", label: "Status" },
 						]}
 					/>
 				}

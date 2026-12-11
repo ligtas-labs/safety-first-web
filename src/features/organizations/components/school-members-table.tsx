@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import type { Member } from "../hooks/use-organization-admin";
+import { OrganizationStatusBadge } from "./organization-status-badge";
 
 function memberRole(member: Member) {
 	return member.isManager
@@ -37,23 +38,20 @@ function MemberIdentity({ member }: { member: Member }) {
 		<div className="flex min-w-0 items-center gap-2">
 			<AccountAvatar name={member.displayName} size="small" />
 			<div className="min-w-0">
-				<span className="block font-semibold [overflow-wrap:anywhere]">
+				<span
+					className="block truncate font-semibold"
+					title={member.displayName}
+				>
 					{member.displayName}
 				</span>
-				<span className="block break-all font-normal text-muted-foreground">
+				<span
+					className="block truncate font-normal text-muted-foreground"
+					title={member.email}
+				>
 					{member.email}
 				</span>
 			</div>
 		</div>
-	);
-}
-
-function MemberStatus({ member }: { member: Member }) {
-	const inactive = member.suspended || member.disabled;
-	return (
-		<Badge variant={inactive ? "outline" : "secondary"}>
-			{inactive ? "Inactive" : "Active"}
-		</Badge>
 	);
 }
 
@@ -166,7 +164,10 @@ export function SchoolMembersTable({
 									<MemberIdentity member={member} />
 								</div>
 								<div className="record-card-actions">
-									<MemberStatus member={member} />
+									<OrganizationStatusBadge
+										active={!member.suspended && !member.disabled}
+										inactiveLabel="Inactive"
+									/>
 									{action(member)}
 								</div>
 							</div>
@@ -210,13 +211,7 @@ export function SchoolMembersTable({
 							active={sort}
 							onSort={onSort}
 						/>
-						<RecordHeader
-							label="Status"
-							icon={Circle}
-							sort="status"
-							active={sort}
-							onSort={onSort}
-						/>
+						<RecordHeader label="Status" icon={Circle} />
 						<RecordHeader
 							label="Joined On"
 							icon={CalendarDays}
@@ -241,7 +236,10 @@ export function SchoolMembersTable({
 							</th>
 							<td>{roleBadge(member)}</td>
 							<td>
-								<MemberStatus member={member} />
+								<OrganizationStatusBadge
+									active={!member.suspended && !member.disabled}
+									inactiveLabel="Inactive"
+								/>
 							</td>
 							<td>
 								<RecordDate value={member.joinedAt} />
