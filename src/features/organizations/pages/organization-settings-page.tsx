@@ -3,20 +3,18 @@ import type { FormEvent } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { Button } from "@/components/ui";
 import type { ApiCommand } from "@/lib/api-command";
-import { navigate } from "@/lib/client-navigation";
 import { clearFieldError } from "@/lib/forms/form-validation";
 import { updateOrganization } from "../api/organizations-api";
-import { OrganizationDirectory } from "../components/organization-directory";
 import { OrganizationFields } from "../forms/organization-fields";
-import type { Directory } from "../types/organizations-types";
+import type { Org } from "../types/organizations-types";
 export function OrganizationSettingsPage({
 	busy,
-	directory,
+	organizationDetails,
 	isManager,
 	submitDetails,
 }: {
 	busy: boolean;
-	directory: UseQueryResult<Directory>;
+	organizationDetails: UseQueryResult<Org>;
 	isManager: boolean;
 	submitDetails: (
 		event: FormEvent<HTMLFormElement>,
@@ -26,36 +24,23 @@ export function OrganizationSettingsPage({
 }) {
 	return (
 		<>
-			<Button
-				type="button"
-				variant="ghost"
-				onClick={() => navigate("/dashboard")}
-			>
-				Back to dashboard
-			</Button>
 			{isManager ? (
 				<>
-					{directory.isPending && (
+					{organizationDetails.isPending && (
 						<LoadingState layout="form" message="Loading organization…" />
 					)}
-					{directory.data && (
+					{organizationDetails.data && (
 						<section>
 							<form
 								noValidate
 								onInput={clearFieldError}
 								onSubmit={(e) => submitDetails(e, updateOrganization)}
 							>
-								<OrganizationFields
-									organization={directory.data.organization}
-								/>
+								<OrganizationFields organization={organizationDetails.data} />
 								<Button disabled={busy} type="submit">
 									Save organization
 								</Button>
 							</form>
-							<OrganizationDirectory
-								people={directory.data.people}
-								classes={directory.data.classes}
-							/>
 						</section>
 					)}
 				</>

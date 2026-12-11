@@ -1,16 +1,20 @@
 import { apiCommand } from "@/lib/api-command";
 import { api } from "@/lib/auth-client";
-import type { Directory, Org } from "../types/organizations-types";
+import type { Org } from "../types/organizations-types";
 
 export function getOrganizations() {
 	return api<Org[]>("account/organizations");
 }
 
-export function getDirectory() {
-	return api<Directory>("organization/directory");
+export function getOrganizationDetails() {
+	return api<Org>("organization/details");
 }
 
-const organizationQueries = ["account", "organizations", "directory"];
+const organizationQueries = [
+	"account",
+	"organizations",
+	"organization-details",
+];
 export const updateOrganization = (body: unknown) =>
 	apiCommand("organization", organizationQueries, "PATCH", body);
 export const inviteTeacher = (body: unknown) =>

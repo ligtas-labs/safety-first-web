@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { AuthProvider } from "@/contexts/auth-context";
@@ -25,14 +25,11 @@ test("a manager opens organization settings from the account menu without loadin
 					isManager: true,
 				},
 			};
-		if (path === "organization/directory")
+		if (path === "organization/details")
 			return {
-				organization: {
-					name: "Central Philippine University",
-					description: "Training",
-				},
-				classes: [],
-				people: [],
+				id: "school",
+				name: "Central Philippine University",
+				description: "Training",
 			};
 		if (path === "organization/activity")
 			return {
@@ -79,7 +76,7 @@ test("a manager opens organization settings from the account menu without loadin
 	expect(
 		await screen.findByText("Teacher requests awaiting review"),
 	).toBeDefined();
-	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
+	expect(mocks.api).not.toHaveBeenCalledWith("organization/details");
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
 	await user.click(
@@ -91,7 +88,24 @@ test("a manager opens organization settings from the account menu without loadin
 		await screen.findByRole("heading", { name: "Organization Management" }),
 	).toBeDefined();
 	expect(location.pathname).toBe("/organization/settings");
+	expect(
+		await screen.findByRole("button", { name: "Save organization" }),
+	).toBeDefined();
+	expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toBeDefined();
+	expect(screen.queryByText("Back to dashboard", { exact: false })).toBeNull();
+	expect(screen.queryByText("Class Rosters", { exact: false })).toBeNull();
+	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
 	expect(screen.queryByRole("heading", { name: "My Classes" })).toBeNull();
+	const description = screen.getByRole("textbox", { name: "Description" });
+	await user.clear(description);
+	await user.type(description, "Updated training");
+	await user.click(screen.getByRole("button", { name: "Save organization" }));
+	await waitFor(() =>
+		expect(mocks.api).toHaveBeenCalledWith("organization", "PATCH", {
+			name: "Central Philippine University",
+			description: "Updated training",
+		}),
+	);
 	await user.click(screen.getByRole("link", { name: "User Management" }));
 	await screen.findByRole("heading", { name: "User Management" });
 	await screen.findByRole("rowheader", { name: /Sample Student/ });

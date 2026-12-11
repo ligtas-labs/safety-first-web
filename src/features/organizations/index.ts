@@ -1,11 +1,5 @@
-import { lazy } from "react";
-export const OrganizationSettingsPage = lazy(() =>
-	import("./pages/organization-settings-page").then((module) => ({
-		default: module.OrganizationSettingsPage,
-	})),
-);
-
-export { useDirectory } from "./hooks/use-directory";
+export { useOrganizationDetails } from "./hooks/use-organization-details";
 export { useOrganizations } from "./hooks/use-organizations";
+export { OrganizationSettingsPage } from "./pages/organization-settings-page";
 export { OrganizationSetupPage } from "./pages/organization-setup-page";
-export type { Directory, Org } from "./types/organizations-types";
+export type { Org } from "./types/organizations-types";

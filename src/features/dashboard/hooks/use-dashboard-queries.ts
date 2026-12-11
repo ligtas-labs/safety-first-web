@@ -4,7 +4,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { useAccount } from "@/features/account";
 import { useArchivedClasses, useClasses } from "@/features/classes";
 import { useCourseCatalog, useCourses } from "@/features/courses";
-import { useDirectory, useOrganizations } from "@/features/organizations";
+import {
+	useOrganizationDetails,
+	useOrganizations,
+} from "@/features/organizations";
 import { ApiError } from "@/lib/auth-client";
 import type { getDashboardRoute } from "../routes/dashboard-route";
 
@@ -62,7 +65,7 @@ export function useDashboardQueries(
 
 	const catalog = useCourseCatalog(active && teacher && coursesPage && !locked);
 
-	const directory = useDirectory(
+	const organizationDetails = useOrganizationDetails(
 		teacher && organizationSettings && isManager && !locked,
 	);
 
@@ -73,7 +76,7 @@ export function useDashboardQueries(
 
 		classes.isEnabled ? classes.error : null,
 
-		directory.isEnabled ? directory.error : null,
+		organizationDetails.isEnabled ? organizationDetails.error : null,
 	];
 
 	const authorizationErrors = [
@@ -129,7 +132,7 @@ export function useDashboardQueries(
 		archivedClasses,
 		courses,
 		catalog,
-		directory,
+		organizationDetails,
 		err,
 		unauthorized,
 		forbidden,

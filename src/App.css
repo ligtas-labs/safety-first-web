@@ -256,73 +256,8 @@
 	}
 }
 
-.directory-grid {
-	display: grid;
-	gap: 1rem;
-	margin-top: 1.5rem;
-}
-.directory-card {
-	padding: 1rem;
-	border: 1px solid var(--border);
-	border-radius: var(--radius-lg);
-	min-width: 0;
-}
-.directory-card h3 {
-	margin: 0 0 0.65rem;
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-}
-.directory-card small,
-.directory-role {
-	background: var(--muted);
-	border-radius: var(--radius-sm);
-	padding: 0.15rem 0.45rem;
-	font-size: 0.75rem;
-	text-transform: capitalize;
-}
-.directory-person {
-	display: grid;
-	grid-template-columns: auto minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 0.6rem;
-	padding: 0.55rem 0;
-	border-top: 1px solid var(--border);
-}
-.directory-avatar {
-	display: grid;
-	place-items: center;
-	width: 2rem;
-	height: 2rem;
-	background: var(--secondary);
-	font-size: 0.75rem;
-	font-weight: 700;
-	border-radius: 50%;
-}
-.roster-card {
-	border-top: 1px solid var(--border);
-	padding: 0.65rem 0;
-}
-.roster-card summary {
-	cursor: pointer;
-}
-.roster-card summary span {
-	display: block;
-	font-size: 0.8rem;
-	color: var(--muted-foreground);
-}
-.roster-card p {
-	padding: 0.35rem 0;
-}
-@media (min-width: 46rem) {
-	.directory-grid {
-		grid-template-columns: 1fr 1.25fr;
-	}
-}
-
 .workspace,
-.workspace-row,
-.directory-person {
+.workspace-row {
 	min-width: 0;
 	overflow-wrap: anywhere;
 }

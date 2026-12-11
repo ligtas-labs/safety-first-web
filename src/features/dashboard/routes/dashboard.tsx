@@ -94,7 +94,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		archivedClasses,
 		courses,
 		catalog,
-		directory,
+		organizationDetails,
 		err,
 		unauthorized,
 		forbidden,
@@ -475,18 +475,12 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					<OrganizationActivity name={user.organization?.name} />
 				)}
 				{active && organizationSettings && teacher && (
-					<Suspense
-						fallback={
-							<LoadingState layout="form" message="Loading organization…" />
-						}
-					>
-						<OrganizationSettingsPage
-							busy={busy}
-							directory={directory}
-							isManager={isManager}
-							submitDetails={submitDetails}
-						/>
-					</Suspense>
+					<OrganizationSettingsPage
+						busy={busy}
+						organizationDetails={organizationDetails}
+						isManager={isManager}
+						submitDetails={submitDetails}
+					/>
 				)}
 				{active && teacher && !isManager && archivePage && (
 					<ArchivedClassesPage archivedClasses={archivedClasses} />

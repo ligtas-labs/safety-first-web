@@ -40,7 +40,7 @@ test("signing out clears private query data and returns to the sign-in route", a
 	expect(cache.getQueryData(["classes"])).toBeUndefined();
 });
 
-test.each(["classes", "organization/directory"])(
+test.each(["classes", "organization/details"])(
 	"hides cached records after %s access is revoked",
 	async (resource) => {
 		const cache = new QueryClient({
@@ -53,13 +53,13 @@ test.each(["classes", "organization/directory"])(
 			isClasses ? "/classes/private" : "/organization/settings",
 		);
 		cache.setQueryData(
-			[isClasses ? "classes" : "directory"],
+			[isClasses ? "classes" : "organization-details"],
 			isClasses
 				? [{ id: "private", name: "Private class", term: "Fall" }]
 				: {
-						organization: { name: "Private school", description: "" },
-						people: [],
-						classes: [],
+						id: "private",
+						name: "Private school",
+						description: "",
 					},
 		);
 		mocks.api.mockImplementation(async (path) => {
@@ -83,7 +83,7 @@ test.each(["classes", "organization/directory"])(
 		);
 		await waitFor(() =>
 			expect(
-				cache.getQueryData([isClasses ? "classes" : "directory"]),
+				cache.getQueryData([isClasses ? "classes" : "organization-details"]),
 			).toBeUndefined(),
 		);
 		expect(mocks.logout).not.toHaveBeenCalled();
@@ -103,7 +103,7 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	const cache = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
-	cache.setQueryData(["directory"], { private: true });
+	cache.setQueryData(["organization-details"], { private: true });
 	mocks.api.mockRejectedValue(new ApiError(401));
 	mocks.logout.mockRejectedValue(new Error("Offline"));
 	render(
@@ -115,7 +115,7 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
 	expect(history.state.sessionExpired).toBe(true);
-	expect(cache.getQueryData(["directory"])).toBeUndefined();
+	expect(cache.getQueryData(["organization-details"])).toBeUndefined();
 });
 
 test.each([
