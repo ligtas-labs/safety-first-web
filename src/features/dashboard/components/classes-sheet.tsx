@@ -38,7 +38,7 @@ export function ClassesSheet({
 	return (
 		<aside
 			id="classes-sheet"
-			className="classes-sheet"
+			className={teacher ? "classes-sheet" : "classes-sheet desktop-only"}
 			aria-labelledby="classes-sheet-heading"
 		>
 			<div className="classes-sheet-content">

@@ -1125,8 +1125,7 @@
 }
 
 @media (width < 64rem) {
-	.desktop-only,
-	.classes-sheet {
+	.desktop-only {
 		display: none;
 	}
 
