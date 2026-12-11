@@ -78,7 +78,7 @@ test.each([true, false])(
 		expect(
 			(
 				await screen.findByRole<HTMLSelectElement>("combobox", {
-					name: "Publication status",
+					name: "Publication Status",
 				})
 			).value,
 		).toBe("unpublished");
@@ -98,7 +98,7 @@ test.each([true, false])(
 		expect(
 			(
 				await screen.findByRole<HTMLSelectElement>("combobox", {
-					name: "Publication status",
+					name: "Publication Status",
 				})
 			).value,
 		).toBe("published");

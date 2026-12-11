@@ -203,7 +203,7 @@ test("the course catalog pages by offset and resets when the page size changes",
 		expect(pager.getByRole("status").textContent).toBe("1–1 of 1"),
 	);
 	await user.selectOptions(
-		screen.getByLabelText("Class activity"),
+		screen.getByLabelText("Class Activity"),
 		"without-classes",
 	);
 	await user.click(screen.getByRole("button", { name: "Course" }));
@@ -378,7 +378,7 @@ test("mobile catalog groups course filters behind one button", async () => {
 		const filters = await screen.findByRole("button", { name: "Filters" });
 		expect(filters.getAttribute("aria-expanded")).toBe("false");
 		expect(
-			screen.queryByRole("combobox", { name: "Class activity" }),
+			screen.queryByRole("combobox", { name: "Class Activity" }),
 		).toBeNull();
 		expect(
 			screen.getByRole("searchbox", { name: "Search by course name or code" }),
@@ -387,10 +387,10 @@ test("mobile catalog groups course filters behind one button", async () => {
 		await user.click(filters);
 		expect(filters.getAttribute("aria-expanded")).toBe("true");
 		expect(
-			screen.getByRole("combobox", { name: "Class activity" }),
+			screen.getByRole("combobox", { name: "Class Activity" }),
 		).toBeDefined();
 		expect(
-			screen.getByRole("combobox", { name: "Publication status" }),
+			screen.getByRole("combobox", { name: "Publication Status" }),
 		).toBeDefined();
 		await user.selectOptions(
 			screen.getByRole("combobox", { name: "Sort by" }),

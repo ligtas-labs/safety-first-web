@@ -227,7 +227,7 @@ export function CourseCatalogPage({
 					hidden={mobile && !filtersOpen}
 				>
 					<div className="catalog-toolbar-row">
-						<label htmlFor="course-catalog-activity">Class activity</label>
+						<label htmlFor="course-catalog-activity">Class Activity</label>
 						<div className="catalog-filter-controls">
 							<select
 								id="course-catalog-activity"
@@ -258,7 +258,7 @@ export function CourseCatalogPage({
 					</div>
 					{canEdit && (
 						<div className="catalog-toolbar-row">
-							<label htmlFor="course-publication">Publication status</label>
+							<label htmlFor="course-publication">Publication Status</label>
 							<div className="catalog-filter-controls">
 								<select
 									id="course-publication"
