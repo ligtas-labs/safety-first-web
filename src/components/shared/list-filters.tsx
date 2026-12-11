@@ -1,4 +1,4 @@
-﻿import { Search, SlidersHorizontal } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
@@ -11,12 +11,14 @@ export function ListFilters({
 	options = [],
 	onChange,
 	action,
+	mobileSort,
 }: {
 	label: string;
 	filters: Record<string, string>;
 	options?: SelectFilter[];
 	onChange: (name: string, value: string) => void;
 	action?: ReactNode;
+	mobileSort?: ReactNode;
 }) {
 	const id = useId();
 	const [search, setSearch] = useState(filters.search ?? "");
@@ -97,6 +99,7 @@ export function ListFilters({
 							</div>
 						</div>
 					))}
+					{mobile && mobileSort}
 					{Object.values(filters).some(Boolean) && (
 						<Button
 							variant="ghost"

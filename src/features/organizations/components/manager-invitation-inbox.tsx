@@ -1,5 +1,6 @@
 ﻿import { Mail } from "lucide-react";
 import { useRef, useState } from "react";
+import { RecordDate } from "@/components/shared/record-table";
 import { Badge, Button, Card } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import type {
@@ -49,6 +50,9 @@ export function ManagerInvitationInbox({
 								<span className="block text-muted-foreground">
 									{invite.organizationName}
 								</span>
+								<span className="block text-muted-foreground">
+									<RecordDate value={invite.sentAt} />
+								</span>
 							</span>
 							<Badge className="capitalize" variant="outline">
 								{invite.status}
@@ -69,7 +73,7 @@ export function ManagerInvitationInbox({
 						<h2 className="break-all text-base font-semibold">
 							{selected.email}
 						</h2>
-						<p className="text-muted-foreground">Organization Manager</p>
+						<Badge variant="secondary">Organization Manager</Badge>
 					</div>
 				</div>
 				<dl className="grid gap-3 sm:grid-cols-2">
@@ -80,6 +84,12 @@ export function ManagerInvitationInbox({
 					<div>
 						<dt className="text-muted-foreground">Status</dt>
 						<dd className="capitalize">{selected.status}</dd>
+					</div>
+					<div>
+						<dt className="text-muted-foreground">Sent On</dt>
+						<dd>
+							<RecordDate value={selected.sentAt} />
+						</dd>
 					</div>
 					<div>
 						<dt className="text-muted-foreground">Expires</dt>

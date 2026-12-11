@@ -1,5 +1,6 @@
-﻿import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { CatalogSort } from "@/components/shared/record-table";
 import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/auth-client";
 
@@ -13,6 +14,10 @@ export type CatalogPage<T> = {
 export function useOrganizationCatalog<T>(key: string, path: string) {
 	const subject = useAuth().user?.id;
 	const [page, setPage] = useState({ offset: 0, limit: 10 });
+	const [sort, setSort] = useState<CatalogSort>({
+		key: "name",
+		direction: "asc",
+	});
 	const [filters, setFilters] = useState<Record<string, string>>({});
 	const params = new URLSearchParams({
 		offset: String(page.offset),
@@ -20,6 +25,10 @@ export function useOrganizationCatalog<T>(key: string, path: string) {
 	});
 	for (const [name, value] of Object.entries(filters)) {
 		if (value) params.set(name, value);
+	}
+	if (sort.key !== "name" || sort.direction !== "asc") {
+		params.set("sort", sort.key);
+		params.set("direction", sort.direction);
 	}
 	const query = useQuery({
 		queryKey: [key, subject, params.toString()],
@@ -48,5 +57,14 @@ export function useOrganizationCatalog<T>(key: string, path: string) {
 		setPage((previous) => ({ ...previous, offset: 0 }));
 	}
 
-	return { query, setPage, filters, setFilter };
+	function sortBy(key: string, direction?: CatalogSort["direction"]) {
+		setSort((current) => ({
+			key,
+			direction:
+				direction ??
+				(current.key === key && current.direction === "asc" ? "desc" : "asc"),
+		}));
+		setPage((current) => ({ ...current, offset: 0 }));
+	}
+	return { query, setPage, filters, setFilter, sort, sortBy };
 }

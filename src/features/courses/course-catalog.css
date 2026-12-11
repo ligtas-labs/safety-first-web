@@ -501,3 +501,19 @@
 		display: none;
 	}
 }
+
+@media (width >= 64rem) {
+	.list-catalog-toolbar > .catalog-toolbar-row {
+		flex: 0 1 18rem;
+	}
+}
+
+.record-table thead tr {
+	height: 3.5rem;
+}
+.record-table [scope="col"] {
+	vertical-align: middle;
+}
+.record-table .record-actions {
+	text-align: end;
+}

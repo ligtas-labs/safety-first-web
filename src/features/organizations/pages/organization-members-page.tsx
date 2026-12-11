@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
+import { RecordSort } from "@/components/shared/record-table";
 import { Button, Card, Input } from "@/components/ui";
 import "@/features/courses/course-catalog.css";
 import { ListFilters } from "@/components/shared/list-filters";
@@ -17,7 +18,14 @@ export function OrganizationMembersPage() {
 	const [selected, setSelected] = useState<Member>();
 	const inviteDialog = useRef<HTMLDialogElement>(null);
 	const accessDialog = useRef<HTMLDialogElement>(null);
-	const { query: members, setPage, filters, setFilter } = useSchoolMembers();
+	const {
+		query: members,
+		setPage,
+		filters,
+		setFilter,
+		sort,
+		sortBy,
+	} = useSchoolMembers();
 	const { invite, update } = useSchoolMemberChanges();
 	const data = members.data;
 
@@ -38,6 +46,18 @@ export function OrganizationMembersPage() {
 					{ name: "status", label: "Status", values: ["active", "inactive"] },
 				]}
 				onChange={setFilter}
+				mobileSort={
+					<RecordSort
+						sort={sort}
+						onChange={sortBy}
+						options={[
+							{ key: "name", label: "Name" },
+							{ key: "joined", label: "Joined On" },
+							{ key: "role", label: "Role" },
+							{ key: "status", label: "Status" },
+						]}
+					/>
+				}
 				action={
 					<Button
 						aria-label="Invite teacher"
@@ -66,6 +86,8 @@ export function OrganizationMembersPage() {
 				<Card className="course-catalog gap-0 p-0">
 					<SchoolMembersTable
 						members={data.items}
+						sort={sort}
+						onSort={sortBy}
 						pending={members.isPlaceholderData}
 						onSelect={(member) => {
 							update.reset();

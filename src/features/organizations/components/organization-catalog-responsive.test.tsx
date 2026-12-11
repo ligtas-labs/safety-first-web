@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, expect, test, vi } from "vitest";
 import { ListFilters } from "@/components/shared/list-filters";
 import { PlatformOrganizationsTable } from "./platform-organizations-table";
@@ -22,6 +23,45 @@ function viewport(mobile: boolean) {
 	);
 }
 
+test("desktop records expose column sorting and keyboard row actions", async () => {
+	viewport(false);
+	const onSort = vi.fn();
+	const onStatus = vi.fn();
+	const school = {
+		id: "school",
+		name: "Sample school",
+		description: "",
+		disabledAt: null,
+		activeTeachers: 1,
+		activeStudents: 2,
+		managers: [],
+		createdAt: "2026-12-11T00:00:00Z",
+	};
+	render(
+		<PlatformOrganizationsTable
+			schools={[school]}
+			pending={false}
+			sort={{ key: "name", direction: "asc" }}
+			onSort={onSort}
+			onInvite={vi.fn()}
+			onStatus={onStatus}
+		/>,
+	);
+	expect(
+		screen
+			.getByRole("columnheader", { name: "Organization Name" })
+			.getAttribute("aria-sort"),
+	).toBe("ascending");
+	const user = userEvent.setup();
+	await user.click(screen.getByRole("button", { name: "Created On" }));
+	expect(onSort).toHaveBeenCalledWith("created");
+	screen.getByRole("button", { name: "Actions for Sample school" }).focus();
+	await user.keyboard("{Enter}");
+	await screen.findByRole("menuitem", { name: "Disable Organization" });
+	await user.keyboard("{End}{Enter}");
+	expect(onStatus).toHaveBeenCalledWith(school);
+});
+
 test("mobile organization and member results are cards with their actions", () => {
 	viewport(true);
 	render(
@@ -35,6 +75,7 @@ test("mobile organization and member results are cards with their actions", () =
 						disabledAt: null,
 						activeTeachers: 1,
 						activeStudents: 2,
+						createdAt: "2026-12-11T00:00:00Z",
 						managers: [],
 					},
 				]}
@@ -51,6 +92,7 @@ test("mobile organization and member results are cards with their actions", () =
 						role: "student",
 						isManager: false,
 						suspended: false,
+						joinedAt: "2026-12-11T00:00:00Z",
 						disabled: false,
 					},
 				]}
@@ -66,12 +108,12 @@ test("mobile organization and member results are cards with their actions", () =
 	expect(schools.getByRole("heading", { name: "Sample school" })).toBeDefined();
 	expect(
 		schools.getByRole("button", {
-			name: "Invite Organization Manager for Sample school",
+			name: "Actions for Sample school",
 		}),
 	).toBeDefined();
 	const members = within(screen.getByRole("list", { name: "School members" }));
 	expect(
-		members.getByRole("button", { name: "Deactivate Sample Learner" }),
+		members.getByRole("button", { name: "Actions for Sample Learner" }),
 	).toBeDefined();
 });
 

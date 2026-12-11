@@ -2,6 +2,7 @@ import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadingState } from "@/components/shared/loading";
+import { RecordDate } from "@/components/shared/record-table";
 import { Button } from "@/components/ui";
 import { useTeacherSchoolRequest } from "../hooks/use-organization-admin";
 
@@ -75,7 +76,8 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 			<ul>
 				{matching?.map((request) => (
 					<li key={request.organizationId}>
-						{request.name} · {request.status}
+						{request.name} · {request.status} ·{" "}
+						<RecordDate value={request.requestedAt} />
 					</li>
 				))}
 			</ul>

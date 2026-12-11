@@ -4,6 +4,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
+import { RecordSort } from "@/components/shared/record-table";
 import { Button, Card } from "@/components/ui";
 import { ManagerInvitationDialog } from "../components/manager-invitations";
 import { PlatformOrganizationsTable } from "../components/platform-organizations-table";
@@ -21,7 +22,7 @@ export function PlatformOrganizationsPage() {
 	const statusDialog = useRef<HTMLDialogElement>(null);
 	const [inviteSchool, setInviteSchool] = useState<School>();
 	const [statusSchool, setStatusSchool] = useState<School>();
-	const { query, setPage, filters, setFilter } = useSchools();
+	const { query, setPage, filters, setFilter, sort, sortBy } = useSchools();
 	const { create, setStatus } = useSchoolChanges();
 	const data = query.data;
 	const statusAction = statusSchool?.disabledAt
@@ -40,6 +41,17 @@ export function PlatformOrganizationsPage() {
 					{ name: "status", label: "Status", values: ["active", "disabled"] },
 				]}
 				onChange={setFilter}
+				mobileSort={
+					<RecordSort
+						sort={sort}
+						onChange={sortBy}
+						options={[
+							{ key: "name", label: "Name" },
+							{ key: "created", label: "Created On" },
+							{ key: "status", label: "Status" },
+						]}
+					/>
+				}
 				action={
 					<Button
 						aria-label="Create organization"
@@ -68,6 +80,8 @@ export function PlatformOrganizationsPage() {
 				<Card className="course-catalog gap-0 p-0">
 					<PlatformOrganizationsTable
 						schools={data.items}
+						sort={sort}
+						onSort={sortBy}
 						pending={query.isPlaceholderData}
 						onInvite={(school) => {
 							setInviteSchool(school);

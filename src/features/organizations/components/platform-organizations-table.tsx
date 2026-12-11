@@ -1,5 +1,17 @@
-import { Ban, Mail, RotateCcw } from "lucide-react";
-import { Badge, Button } from "@/components/ui";
+import {
+	Building2,
+	CalendarDays,
+	Circle,
+	UserRound,
+	Users,
+} from "lucide-react";
+import {
+	type CatalogSort,
+	RecordActions,
+	RecordDate,
+	RecordHeader,
+} from "@/components/shared/record-table";
+import { Badge } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import type { School } from "../hooks/use-organization-admin";
@@ -7,6 +19,8 @@ import type { School } from "../hooks/use-organization-admin";
 type Props = {
 	schools: School[];
 	pending: boolean;
+	sort?: CatalogSort;
+	onSort?: (key: string) => void;
 	onInvite: (school: School) => void;
 	onStatus: (school: School) => void;
 };
@@ -53,35 +67,33 @@ export function PlatformOrganizationsTable({
 	schools,
 	pending,
 	onInvite,
+	sort,
+	onSort,
 	onStatus,
 }: Props) {
 	const mobile = useMobileCatalog();
 	const actions = (school: School) => (
-		<div className="flex flex-wrap gap-2">
-			{!school.managers.length && !school.disabledAt && (
-				<Button
-					variant="outline"
-					disabled={pending}
-					aria-label={`Invite Organization Manager for ${school.name}`}
-					onClick={() => onInvite(school)}
-				>
-					<Mail aria-hidden="true" /> Invite Organization Manager
-				</Button>
-			)}
-			<Button
-				variant={school.disabledAt ? "outline" : "destructive"}
-				disabled={pending}
-				aria-label={`${school.disabledAt ? "Reactivate organization" : "Disable organization"} ${school.name}`}
-				onClick={() => onStatus(school)}
-			>
-				{school.disabledAt ? (
-					<RotateCcw aria-hidden="true" />
-				) : (
-					<Ban aria-hidden="true" />
-				)}
-				{school.disabledAt ? "Reactivate organization" : "Disable organization"}
-			</Button>
-		</div>
+		<RecordActions
+			label={school.name}
+			disabled={pending}
+			items={[
+				...(!school.managers.length && !school.disabledAt
+					? [
+							{
+								label: "Invite Organization Manager",
+								action: () => onInvite(school),
+							},
+						]
+					: []),
+				{
+					label: school.disabledAt
+						? "Reactivate Organization"
+						: "Disable Organization",
+					destructive: !school.disabledAt,
+					action: () => onStatus(school),
+				},
+			]}
+		/>
 	);
 	if (mobile)
 		return (
@@ -97,7 +109,10 @@ export function PlatformOrganizationsTable({
 					>
 						<div className="flex flex-wrap items-start justify-between gap-2">
 							<h3 className="text-base font-semibold">{school.name}</h3>
-							<SchoolStatus school={school} />
+							<div className="flex items-center gap-2">
+								<SchoolStatus school={school} />
+								{actions(school)}
+							</div>
 						</div>
 						<dl className="grid gap-3 sm:grid-cols-2">
 							<div>
@@ -113,7 +128,9 @@ export function PlatformOrganizationsTable({
 								</dd>
 							</div>
 						</dl>
-						{actions(school)}
+						<p className="text-muted-foreground">
+							Created On <RecordDate value={school.createdAt} />
+						</p>
 					</li>
 				))}
 			</ul>
@@ -121,24 +138,46 @@ export function PlatformOrganizationsTable({
 	return (
 		<div className="catalog-grid-scroll">
 			<table
-				className="course-table"
+				className="course-table record-table"
 				aria-label="Organization list"
 				aria-busy={pending}
 			>
 				<colgroup>
-					<col className="w-[23%]" />
-					<col className="w-[12%]" />
-					<col className="w-[23%]" />
-					<col className="w-[15%]" />
-					<col className="w-[27%]" />
+					<col className="w-[25%]" />
+					<col className="w-[13%]" />
+					<col className="w-[21%]" />
+					<col className="w-[16%]" />
+					<col className="w-[18%]" />
+					<col className="w-[7%]" />
 				</colgroup>
 				<thead>
 					<tr>
-						<th scope="col">Organization Name</th>
-						<th scope="col">Status</th>
-						<th scope="col">Organization Manager</th>
-						<th scope="col">Active Members</th>
-						<th scope="col">Actions</th>
+						<RecordHeader
+							label="Organization Name"
+							icon={Building2}
+							sort="name"
+							active={sort}
+							onSort={onSort}
+						/>
+						<RecordHeader
+							label="Status"
+							icon={Circle}
+							sort="status"
+							active={sort}
+							onSort={onSort}
+						/>
+						<RecordHeader label="Organization Manager" icon={UserRound} />
+						<RecordHeader label="Active Members" icon={Users} />
+						<RecordHeader
+							label="Created On"
+							icon={CalendarDays}
+							sort="created"
+							active={sort}
+							onSort={onSort}
+						/>
+						<th scope="col">
+							<span className="sr-only">Actions</span>
+						</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -154,7 +193,10 @@ export function PlatformOrganizationsTable({
 							<td>
 								<SeatCounts school={school} />
 							</td>
-							<td>{actions(school)}</td>
+							<td>
+								<RecordDate value={school.createdAt} />
+							</td>
+							<td className="record-actions">{actions(school)}</td>
 						</tr>
 					))}
 				</tbody>

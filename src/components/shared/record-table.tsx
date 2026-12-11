@@ -1,0 +1,152 @@
+import { Menu } from "@base-ui/react/menu";
+import {
+	ArrowDown,
+	ArrowUp,
+	ArrowUpDown,
+	Ellipsis,
+	type LucideIcon,
+} from "lucide-react";
+import { useId } from "react";
+import { Button } from "@/components/ui";
+
+export type CatalogSort = { key: string; direction: "asc" | "desc" };
+
+export function RecordHeader({
+	label,
+	icon: Icon,
+	sort,
+	active,
+	onSort,
+}: {
+	label: string;
+	icon: LucideIcon;
+	sort?: string;
+	active?: CatalogSort;
+	onSort?: (key: string) => void;
+}) {
+	const direction = sort && active?.key === sort ? active.direction : undefined;
+	const Marker =
+		direction === "asc"
+			? ArrowUp
+			: direction === "desc"
+				? ArrowDown
+				: ArrowUpDown;
+	const title = (
+		<>
+			<Icon size={15} aria-hidden="true" className="shrink-0" /> {label}
+		</>
+	);
+	return (
+		<th
+			scope="col"
+			aria-sort={
+				direction
+					? direction === "asc"
+						? "ascending"
+						: "descending"
+					: undefined
+			}
+		>
+			{sort && onSort ? (
+				<button
+					type="button"
+					className="catalog-sort"
+					onClick={() => onSort(sort)}
+				>
+					{title}
+					<Marker
+						size={13}
+						aria-hidden="true"
+						className="shrink-0 text-muted-foreground"
+					/>
+				</button>
+			) : (
+				<span className="inline-flex items-center gap-2">{title}</span>
+			)}
+		</th>
+	);
+}
+
+export function RecordActions({
+	label,
+	disabled,
+	items,
+}: {
+	label: string;
+	disabled: boolean;
+	items: { label: string; action: () => void; destructive?: boolean }[];
+}) {
+	return (
+		<Menu.Root modal={false}>
+			<Menu.Trigger
+				render={<Button variant="ghost" size="icon" />}
+				aria-label={`Actions for ${label}`}
+				disabled={disabled}
+			>
+				<Ellipsis size={18} aria-hidden="true" />
+			</Menu.Trigger>
+			<Menu.Portal>
+				<Menu.Positioner align="end" sideOffset={5} className="z-50">
+					<Menu.Popup className="min-w-48 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+						{items.map((item) => (
+							<Menu.Item
+								key={item.label}
+								onClick={item.action}
+								className={`cursor-pointer rounded px-3 py-2 text-sm outline-none data-highlighted:bg-muted ${item.destructive ? "text-destructive" : ""}`}
+							>
+								{item.label}
+							</Menu.Item>
+						))}
+					</Menu.Popup>
+				</Menu.Positioner>
+			</Menu.Portal>
+		</Menu.Root>
+	);
+}
+
+const date = new Intl.DateTimeFormat("en-PH", { dateStyle: "medium" });
+
+export function RecordDate({ value }: { value: string }) {
+	const parsed = new Date(value);
+	return (
+		<time className="whitespace-nowrap tabular-nums" dateTime={value}>
+			{date.format(parsed)}
+		</time>
+	);
+}
+
+export function RecordSort({
+	sort,
+	options,
+	onChange,
+}: {
+	sort: CatalogSort;
+	options: { key: string; label: string }[];
+	onChange: (key: string, direction: CatalogSort["direction"]) => void;
+}) {
+	const id = useId();
+	return (
+		<div className="catalog-toolbar-row">
+			<label htmlFor={id}>Sort By</label>
+			<div className="catalog-filter-controls">
+				<select
+					id={id}
+					value={`${sort.key}:${sort.direction}`}
+					onChange={(event) => {
+						const [key, direction] = event.target.value.split(":");
+						onChange(key, direction === "desc" ? "desc" : "asc");
+					}}
+				>
+					{options.flatMap(({ key, label }) => [
+						<option key={`${key}:asc`} value={`${key}:asc`}>
+							{label} (Ascending)
+						</option>,
+						<option key={`${key}:desc`} value={`${key}:desc`}>
+							{label} (Descending)
+						</option>,
+					])}
+				</select>
+			</div>
+		</div>
+	);
+}

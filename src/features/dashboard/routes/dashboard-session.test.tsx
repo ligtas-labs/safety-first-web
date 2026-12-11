@@ -163,6 +163,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						disabledAt: null,
 						activeTeachers: 3,
 						activeStudents: 12,
+						createdAt: "2026-12-11T00:00:00Z",
 						managers: [{ id: "manager", name: "Sample Manager" }],
 					},
 					{
@@ -172,6 +173,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						disabledAt: null,
 						activeTeachers: 0,
 						activeStudents: 0,
+						createdAt: "2026-12-11T00:00:00Z",
 						managers: [],
 					},
 				],
@@ -190,6 +192,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						disabledAt: "2026-12-10",
 						activeTeachers: 0,
 						activeStudents: 0,
+						createdAt: "2026-12-11T00:00:00Z",
 						managers: [],
 					},
 				],
@@ -208,6 +211,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 						organizationName: "Sample school",
 						organizationDisabled: false,
 						expiresAt: "2026-12-20T12:00:00Z",
+						sentAt: "2026-12-17T12:00:00Z",
 						deliveryFailed: false,
 						status: "pending",
 					},
@@ -236,13 +240,8 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	expect(schoolRow.getByText("teachers").textContent).toBe("3 teachers");
 	expect(schoolRow.getByText("students").textContent).toBe("12 students");
 	expect(
-		screen.queryByRole("button", {
-			name: "Invite Organization Manager for Sample school",
-		}),
-	).toBeNull();
-	expect(
-		screen.getByRole("button", { name: "Disable organization Sample school" }),
-	).toBeTruthy();
+		schoolRow.getByRole("button", { name: "Actions for Sample school" }),
+	).toBeDefined();
 	expect(
 		screen.getAllByRole("link", { name: "Organization Management" }).length,
 	).toBeGreaterThan(0);
@@ -251,7 +250,12 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	const user = userEvent.setup();
 	await user.click(
 		screen.getByRole("button", {
-			name: "Invite Organization Manager for Unassigned school",
+			name: "Actions for Unassigned school",
+		}),
+	);
+	await user.click(
+		await screen.findByRole("menuitem", {
+			name: "Invite Organization Manager",
 		}),
 	);
 	await screen.findByRole("dialog", { name: "Invite Organization Manager" });
@@ -261,7 +265,7 @@ test("superadmins use dashboard navigation and open profile settings from the av
 	await screen.findByRole("rowheader", { name: "Second school" });
 	expect(
 		screen.getByRole("button", {
-			name: "Reactivate organization Second school",
+			name: "Actions for Second school",
 		}),
 	).toBeTruthy();
 	await user.click(screen.getByRole("link", { name: "Invitations" }));

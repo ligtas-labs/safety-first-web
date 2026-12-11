@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify } from "@/components/shared/notifications";
 import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/auth-client";
@@ -7,6 +7,7 @@ import { useOrganizationCatalog } from "./use-organization-catalog";
 
 export type School = Org & {
 	disabledAt: string | null;
+	createdAt: string;
 	activeTeachers: number;
 	activeStudents: number;
 	managers: { id: string; name: string }[];
@@ -18,6 +19,7 @@ export type Member = {
 	role: "teacher" | "student";
 	isManager: boolean;
 	suspended: boolean;
+	joinedAt: string;
 	disabled: boolean;
 };
 export type ManagerInvitation = {
@@ -27,6 +29,7 @@ export type ManagerInvitation = {
 	organizationName: string;
 	organizationDisabled: boolean;
 	expiresAt: string;
+	sentAt: string;
 	deliveryFailed: boolean;
 	status: "pending" | "accepted" | "expired" | "revoked";
 };
@@ -153,10 +156,16 @@ export type TeacherRequest = {
 	userId: string;
 	displayName: string;
 	email: string;
+	requestedAt: string;
 	status: string;
 };
 
-type OwnRequest = { organizationId: string; name: string; status: string };
+type OwnRequest = {
+	organizationId: string;
+	name: string;
+	status: string;
+	requestedAt: string;
+};
 
 export function useTeacherSchoolRequest() {
 	const cache = useQueryClient();

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
+import { RecordDate } from "@/components/shared/record-table";
 import { Badge, Button, Card } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import {
@@ -80,6 +81,9 @@ export function TeacherAccess() {
 										<span className="block break-all text-muted-foreground">
 											{request.email}
 										</span>
+										<span className="block text-muted-foreground">
+											<RecordDate value={request.requestedAt} />
+										</span>
 									</span>
 									<Badge variant="outline" className="capitalize">
 										{request.status}
@@ -108,7 +112,15 @@ export function TeacherAccess() {
 						<dl className="grid gap-2 sm:grid-cols-2">
 							<div>
 								<dt className="text-muted-foreground">Requested role</dt>
-								<dd>Teacher</dd>
+								<dd>
+									<Badge variant="secondary">Teacher</Badge>
+								</dd>
+							</div>
+							<div>
+								<dt className="text-muted-foreground">Requested On</dt>
+								<dd>
+									<RecordDate value={selected.requestedAt} />
+								</dd>
 							</div>
 							<div>
 								<dt className="text-muted-foreground">Status</dt>

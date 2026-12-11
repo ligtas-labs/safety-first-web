@@ -52,6 +52,7 @@ test("a manager opens organization settings from the account menu without loadin
 						isManager: false,
 						disabled: false,
 						suspended: false,
+						joinedAt: "2026-12-11T00:00:00Z",
 					},
 				],
 				offset: 0,
@@ -95,7 +96,7 @@ test("a manager opens organization settings from the account menu without loadin
 	await screen.findByRole("heading", { name: "User Management" });
 	await screen.findByRole("rowheader", { name: /Sample Student/ });
 	expect(
-		screen.getByRole("button", { name: "Deactivate Sample Student" }),
+		screen.getByRole("button", { name: "Actions for Sample Student" }),
 	).toBeDefined();
 	expect(screen.getByRole("button", { name: "Invite teacher" })).toBeDefined();
 	await user.click(screen.getByRole("link", { name: "Requests" }));

@@ -1,4 +1,11 @@
-﻿import { Badge, Button } from "@/components/ui";
+import { CalendarDays, Circle, Shield, UserRound } from "lucide-react";
+import {
+	type CatalogSort,
+	RecordActions,
+	RecordDate,
+	RecordHeader,
+} from "@/components/shared/record-table";
+import { Badge } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import type { Member } from "../hooks/use-organization-admin";
@@ -37,24 +44,45 @@ function MemberStatus({ member }: { member: Member }) {
 export function SchoolMembersTable({
 	members,
 	pending,
+	sort,
+	onSort,
 	onSelect,
 }: {
 	members: Member[];
 	pending: boolean;
+	sort?: CatalogSort;
+	onSort?: (key: string) => void;
 	onSelect: (member: Member) => void;
 }) {
 	const mobile = useMobileCatalog();
 	const action = (member: Member) =>
 		member.isManager || member.disabled ? null : (
-			<Button
-				variant={member.suspended ? "outline" : "destructive"}
+			<RecordActions
+				label={member.displayName}
 				disabled={pending}
-				aria-label={`${member.suspended ? "Restore" : "Deactivate"} ${member.displayName}`}
-				onClick={() => onSelect(member)}
-			>
-				{member.suspended ? "Restore access" : "Deactivate access"}
-			</Button>
+				items={[
+					{
+						label: member.suspended ? "Restore Access" : "Deactivate Access",
+						destructive: !member.suspended,
+						action: () => onSelect(member),
+					},
+				]}
+			/>
 		);
+	const roleBadge = (member: Member) => (
+		<Badge
+			className={
+				member.isManager
+					? "bg-primary/15 text-foreground"
+					: member.role === "teacher"
+						? "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-100"
+						: undefined
+			}
+			variant={member.role === "student" ? "outline" : "secondary"}
+		>
+			{memberRole(member)}
+		</Badge>
+	);
 	if (mobile)
 		return (
 			<ul
@@ -69,10 +97,15 @@ export function SchoolMembersTable({
 					>
 						<MemberIdentity member={member} />
 						<div className="flex flex-wrap items-center justify-between gap-2">
-							<span>{memberRole(member)}</span>
+							{roleBadge(member)}
 							<MemberStatus member={member} />
 						</div>
-						<div>{action(member)}</div>
+						<div className="flex items-center justify-between">
+							<p className="text-muted-foreground">
+								Joined On <RecordDate value={member.joinedAt} />
+							</p>
+							{action(member)}
+						</div>
 					</li>
 				))}
 			</ul>
@@ -80,22 +113,50 @@ export function SchoolMembersTable({
 	return (
 		<div className="catalog-grid-scroll">
 			<table
-				className="course-table"
+				className="course-table record-table"
 				aria-label="School members"
 				aria-busy={pending}
 			>
 				<colgroup>
-					<col className="w-[40%]" />
-					<col className="w-[25%]" />
-					<col className="w-[15%]" />
-					<col className="w-[20%]" />
+					<col className="w-[37%]" />
+					<col className="w-[23%]" />
+					<col className="w-[14%]" />
+					<col className="w-[19%]" />
+					<col className="w-[7%]" />
 				</colgroup>
 				<thead>
 					<tr>
-						<th scope="col">Name</th>
-						<th scope="col">Role</th>
-						<th scope="col">Status</th>
-						<th scope="col">Actions</th>
+						<RecordHeader
+							label="Name"
+							icon={UserRound}
+							sort="name"
+							active={sort}
+							onSort={onSort}
+						/>
+						<RecordHeader
+							label="Role"
+							icon={Shield}
+							sort="role"
+							active={sort}
+							onSort={onSort}
+						/>
+						<RecordHeader
+							label="Status"
+							icon={Circle}
+							sort="status"
+							active={sort}
+							onSort={onSort}
+						/>
+						<RecordHeader
+							label="Joined On"
+							icon={CalendarDays}
+							sort="joined"
+							active={sort}
+							onSort={onSort}
+						/>
+						<th scope="col">
+							<span className="sr-only">Actions</span>
+						</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -104,15 +165,14 @@ export function SchoolMembersTable({
 							<th scope="row">
 								<MemberIdentity member={member} />
 							</th>
-							<td>{memberRole(member)}</td>
+							<td>{roleBadge(member)}</td>
 							<td>
 								<MemberStatus member={member} />
 							</td>
 							<td>
-								{action(member) ?? (
-									<span className="text-muted-foreground">None</span>
-								)}
+								<RecordDate value={member.joinedAt} />
 							</td>
+							<td className="record-actions">{action(member)}</td>
 						</tr>
 					))}
 				</tbody>
