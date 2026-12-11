@@ -149,7 +149,28 @@ export function useSchoolMemberChanges() {
 			]);
 		},
 	});
-	return { invite, update };
+	const bulkUpdate = useMutation({
+		mutationFn: ({
+			userIds,
+			disabled,
+		}: {
+			userIds: string[];
+			disabled: boolean;
+		}) => api("organization/members/status", "PATCH", { userIds, disabled }),
+		onSuccess: (_, { disabled }) => {
+			notify(
+				disabled
+					? "Selected members deactivated."
+					: "Selected members restored.",
+			);
+			return Promise.all([
+				cache.invalidateQueries({ queryKey: keys.members }),
+				cache.invalidateQueries({ queryKey: keys.activity }),
+			]);
+		},
+		onError: (error) => notify(error.message, "error"),
+	});
+	return { invite, update, bulkUpdate };
 }
 
 export type TeacherRequest = {

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 export function useRowSelection(rows: { id: string }[]) {
 	const ids = rows.map(({ id }) => id);
@@ -57,11 +57,13 @@ export function RowCheckbox({
 
 export function SelectionSummary({
 	selection,
+	actions,
 }: {
 	selection: ReturnType<typeof useRowSelection>;
+	actions?: ReactNode;
 }) {
 	return (
-		<div className="flex items-center gap-3 px-3 text-sm">
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 text-sm">
 			<RowCheckbox
 				label="Select all people on this page"
 				checked={selection.all}
@@ -71,6 +73,7 @@ export function SelectionSummary({
 			<span role="status">
 				{selection.count ? `${selection.count} selected` : "Select All"}
 			</span>
+			{selection.count > 0 && actions}
 			{selection.count > 0 && (
 				<button
 					type="button"

@@ -1,7 +1,10 @@
 import {
+	Ban,
 	Building2,
 	CalendarDays,
 	Circle,
+	CircleCheck,
+	MailPlus,
 	UserRound,
 	Users,
 } from "lucide-react";
@@ -82,6 +85,7 @@ export function PlatformOrganizationsTable({
 					? [
 							{
 								label: "Invite Organization Manager",
+								icon: MailPlus,
 								action: () => onInvite(school),
 							},
 						]
@@ -91,6 +95,7 @@ export function PlatformOrganizationsTable({
 						? "Reactivate Organization"
 						: "Disable Organization",
 					destructive: !school.disabledAt,
+					icon: school.disabledAt ? CircleCheck : Ban,
 					action: () => onStatus(school),
 				},
 			]}

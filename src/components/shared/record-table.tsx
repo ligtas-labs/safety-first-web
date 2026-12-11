@@ -89,7 +89,12 @@ export function RecordActions({
 }: {
 	label: string;
 	disabled: boolean;
-	items: { label: string; action: () => void; destructive?: boolean }[];
+	items: {
+		label: string;
+		action: () => void;
+		destructive?: boolean;
+		icon?: LucideIcon;
+	}[];
 }) {
 	return (
 		<Menu.Root modal={false}>
@@ -105,12 +110,15 @@ export function RecordActions({
 			<Menu.Portal>
 				<Menu.Positioner align="end" sideOffset={5} className="z-50">
 					<Menu.Popup className="min-w-48 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
-						{items.map((item) => (
+						{items.map(({ icon: Icon, ...item }) => (
 							<Menu.Item
 								key={item.label}
 								onClick={item.action}
-								className={`cursor-pointer rounded px-3 py-2 text-sm outline-none data-highlighted:bg-muted ${item.destructive ? "text-destructive" : ""}`}
+								className={`flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm outline-none data-highlighted:bg-muted ${item.destructive ? "text-destructive" : ""}`}
 							>
+								{Icon && (
+									<Icon size={16} aria-hidden="true" className="shrink-0" />
+								)}
 								{item.label}
 							</Menu.Item>
 						))}

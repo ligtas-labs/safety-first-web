@@ -1,7 +1,10 @@
 import {
 	BookOpen,
+	Eye,
+	EyeOff,
 	Hash,
 	type LucideIcon,
+	Pencil,
 	Plus,
 	Search,
 	SlidersHorizontal,
@@ -120,10 +123,16 @@ export function CourseCatalogPage({
 	const courseActions = (course: Course) => {
 		const items = [
 			...(!course.unpublished && onCreateClass
-				? [{ label: "New Class", action: () => onCreateClass(course) }]
+				? [
+						{
+							label: "New Class",
+							icon: Plus,
+							action: () => onCreateClass(course),
+						},
+					]
 				: []),
 			...(!course.unpublished && canEdit
-				? [{ label: "Edit Course", action: () => onEdit(course) }]
+				? [{ label: "Edit Course", icon: Pencil, action: () => onEdit(course) }]
 				: []),
 		];
 		const disabled = busy || pending;
@@ -143,7 +152,14 @@ export function CourseCatalogPage({
 					<RecordActions
 						label={course.title}
 						disabled={disabled}
-						items={[...items, { label: publication.label, action: open }]}
+						items={[
+							...items,
+							{
+								label: publication.label,
+								icon: course.unpublished ? Eye : EyeOff,
+								action: open,
+							},
+						]}
 					/>
 				)}
 			/>
@@ -345,20 +361,32 @@ export function CourseCatalogPage({
 							))}
 						</ul>
 					) : (
-						<RecordTable aria-label="All courses" aria-busy={pending}>
+						<RecordTable
+							aria-label="All courses"
+							aria-busy={pending}
+							className="course-catalog-table"
+						>
+							<colgroup>
+								<col />
+								<col className="course-code-column" />
+								<col className="course-count-column" />
+								<col className="course-actions-column" />
+							</colgroup>
 							<thead>
 								<tr>
 									{sortHeader("Course", BookOpen, "title")}
 									{sortHeader("Course Code", Hash, "code", "course-table-code")}
 									{sortHeader(
-										"Classes",
+										"No. of Classes",
 										Users,
 										"classes",
 										"course-table-count",
 									)}
-									<th scope="col" className="record-actions">
-										<span className="sr-only">Actions</span>
-									</th>
+									<th
+										scope="col"
+										className="record-actions"
+										aria-label="Actions"
+									/>
 								</tr>
 							</thead>
 							<tbody>

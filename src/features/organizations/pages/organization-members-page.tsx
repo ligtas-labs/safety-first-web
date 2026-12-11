@@ -26,7 +26,7 @@ export function OrganizationMembersPage() {
 		sort,
 		sortBy,
 	} = useSchoolMembers();
-	const { invite, update } = useSchoolMemberChanges();
+	const { invite, update, bulkUpdate } = useSchoolMemberChanges();
 	const data = members.data;
 
 	return (
@@ -88,7 +88,19 @@ export function OrganizationMembersPage() {
 						members={data.items}
 						sort={sort}
 						onSort={sortBy}
-						pending={members.isPlaceholderData}
+						pending={
+							members.isPlaceholderData ||
+							bulkUpdate.isPending ||
+							update.isPending
+						}
+						onBulkStatus={async (userIds, disabled) => {
+							try {
+								await bulkUpdate.mutateAsync({ userIds, disabled });
+								return true;
+							} catch {
+								return false;
+							}
+						}}
 						onSelect={(member) => {
 							update.reset();
 							setSelected(member);

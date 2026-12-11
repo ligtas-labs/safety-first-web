@@ -1,4 +1,4 @@
-import { Shield, UserRound } from "lucide-react";
+import { Ban, Shield, UserCheck, UserRound, UserX } from "lucide-react";
 import { useId, useState } from "react";
 import { ConfirmAction } from "@/components/shared/confirm-action";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -32,7 +32,10 @@ export function ClassRoster({
 }: {
 	classroom: ClassRow;
 	busy: boolean;
-	decide: (id: string, action: Decision) => void;
+	decide: (
+		id: string | string[],
+		action: Decision,
+	) => Promise<true | undefined>;
 }) {
 	const searchId = useId();
 	const mobile = useMobileCatalog();
@@ -92,15 +95,20 @@ export function ClassRoster({
 		lastPageOffset(filtered.length, page.limit),
 	);
 	const visible = filtered.slice(offset, offset + page.limit);
-	const selection = useRowSelection(requests ? [] : visible);
-	type Person = (typeof visible)[number];
-	const checkbox = (person: Person) => (
-		<RowCheckbox
-			label={`Select ${person.displayName}`}
-			checked={selection.has(person.id)}
-			onChange={() => selection.toggle(person.id)}
-		/>
+	const selection = useRowSelection(
+		classroom.archived
+			? []
+			: visible.filter((person) => person.role === "Student"),
 	);
+	type Person = (typeof visible)[number];
+	const checkbox = (person: Person) =>
+		person.role !== "Student" ? null : (
+			<RowCheckbox
+				label={`Select ${person.displayName}`}
+				checked={selection.has(person.id)}
+				onChange={() => selection.toggle(person.id)}
+			/>
+		);
 	const roleBadge = (person: Person) => (
 		<Badge
 			variant={person.role === "Teacher" || requests ? "secondary" : "outline"}
@@ -131,11 +139,17 @@ export function ClassRoster({
 								? [
 										{
 											label: "Approve enrollment",
+											icon: UserCheck,
 											action: () => decide(person.id, "approve"),
 										},
 									]
 								: []),
-							{ label, action: open, destructive: true },
+							{
+								label,
+								action: open,
+								destructive: true,
+								icon: requests ? UserX : Ban,
+							},
 						]}
 					/>
 				)}
@@ -143,6 +157,15 @@ export function ClassRoster({
 		);
 	};
 	const listLabel = requests ? "Pending enrollment requests" : "Class members";
+	const bulkActions = (
+		requests ? ["approve", "deny"] : ["revoke"]
+	) as Decision[];
+	const bulkLabels = {
+		approve: "Approve Selected",
+		deny: "Deny Selected",
+		revoke: "Revoke Selected",
+	};
+	const bulkIcons = { approve: UserCheck, deny: UserX, revoke: Ban };
 	return (
 		<section
 			className="class-detail-panel space-y-4"
@@ -223,7 +246,36 @@ export function ClassRoster({
 			</div>
 			{visible.length ? (
 				<>
-					{!requests && <SelectionSummary selection={selection} />}
+					{!classroom.archived &&
+						visible.some((person) => person.role === "Student") && (
+							<SelectionSummary
+								selection={selection}
+								actions={bulkActions.map((action) => {
+									const Icon = bulkIcons[action];
+									const label = bulkLabels[action];
+									return (
+										<ConfirmAction
+											key={action}
+											label={label}
+											description={`This will ${action} all ${selection.count} selected enrollments.`}
+											disabled={busy}
+											compactTrigger={{
+												icon: <Icon aria-hidden="true" />,
+												label,
+											}}
+											onConfirm={() => {
+												const ids = visible
+													.filter((person) => selection.has(person.id))
+													.map((person) => person.id);
+												void decide(ids, action).then((saved) => {
+													if (saved) selection.clear();
+												});
+											}}
+										/>
+									);
+								})}
+							/>
+						)}
 					{mobile ? (
 						<ul aria-label={listLabel} className="grid gap-3">
 							{visible.map((person) => (
@@ -232,7 +284,7 @@ export function ClassRoster({
 									className="record-card-header rounded-md border border-border bg-card p-3"
 								>
 									<div className="flex min-w-0 items-center gap-1">
-										{!requests && checkbox(person)}
+										{!classroom.archived && checkbox(person)}
 										<span className="min-w-0 font-semibold">
 											{person.displayName}
 										</span>
@@ -248,7 +300,7 @@ export function ClassRoster({
 						<RecordTable aria-label={listLabel}>
 							<thead>
 								<tr>
-									{!requests && (
+									{!classroom.archived && (
 										<th scope="col" className="w-16">
 											<span className="sr-only">Selection</span>
 										</th>
@@ -280,7 +332,7 @@ export function ClassRoster({
 										key={person.id}
 										data-selected={selection.has(person.id) || undefined}
 									>
-										{!requests && (
+										{!classroom.archived && (
 											<td className="row-selection-cell">{checkbox(person)}</td>
 										)}
 										<th scope="row">{person.displayName}</th>

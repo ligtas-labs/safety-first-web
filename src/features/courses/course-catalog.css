@@ -34,8 +34,38 @@
 	box-shadow: none;
 }
 
-.course-table-code {
+.catalog-grid-scroll .record-table.course-catalog-table {
+	min-width: 34rem;
+}
+
+.course-code-column {
 	width: 10rem;
+}
+
+.course-count-column {
+	width: 10.5rem;
+}
+
+.course-actions-column {
+	width: 3.75rem;
+}
+
+.catalog-grid-scroll
+	.course-catalog-table
+	tr
+	> :is(:first-child, .record-actions) {
+	position: static;
+}
+
+.course-catalog-table :is(th, td).record-actions {
+	width: auto;
+	padding-inline: 0.4rem;
+	text-align: center;
+}
+
+.course-catalog-table .catalog-sort {
+	gap: 0.35rem;
+	white-space: nowrap;
 }
 
 .course-code-value,
@@ -56,7 +86,6 @@
 }
 
 .course-table-count {
-	width: 7.25rem;
 	text-align: center;
 	font-variant-numeric: tabular-nums;
 }
@@ -114,26 +143,6 @@
 @container (min-width: 48rem) {
 	.course-detail-workspace {
 		grid-template-columns: minmax(0, 1fr) minmax(15rem, 19rem);
-	}
-}
-
-@container (max-width: 33rem) {
-	.record-table :is(th, td) {
-		padding-inline: 0.65rem;
-	}
-
-	.record-table .course-table-count {
-		width: 3.7rem;
-		padding-inline: 0.25rem;
-	}
-
-	.record-table .course-table-code {
-		width: clamp(5rem, 21cqi, 7rem);
-		padding-inline: 0.35rem;
-	}
-
-	.record-table thead .course-table-count {
-		white-space: normal;
 	}
 }
 

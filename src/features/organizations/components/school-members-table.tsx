@@ -1,4 +1,12 @@
-import { CalendarDays, Circle, Shield, UserRound } from "lucide-react";
+import {
+	CalendarDays,
+	Circle,
+	Shield,
+	UserCheck,
+	UserRound,
+	UserX,
+} from "lucide-react";
+import { ConfirmAction } from "@/components/shared/confirm-action";
 import {
 	type CatalogSort,
 	RecordActions,
@@ -55,22 +63,27 @@ export function SchoolMembersTable({
 	sort,
 	onSort,
 	onSelect,
+	onBulkStatus,
 }: {
 	members: Member[];
 	pending: boolean;
 	sort?: CatalogSort;
 	onSort?: (key: string) => void;
 	onSelect: (member: Member) => void;
+	onBulkStatus?: (ids: string[], disabled: boolean) => Promise<boolean>;
 }) {
 	const mobile = useMobileCatalog();
-	const selection = useRowSelection(members);
-	const checkbox = (member: Member) => (
-		<RowCheckbox
-			label={`Select ${member.displayName}`}
-			checked={selection.has(member.id)}
-			onChange={() => selection.toggle(member.id)}
-		/>
+	const selection = useRowSelection(
+		members.filter((member) => !member.isManager && !member.disabled),
 	);
+	const checkbox = (member: Member) =>
+		member.isManager || member.disabled ? null : (
+			<RowCheckbox
+				label={`Select ${member.displayName}`}
+				checked={selection.has(member.id)}
+				onChange={() => selection.toggle(member.id)}
+			/>
+		);
 	const action = (member: Member) =>
 		member.isManager || member.disabled ? null : (
 			<RecordActions
@@ -80,6 +93,7 @@ export function SchoolMembersTable({
 					{
 						label: member.suspended ? "Restore Access" : "Deactivate Access",
 						destructive: !member.suspended,
+						icon: member.suspended ? UserCheck : UserX,
 						action: () => onSelect(member),
 					},
 				]}
@@ -99,10 +113,43 @@ export function SchoolMembersTable({
 			{memberRole(member)}
 		</Badge>
 	);
+	const selectedMembers = members.filter((member) => selection.has(member.id));
+	const summary = (
+		<SelectionSummary
+			selection={selection}
+			actions={
+				onBulkStatus &&
+				selectedMembers.length > 0 &&
+				[true, false].map((disabled) => {
+					if (!selectedMembers.some((member) => member.suspended !== disabled))
+						return null;
+					const label = disabled ? "Deactivate Selected" : "Restore Selected";
+					const Icon = disabled ? UserX : UserCheck;
+					return (
+						<ConfirmAction
+							key={label}
+							label={label}
+							description={`This will ${disabled ? "deactivate" : "restore"} school access for all ${selectedMembers.length} selected members.`}
+							disabled={pending}
+							compactTrigger={{ icon: <Icon aria-hidden="true" />, label }}
+							onConfirm={() => {
+								void onBulkStatus(
+									selectedMembers.map((member) => member.id),
+									disabled,
+								).then((saved) => {
+									if (saved) selection.clear();
+								});
+							}}
+						/>
+					);
+				})
+			}
+		/>
+	);
 	if (mobile)
 		return (
 			<>
-				<SelectionSummary selection={selection} />
+				{summary}
 				<ul
 					aria-label="School members"
 					className="grid gap-3 p-3"
@@ -134,7 +181,7 @@ export function SchoolMembersTable({
 		);
 	return (
 		<>
-			<SelectionSummary selection={selection} />
+			{summary}
 			<RecordTable aria-label="School members" aria-busy={pending}>
 				<colgroup>
 					<col className="w-16" />
