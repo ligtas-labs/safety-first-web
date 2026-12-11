@@ -291,7 +291,7 @@ test("a manager can unpublish from the course row menu after confirming", async 
 	);
 
 	const action = await screen.findByRole("button", {
-		name: "More actions for Site safety",
+		name: "Actions for Site safety",
 	});
 	await user.click(action);
 	await user.click(
@@ -352,20 +352,18 @@ test("mobile catalog groups course filters behind one button", async () => {
 		);
 		const user = userEvent.setup();
 		const cards = within(await screen.findByRole("list", { name: "Courses" }));
+		const actions = cards.getByRole("button", {
+			name: "Actions for Site safety",
+		});
+		await user.click(actions);
+		expect(screen.queryByRole("menuitem", { name: "New Class" })).toBeNull();
 		expect(
-			cards.queryByRole("button", { name: "Create class for Site safety" }),
-		).toBeNull();
+			await screen.findByRole("menuitem", { name: "Edit Course" }),
+		).toBeDefined();
 		expect(
-			cards.getByRole("button", { name: "Edit course Site safety" })
-				.textContent,
-		).toContain("Edit");
-		expect(
-			cards.getByRole("button", { name: "Unpublish course for Site safety" })
-				.textContent,
-		).toContain("Unpublish");
-		expect(
-			cards.queryByRole("button", { name: "More actions for Site safety" }),
-		).toBeNull();
+			screen.getByRole("menuitem", { name: "Unpublish course" }),
+		).toBeDefined();
+		await user.keyboard("{Escape}");
 
 		const filters = await screen.findByRole("button", { name: "Filters" });
 		expect(filters.getAttribute("aria-expanded")).toBe("false");

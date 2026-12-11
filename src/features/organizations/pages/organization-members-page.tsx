@@ -109,7 +109,7 @@ export function OrganizationMembersPage() {
 			)}
 			<dialog
 				ref={inviteDialog}
-				className="class-dialog"
+				className="class-dialog creation-dialog"
 				aria-labelledby="invite-school-teacher"
 			>
 				<h2 id="invite-school-teacher">Invite Teacher</h2>

@@ -4,7 +4,13 @@ import {
 	RecordActions,
 	RecordDate,
 	RecordHeader,
+	RecordTable,
 } from "@/components/shared/record-table";
+import {
+	RowCheckbox,
+	SelectionSummary,
+	useRowSelection,
+} from "@/components/shared/row-selection";
 import { Badge } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
@@ -23,7 +29,9 @@ function MemberIdentity({ member }: { member: Member }) {
 		<div className="flex min-w-0 items-center gap-2">
 			<AccountAvatar name={member.displayName} size="small" />
 			<div className="min-w-0">
-				<span className="block font-semibold">{member.displayName}</span>
+				<span className="block font-semibold [overflow-wrap:anywhere]">
+					{member.displayName}
+				</span>
 				<span className="block break-all font-normal text-muted-foreground">
 					{member.email}
 				</span>
@@ -55,6 +63,14 @@ export function SchoolMembersTable({
 	onSelect: (member: Member) => void;
 }) {
 	const mobile = useMobileCatalog();
+	const selection = useRowSelection(members);
+	const checkbox = (member: Member) => (
+		<RowCheckbox
+			label={`Select ${member.displayName}`}
+			checked={selection.has(member.id)}
+			onChange={() => selection.toggle(member.id)}
+		/>
+	);
 	const action = (member: Member) =>
 		member.isManager || member.disabled ? null : (
 			<RecordActions
@@ -85,40 +101,44 @@ export function SchoolMembersTable({
 	);
 	if (mobile)
 		return (
-			<ul
-				aria-label="School members"
-				className="grid gap-3 p-3"
-				aria-busy={pending}
-			>
-				{members.map((member) => (
-					<li
-						key={member.id}
-						className="grid min-w-0 gap-3 rounded-md border border-border bg-card p-4"
-					>
-						<MemberIdentity member={member} />
-						<div className="flex flex-wrap items-center justify-between gap-2">
-							{roleBadge(member)}
-							<MemberStatus member={member} />
-						</div>
-						<div className="flex items-center justify-between">
+			<>
+				<SelectionSummary selection={selection} />
+				<ul
+					aria-label="School members"
+					className="grid gap-3 p-3"
+					aria-busy={pending}
+				>
+					{members.map((member) => (
+						<li
+							key={member.id}
+							className="grid min-w-0 gap-3 rounded-md border border-border bg-card p-4"
+						>
+							<div className="record-card-header">
+								<div className="flex min-w-0 items-start gap-1">
+									{checkbox(member)}
+									<MemberIdentity member={member} />
+								</div>
+								<div className="record-card-actions">
+									<MemberStatus member={member} />
+									{action(member)}
+								</div>
+							</div>
+							<div>{roleBadge(member)}</div>
 							<p className="text-muted-foreground">
 								Joined On <RecordDate value={member.joinedAt} />
 							</p>
-							{action(member)}
-						</div>
-					</li>
-				))}
-			</ul>
+						</li>
+					))}
+				</ul>
+			</>
 		);
 	return (
-		<div className="catalog-grid-scroll">
-			<table
-				className="course-table record-table"
-				aria-label="School members"
-				aria-busy={pending}
-			>
+		<>
+			<SelectionSummary selection={selection} />
+			<RecordTable aria-label="School members" aria-busy={pending}>
 				<colgroup>
-					<col className="w-[37%]" />
+					<col className="w-16" />
+					<col />
 					<col className="w-[23%]" />
 					<col className="w-[14%]" />
 					<col className="w-[19%]" />
@@ -126,6 +146,9 @@ export function SchoolMembersTable({
 				</colgroup>
 				<thead>
 					<tr>
+						<th scope="col">
+							<span className="sr-only">Selection</span>
+						</th>
 						<RecordHeader
 							label="Name"
 							icon={UserRound}
@@ -161,7 +184,11 @@ export function SchoolMembersTable({
 				</thead>
 				<tbody>
 					{members.map((member) => (
-						<tr key={member.id}>
+						<tr
+							key={member.id}
+							data-selected={selection.has(member.id) || undefined}
+						>
+							<td className="row-selection-cell">{checkbox(member)}</td>
 							<th scope="row">
 								<MemberIdentity member={member} />
 							</th>
@@ -176,7 +203,7 @@ export function SchoolMembersTable({
 						</tr>
 					))}
 				</tbody>
-			</table>
-		</div>
+			</RecordTable>
+		</>
 	);
 }

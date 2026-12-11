@@ -106,7 +106,7 @@ export function PlatformOrganizationsPage() {
 			)}
 			<dialog
 				ref={createDialog}
-				className="class-dialog"
+				className="class-dialog creation-dialog"
 				aria-labelledby="create-organization-title"
 			>
 				<h2 id="create-organization-title">Create Organization</h2>

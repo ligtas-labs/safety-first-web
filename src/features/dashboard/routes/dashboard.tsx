@@ -498,7 +498,18 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						}
 					>
 						<CourseCatalogPage
-							catalog={catalog}
+							data={catalog.query.data}
+							offset={catalog.offset}
+							setPage={catalog.setPage}
+							filters={catalog.filters}
+							updateFilters={catalog.updateFilters}
+							loading={
+								catalog.query.isPending ||
+								(!catalog.query.data && catalog.query.isFetching)
+							}
+							pending={catalog.query.isPlaceholderData}
+							failed={catalog.query.isError}
+							onRetry={() => void catalog.query.refetch()}
 							organizationName={user.organization?.name}
 							canEdit={isManager}
 							onAddCourse={isManager ? () => openCourseForm() : undefined}

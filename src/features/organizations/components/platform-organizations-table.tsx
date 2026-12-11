@@ -10,6 +10,7 @@ import {
 	RecordActions,
 	RecordDate,
 	RecordHeader,
+	RecordTable,
 } from "@/components/shared/record-table";
 import { Badge } from "@/components/ui";
 import { AccountAvatar } from "@/features/account/components/account-avatar";
@@ -107,9 +108,11 @@ export function PlatformOrganizationsTable({
 						key={school.id}
 						className="grid min-w-0 gap-3 rounded-md border border-border bg-card p-4"
 					>
-						<div className="flex flex-wrap items-start justify-between gap-2">
-							<h3 className="text-base font-semibold">{school.name}</h3>
-							<div className="flex items-center gap-2">
+						<div className="record-card-header">
+							<h3 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere]">
+								{school.name}
+							</h3>
+							<div className="record-card-actions">
 								<SchoolStatus school={school} />
 								{actions(school)}
 							</div>
@@ -136,71 +139,65 @@ export function PlatformOrganizationsTable({
 			</ul>
 		);
 	return (
-		<div className="catalog-grid-scroll">
-			<table
-				className="course-table record-table"
-				aria-label="Organization list"
-				aria-busy={pending}
-			>
-				<colgroup>
-					<col className="w-[25%]" />
-					<col className="w-[13%]" />
-					<col className="w-[21%]" />
-					<col className="w-[16%]" />
-					<col className="w-[18%]" />
-					<col className="w-[7%]" />
-				</colgroup>
-				<thead>
-					<tr>
-						<RecordHeader
-							label="Organization Name"
-							icon={Building2}
-							sort="name"
-							active={sort}
-							onSort={onSort}
-						/>
-						<RecordHeader
-							label="Status"
-							icon={Circle}
-							sort="status"
-							active={sort}
-							onSort={onSort}
-						/>
-						<RecordHeader label="Organization Manager" icon={UserRound} />
-						<RecordHeader label="Active Members" icon={Users} />
-						<RecordHeader
-							label="Created On"
-							icon={CalendarDays}
-							sort="created"
-							active={sort}
-							onSort={onSort}
-						/>
-						<th scope="col">
-							<span className="sr-only">Actions</span>
-						</th>
+		<RecordTable aria-label="Organization list" aria-busy={pending}>
+			<colgroup>
+				<col className="w-[25%]" />
+				<col className="w-[13%]" />
+				<col className="w-[21%]" />
+				<col className="w-[16%]" />
+				<col className="w-[18%]" />
+				<col className="w-[7%]" />
+			</colgroup>
+			<thead>
+				<tr>
+					<RecordHeader
+						label="Organization Name"
+						icon={Building2}
+						sort="name"
+						active={sort}
+						onSort={onSort}
+					/>
+					<RecordHeader
+						label="Status"
+						icon={Circle}
+						sort="status"
+						active={sort}
+						onSort={onSort}
+					/>
+					<RecordHeader label="Organization Manager" icon={UserRound} />
+					<RecordHeader label="Active Members" icon={Users} />
+					<RecordHeader
+						label="Created On"
+						icon={CalendarDays}
+						sort="created"
+						active={sort}
+						onSort={onSort}
+					/>
+					<th scope="col">
+						<span className="sr-only">Actions</span>
+					</th>
+				</tr>
+			</thead>
+			<tbody>
+				{schools.map((school) => (
+					<tr key={school.id}>
+						<th scope="row">{school.name}</th>
+						<td>
+							<SchoolStatus school={school} />
+						</td>
+						<td>
+							<SchoolManagers school={school} />
+						</td>
+						<td>
+							<SeatCounts school={school} />
+						</td>
+						<td>
+							<RecordDate value={school.createdAt} />
+						</td>
+						<td className="record-actions">{actions(school)}</td>
 					</tr>
-				</thead>
-				<tbody>
-					{schools.map((school) => (
-						<tr key={school.id}>
-							<th scope="row">{school.name}</th>
-							<td>
-								<SchoolStatus school={school} />
-							</td>
-							<td>
-								<SchoolManagers school={school} />
-							</td>
-							<td>
-								<SeatCounts school={school} />
-							</td>
-							<td>
-								<RecordDate value={school.createdAt} />
-							</td>
-							<td className="record-actions">{actions(school)}</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-		</div>
+				))}
+			</tbody>
+		</RecordTable>
 	);
 }

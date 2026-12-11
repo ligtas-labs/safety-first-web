@@ -29,7 +29,9 @@ export function CourseDialog({
 		<dialog
 			ref={courseDialog}
 			aria-labelledby="create-course-title"
-			className="class-dialog"
+			className={
+				editingCourse ? "class-dialog" : "class-dialog creation-dialog"
+			}
 		>
 			<h2 id="create-course-title">
 				{editingCourse ? "Edit Course" : "Create Course"}

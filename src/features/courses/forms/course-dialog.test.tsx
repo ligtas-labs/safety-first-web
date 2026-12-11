@@ -51,11 +51,12 @@ test("an organization manager can edit a course and dismiss the save notificatio
 	const row = within(
 		await screen.findByRole("row", { name: /Safety essentials/ }),
 	);
-	expect(
-		row.queryByRole("button", { name: "Create class for Safety essentials" }),
-	).toBeNull();
 	await user.click(
-		row.getByRole("button", { name: "Edit course Safety essentials" }),
+		row.getByRole("button", { name: "Actions for Safety essentials" }),
+	);
+	expect(screen.queryByRole("menuitem", { name: "New Class" })).toBeNull();
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Edit Course" }),
 	);
 	const dialog = within(screen.getByRole("dialog", { name: "Edit Course" }));
 	const title = dialog.getByRole("textbox", { name: "Course title" });

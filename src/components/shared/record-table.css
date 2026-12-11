@@ -1,0 +1,188 @@
+.record-table {
+	width: 100%;
+	table-layout: fixed;
+	border-collapse: collapse;
+	text-align: left;
+	font-size: 0.875rem;
+}
+
+.record-table :is(th, td) {
+	padding: 0.3rem clamp(0.65rem, 1.2vw, 1rem);
+	border-bottom: 1px solid var(--border);
+	vertical-align: middle;
+	overflow-wrap: anywhere;
+}
+
+.record-table thead {
+	background: var(--sidebar);
+	color: var(--sidebar-foreground);
+	font-size: 0.8125rem;
+}
+
+.record-table thead th {
+	padding-block: 0.5rem;
+	font-weight: 620;
+}
+
+.record-table tbody tr:last-child > * {
+	border-bottom-color: transparent;
+}
+
+.record-table tbody tr:nth-child(even) {
+	background: color-mix(in srgb, var(--sidebar) 48%, var(--card));
+}
+
+.record-table tbody tr:is(:hover, :focus-within) {
+	background: color-mix(in srgb, var(--secondary) 55%, transparent);
+}
+
+.record-table a {
+	display: block;
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(--foreground);
+	font-weight: 660;
+	letter-spacing: -0.012em;
+	line-height: 1.35;
+	text-decoration: underline;
+	text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+	text-underline-offset: 0.2em;
+}
+
+.record-table a:is(:hover, :focus-visible) {
+	text-decoration-color: currentColor;
+}
+
+.record-table a:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: -2px;
+}
+
+.catalog-sort {
+	font: inherit;
+	letter-spacing: inherit;
+	text-transform: inherit;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	min-height: 2rem;
+	text-align: left;
+}
+
+.catalog-sort svg {
+	flex: none;
+}
+
+@container (max-width: 33rem) {
+	.catalog-sort svg {
+		width: 0.625rem;
+	}
+}
+
+.catalog-grid-scroll {
+	overflow-x: auto;
+	width: 100%;
+}
+.catalog-grid-scroll .record-table {
+	min-width: 42rem;
+	border-collapse: separate;
+	border-spacing: 0;
+}
+.catalog-grid-scroll tbody :is(th, td) {
+	background: var(--card);
+}
+.catalog-grid-scroll .record-table thead th {
+	background: var(--muted);
+	font-size: 0.875rem;
+	font-weight: 750;
+	letter-spacing: 0.025em;
+}
+.catalog-grid-scroll .record-table :is(th, td) + :is(th, td) {
+	border-inline-start: 1px solid var(--border);
+}
+.catalog-grid-scroll .record-table th:first-child {
+	position: sticky;
+	left: 0;
+	z-index: 1;
+}
+.catalog-grid-scroll .record-table :is(th, td).record-actions {
+	position: sticky;
+	inset-inline-end: 0;
+	z-index: 1;
+}
+.catalog-grid-scroll tbody tr:is(:hover, :focus-within) > * {
+	background: var(--accent);
+}
+@media (max-width: 640px) {
+	.catalog-grid-scroll .record-table th:first-child {
+		width: clamp(7.5rem, 36cqi, 10rem);
+	}
+	.catalog-toolbar .catalog-toolbar-row {
+		width: 100%;
+	}
+}
+
+.record-table .record-actions {
+	width: 5rem;
+}
+
+.record-menu-trigger {
+	width: 2.75rem;
+	height: 2.75rem;
+}
+
+.record-table thead tr {
+	height: 3.5rem;
+}
+.record-table [scope="col"] {
+	vertical-align: middle;
+}
+.record-table .record-actions {
+	text-align: end;
+}
+
+.record-card-header {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 0.5rem;
+	overflow-wrap: anywhere;
+}
+
+.record-card-actions {
+	display: flex;
+	align-items: center;
+	gap: 0.25rem;
+	min-height: 2.75rem;
+}
+
+.record-card-header > h3 {
+	align-self: center;
+}
+
+.row-checkbox {
+	display: inline-grid;
+	flex: none;
+	min-width: 2.75rem;
+	min-height: 2.75rem;
+	place-items: center;
+	cursor: pointer;
+}
+
+.app-shell .row-checkbox > input[type="checkbox"] {
+	width: 1rem;
+	height: 1rem;
+	min-height: 0;
+	padding: 0;
+	accent-color: var(--primary);
+}
+
+.record-table td.row-selection-cell {
+	padding-block: 0;
+}
+
+.catalog-grid-scroll tbody tr[data-selected] > * {
+	background: var(--accent);
+}

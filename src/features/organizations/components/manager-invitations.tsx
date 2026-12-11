@@ -17,7 +17,7 @@ export function ManagerInvitationDialog({
 	return (
 		<dialog
 			ref={dialog}
-			className="class-dialog"
+			className="class-dialog creation-dialog"
 			aria-labelledby="invite-manager-title"
 			onClose={() => {
 				send.reset();

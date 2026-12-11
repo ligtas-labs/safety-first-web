@@ -1,13 +1,25 @@
+import "./record-table.css";
 import { Menu } from "@base-ui/react/menu";
 import {
 	ArrowDown,
 	ArrowUp,
 	ArrowUpDown,
-	Ellipsis,
+	EllipsisVertical,
 	type LucideIcon,
 } from "lucide-react";
-import { useId } from "react";
+import { type ComponentProps, useId } from "react";
 import { Button } from "@/components/ui";
+
+export function RecordTable({ className, ...props }: ComponentProps<"table">) {
+	return (
+		<div className="catalog-grid-scroll">
+			<table
+				{...props}
+				className={["record-table", className].filter(Boolean).join(" ")}
+			/>
+		</div>
+	);
+}
 
 export type CatalogSort = { key: string; direction: "asc" | "desc" };
 
@@ -17,12 +29,14 @@ export function RecordHeader({
 	sort,
 	active,
 	onSort,
+	className,
 }: {
 	label: string;
 	icon: LucideIcon;
 	sort?: string;
 	active?: CatalogSort;
 	onSort?: (key: string) => void;
+	className?: string;
 }) {
 	const direction = sort && active?.key === sort ? active.direction : undefined;
 	const Marker =
@@ -39,6 +53,7 @@ export function RecordHeader({
 	return (
 		<th
 			scope="col"
+			className={className}
 			aria-sort={
 				direction
 					? direction === "asc"
@@ -79,11 +94,13 @@ export function RecordActions({
 	return (
 		<Menu.Root modal={false}>
 			<Menu.Trigger
-				render={<Button variant="ghost" size="icon" />}
+				render={
+					<Button variant="ghost" size="icon" className="record-menu-trigger" />
+				}
 				aria-label={`Actions for ${label}`}
 				disabled={disabled}
 			>
-				<Ellipsis size={18} aria-hidden="true" />
+				<EllipsisVertical size={18} aria-hidden="true" />
 			</Menu.Trigger>
 			<Menu.Portal>
 				<Menu.Positioner align="end" sideOffset={5} className="z-50">

@@ -1,5 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import {
+	createOffsetPage,
+	lastPageOffset,
+} from "@/components/shared/offset-page";
 import type { CatalogSort } from "@/components/shared/record-table";
 import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/auth-client";
@@ -13,7 +17,7 @@ export type CatalogPage<T> = {
 
 export function useOrganizationCatalog<T>(key: string, path: string) {
 	const subject = useAuth().user?.id;
-	const [page, setPage] = useState({ offset: 0, limit: 10 });
+	const [page, setPage] = useState(createOffsetPage());
 	const [sort, setSort] = useState<CatalogSort>({
 		key: "name",
 		direction: "asc",
@@ -47,7 +51,7 @@ export function useOrganizationCatalog<T>(key: string, path: string) {
 		)
 			return;
 		setPage({
-			offset: Math.max(0, Math.ceil(total / limit) - 1) * limit,
+			offset: lastPageOffset(total, limit),
 			limit,
 		});
 	}, [limit, offset, query.isPlaceholderData, total]);

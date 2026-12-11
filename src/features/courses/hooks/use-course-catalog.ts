@@ -1,5 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import {
+	createOffsetPage,
+	lastPageOffset,
+} from "@/components/shared/offset-page";
 import { useAuth } from "@/contexts/auth-context";
 import { getCourseCatalog } from "../api/courses-api";
 
@@ -13,7 +17,7 @@ export function useCourseCatalog(enabled: boolean) {
 		sort: "title" as CourseSort,
 		direction: "asc",
 	});
-	const [page, setPage] = useState({ offset: 0, limit: 10 });
+	const [page, setPage] = useState(createOffsetPage());
 	const { offset, limit } = page;
 	const params = new URLSearchParams({
 		offset: String(offset),
@@ -45,7 +49,7 @@ export function useCourseCatalog(enabled: boolean) {
 		)
 			return;
 		setPage({
-			offset: Math.max(0, Math.ceil(total / limit) - 1) * limit,
+			offset: lastPageOffset(total, limit),
 			limit,
 		});
 	}, [limit, offset, query.isPlaceholderData, total]);

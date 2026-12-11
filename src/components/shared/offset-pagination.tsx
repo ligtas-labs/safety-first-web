@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui";
+import { createOffsetPage } from "./offset-page";
 
 export function OffsetPagination({
 	label = "Course pagination",
@@ -25,7 +26,7 @@ export function OffsetPagination({
 				<select
 					value={limit}
 					onChange={(event) =>
-						onChange({ offset: 0, limit: Number(event.target.value) })
+						onChange(createOffsetPage(Number(event.target.value)))
 					}
 				>
 					<option value={10}>10</option>
@@ -34,7 +35,7 @@ export function OffsetPagination({
 				</select>
 			</label>
 			<p role="status">
-				{offset + 1}–{offset + visible} of {total}
+				{total ? offset + 1 : 0}–{offset + visible} of {total}
 			</p>
 			<div className="offset-pagination-controls">
 				<Button
@@ -43,7 +44,7 @@ export function OffsetPagination({
 					disabled={pending || offset === 0}
 					aria-label="Previous page"
 					onClick={() =>
-						onChange({ offset: Math.max(0, offset - limit), limit })
+						onChange(createOffsetPage(limit, Math.max(0, offset - limit)))
 					}
 				>
 					<ChevronLeft size={16} aria-hidden="true" />
@@ -53,7 +54,7 @@ export function OffsetPagination({
 					size="icon"
 					disabled={pending || offset + limit >= total}
 					aria-label="Next page"
-					onClick={() => onChange({ offset: offset + limit, limit })}
+					onClick={() => onChange(createOffsetPage(limit, offset + limit))}
 				>
 					<ChevronRight size={16} aria-hidden="true" />
 				</Button>

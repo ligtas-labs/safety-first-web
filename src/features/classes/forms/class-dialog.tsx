@@ -36,7 +36,7 @@ export function ClassDialog({
 		<dialog
 			ref={classDialog}
 			aria-labelledby="class-dialog-title"
-			className="class-dialog"
+			className="class-dialog creation-dialog"
 		>
 			<h2 id="class-dialog-title">
 				{teacher ? "Create Class" : "Request Class Access"}
