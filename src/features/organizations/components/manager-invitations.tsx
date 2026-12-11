@@ -1,5 +1,10 @@
 import type { RefObject } from "react";
+import {
+	ResponsiveDialog,
+	type ResponsiveDialogHandle,
+} from "@/components/shared/responsive-dialog";
 import { Button, Input } from "@/components/ui";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { useInviteManager } from "../hooks/use-organization-admin";
 
 export function ManagerInvitationDialog({
@@ -9,7 +14,7 @@ export function ManagerInvitationDialog({
 	moderator,
 	onClose,
 }: {
-	dialog: RefObject<HTMLDialogElement | null>;
+	dialog: RefObject<ResponsiveDialogHandle | null>;
 	schoolId?: string;
 	schoolName?: string;
 	moderator?: { id: string; name: string };
@@ -17,9 +22,8 @@ export function ManagerInvitationDialog({
 }) {
 	const send = useInviteManager();
 	return (
-		<dialog
+		<ResponsiveDialog
 			ref={dialog}
-			className="class-dialog creation-dialog"
 			aria-labelledby="invite-manager-title"
 			onClose={() => {
 				send.reset();
@@ -58,7 +62,7 @@ export function ManagerInvitationDialog({
 						name="email"
 						type="email"
 						required
-						maxLength={254}
+						maxLength={fieldLength.email}
 					/>
 				</div>
 
@@ -75,6 +79,6 @@ export function ManagerInvitationDialog({
 					</Button>
 				</div>
 			</form>
-		</dialog>
+		</ResponsiveDialog>
 	);
 }

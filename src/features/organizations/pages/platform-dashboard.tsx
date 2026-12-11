@@ -40,7 +40,7 @@ export function PlatformDashboard({
 			teacher={false}
 			platformAdmin
 			path={destination}
-			account={(collapsed, container) => (
+			account={(collapsed, container, closeContainer) => (
 				<AccountMenu
 					name={name}
 					email={email}
@@ -48,6 +48,7 @@ export function PlatformDashboard({
 					role={role}
 					collapsed={collapsed}
 					container={container}
+					closeContainer={closeContainer}
 					busy={signingOut}
 					onSignOut={signOut}
 				/>

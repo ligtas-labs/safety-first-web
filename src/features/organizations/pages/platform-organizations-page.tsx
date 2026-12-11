@@ -5,6 +5,10 @@ import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { RecordSort } from "@/components/shared/record-table";
+import {
+	ResponsiveDialog,
+	type ResponsiveDialogHandle,
+} from "@/components/shared/responsive-dialog";
 import { Button, Card } from "@/components/ui";
 import { ManagerInvitationDialog } from "../components/manager-invitations";
 import { PlatformOrganizationsTable } from "../components/platform-organizations-table";
@@ -17,8 +21,8 @@ import {
 import "@/features/courses/course-catalog.css";
 
 export function PlatformOrganizationsPage() {
-	const createDialog = useRef<HTMLDialogElement>(null);
-	const managerDialog = useRef<HTMLDialogElement>(null);
+	const createDialog = useRef<ResponsiveDialogHandle>(null);
+	const managerDialog = useRef<ResponsiveDialogHandle>(null);
 	const statusDialog = useRef<HTMLDialogElement>(null);
 	const [inviteSchool, setInviteSchool] = useState<School>();
 	const [statusSchool, setStatusSchool] = useState<School>();
@@ -56,7 +60,7 @@ export function PlatformOrganizationsPage() {
 						aria-label="Create organization"
 						onClick={() => {
 							create.reset();
-							createDialog.current?.querySelector("form")?.reset();
+							createDialog.current?.element?.querySelector("form")?.reset();
 							createDialog.current?.showModal();
 						}}
 					>
@@ -106,9 +110,8 @@ export function PlatformOrganizationsPage() {
 					/>
 				</Card>
 			)}
-			<dialog
+			<ResponsiveDialog
 				ref={createDialog}
-				className="class-dialog creation-dialog"
 				aria-labelledby="create-organization-title"
 			>
 				<h2 id="create-organization-title">Create Organization</h2>
@@ -135,7 +138,7 @@ export function PlatformOrganizationsPage() {
 						</Button>
 					</div>
 				</form>
-			</dialog>
+			</ResponsiveDialog>
 			<ManagerInvitationDialog
 				dialog={managerDialog}
 				schoolId={inviteSchool?.id}

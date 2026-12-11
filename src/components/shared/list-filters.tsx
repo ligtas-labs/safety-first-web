@@ -2,6 +2,7 @@ import { Search, SlidersHorizontal } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 import { Button, Input } from "@/components/ui";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
+import { fieldLength } from "@/lib/forms/field-lengths";
 
 type SelectFilter = { name: string; label: string; values: readonly string[] };
 
@@ -41,7 +42,7 @@ export function ListFilters({
 						aria-label={label}
 						placeholder={label}
 						value={search}
-						maxLength={160}
+						maxLength={fieldLength.search}
 						showCharacterCount={false}
 						onChange={(event) => {
 							setSearch(event.target.value);

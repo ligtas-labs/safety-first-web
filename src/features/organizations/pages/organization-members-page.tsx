@@ -4,7 +4,12 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { RecordSort } from "@/components/shared/record-table";
+import {
+	ResponsiveDialog,
+	type ResponsiveDialogHandle,
+} from "@/components/shared/responsive-dialog";
 import { Button, Card, Input } from "@/components/ui";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import "@/features/courses/course-catalog.css";
 import { ListFilters } from "@/components/shared/list-filters";
 import { SchoolMembersTable } from "../components/school-members-table";
@@ -22,7 +27,7 @@ export function OrganizationMembersPage() {
 	const [selected, setSelected] = useState<Member>();
 	const [bulkCourseTeachers, setBulkCourseTeachers] = useState<Member[]>();
 	const [courseTeacher, setCourseTeacher] = useState<Member>();
-	const inviteDialog = useRef<HTMLDialogElement>(null);
+	const inviteDialog = useRef<ResponsiveDialogHandle>(null);
 	const accessDialog = useRef<HTMLDialogElement>(null);
 	const {
 		query: members,
@@ -67,7 +72,7 @@ export function OrganizationMembersPage() {
 						aria-label="Invite teacher"
 						onClick={() => {
 							invite.reset();
-							inviteDialog.current?.querySelector("form")?.reset();
+							inviteDialog.current?.element?.querySelector("form")?.reset();
 							inviteDialog.current?.showModal();
 						}}
 					>
@@ -141,9 +146,8 @@ export function OrganizationMembersPage() {
 					onClose={() => setCourseTeacher(undefined)}
 				/>
 			)}
-			<dialog
+			<ResponsiveDialog
 				ref={inviteDialog}
-				className="class-dialog creation-dialog"
 				aria-labelledby="invite-school-teacher"
 			>
 				<h2 id="invite-school-teacher">Invite Teacher</h2>
@@ -163,7 +167,7 @@ export function OrganizationMembersPage() {
 						type="email"
 						name="email"
 						required
-						maxLength={254}
+						maxLength={fieldLength.email}
 					/>
 
 					<div className="class-dialog-actions">
@@ -179,7 +183,7 @@ export function OrganizationMembersPage() {
 						</Button>
 					</div>
 				</form>
-			</dialog>
+			</ResponsiveDialog>
 			<dialog
 				ref={accessDialog}
 				className="class-dialog"

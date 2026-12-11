@@ -8,6 +8,7 @@ import {
 	InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { AuthLayout } from "@/layouts/auth-layout";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import {
 	authPaths,
 	type SignInFlowOptions,
@@ -159,7 +160,7 @@ export function SignIn(options: SignInFlowOptions) {
 											<label htmlFor="auth-name">Display name</label>
 											<Input
 												id="auth-name"
-												maxLength={120}
+												maxLength={fieldLength.displayName}
 												className="aria-invalid:border-red-700!"
 												name={field.name}
 												value={field.state.value}
@@ -247,7 +248,7 @@ export function SignIn(options: SignInFlowOptions) {
 										<InputOTP
 											id="auth-otp"
 											name="otp"
-											maxLength={6}
+											maxLength={fieldLength.verificationCode}
 											value={field.state.value}
 											onChange={field.handleChange}
 											onBlur={field.handleBlur}

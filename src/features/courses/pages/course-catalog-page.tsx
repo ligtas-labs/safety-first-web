@@ -24,6 +24,7 @@ import {
 import { Badge, Button, Card, Input } from "@/components/ui";
 import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import { ApiError } from "@/lib/auth-client";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import type { getCourseCatalog } from "../api/courses-api";
 import { coursePublication } from "../components/course-publication-action";
 import type { CourseSort } from "../hooks/use-course-catalog";
@@ -118,7 +119,7 @@ export function CourseCatalogPage({
 			onClick={onOpen}
 			title={course.title}
 		>
-			{course.title}
+			<span>{course.title}</span>
 		</a>
 	);
 	const courseActions = (course: Course) => {
@@ -190,7 +191,7 @@ export function CourseCatalogPage({
 							aria-label="Search by course name or code"
 							placeholder="Search by name or code"
 							value={searchInput}
-							maxLength={160}
+							maxLength={fieldLength.search}
 							showCharacterCount={false}
 							onChange={(event) => {
 								setSearchInput(event.target.value);

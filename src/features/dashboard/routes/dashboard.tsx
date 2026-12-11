@@ -306,7 +306,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const accountMenu = (
 		collapsed: boolean,
 
-		container?: import("react").RefObject<HTMLDialogElement | null>,
+		container?: import("react").RefObject<HTMLElement | null>,
+		closeContainer?: () => void,
 	) => (
 		<AccountMenu
 			organizationName={user?.organization?.name}
@@ -317,6 +318,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			role={accountRole}
 			collapsed={collapsed}
 			container={container}
+			closeContainer={closeContainer}
 			busy={locked}
 			onSignOut={signOut}
 		/>

@@ -6,6 +6,7 @@ import {
 	CardFooter,
 	CardHeader,
 } from "@/components/ui/card";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { AccountAvatar } from "../components/account-avatar";
 
 export function AccountSettingsPage({
@@ -50,7 +51,7 @@ export function AccountSettingsPage({
 							id="account-display-name"
 							name="displayName"
 							defaultValue={name}
-							maxLength={120}
+							maxLength={fieldLength.displayName}
 							required
 						/>
 					</CardContent>

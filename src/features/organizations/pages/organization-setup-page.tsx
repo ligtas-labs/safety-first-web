@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Button, Input } from "@/components/ui";
 import { provisionStudent } from "@/features/account";
 import type { ApiCommand } from "@/lib/api-command";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { clearFieldError } from "@/lib/forms/form-validation";
 import type { Org } from "../types/organizations-types";
 
@@ -34,7 +35,7 @@ export function OrganizationSetupPage({
 						id="dashboard-field-2"
 						name="displayName"
 						required
-						maxLength={120}
+						maxLength={fieldLength.displayName}
 						defaultValue={name}
 					/>
 				</div>

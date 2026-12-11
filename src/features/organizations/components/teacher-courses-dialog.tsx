@@ -1,6 +1,10 @@
+import {
+	ResponsiveDialog,
+	type ResponsiveDialogHandle,
+} from "@/components/shared/responsive-dialog";
 import "./teacher-courses-dialog.css";
 import type { UseQueryResult } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button, Input } from "@/components/ui";
@@ -226,24 +230,18 @@ function AssignmentDialog({
 	requireSelection?: boolean;
 	removalOnly?: boolean;
 }) {
-	const dialog = useRef<HTMLDialogElement>(null);
+	const dialog = useRef<ResponsiveDialogHandle>(null);
 	const headingId = useId();
 	const descriptionId = useId();
 
-	useEffect(() => {
-		const element = dialog.current;
-		if (element && !element.open) element.showModal();
-	}, []);
-
 	function close() {
 		dialog.current?.close();
-		onClose();
 	}
 
 	return (
-		<dialog
+		<ResponsiveDialog
 			ref={dialog}
-			className="class-dialog creation-dialog"
+			defaultOpen
 			aria-labelledby={headingId}
 			aria-describedby={descriptionId}
 			onClose={onClose}
@@ -279,6 +277,6 @@ function AssignmentDialog({
 					Close
 				</Button>
 			)}
-		</dialog>
+		</ResponsiveDialog>
 	);
 }

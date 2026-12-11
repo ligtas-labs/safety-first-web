@@ -4,6 +4,7 @@ import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Button, Input } from "@/components/ui";
 import { ClassRoster } from "@/features/enrollment";
 import type { SaveChange } from "@/lib/api-command";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { clearFieldError } from "@/lib/forms/form-validation";
 import { ClassCard } from "../components/class-card";
 import { ClassDateFields } from "../forms/class-date-fields";
@@ -174,7 +175,7 @@ export function ClassDetailPage({
 											<Input
 												id="edit-stub-code"
 												name="stubCode"
-												maxLength={40}
+												maxLength={fieldLength.classStub}
 												defaultValue={selectedClass.stubCode}
 											/>
 										</div>

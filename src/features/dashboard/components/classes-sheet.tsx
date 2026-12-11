@@ -4,9 +4,11 @@ import type { MouseEvent } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import type { ClassRow } from "@/features/classes";
 import { formatClassDates } from "@/features/classes";
 import type { Course } from "@/features/courses";
+import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 import { navigate } from "@/lib/client-navigation";
 
 export function ClassesSheet({
@@ -30,12 +32,13 @@ export function ClassesSheet({
 	openClassForm: (course?: Course) => void;
 	openCourseForm?: (course?: Course) => void;
 }) {
+	const mobile = useMobileCatalog();
 	const publishedCourses = courses.data?.filter(
 		(course) => !course.unpublished,
 	);
 	const currentClasses = classes.data;
 	const archived = archivedClasses.data;
-	return (
+	const sheet = (
 		<aside
 			id="classes-sheet"
 			className={teacher ? "classes-sheet" : "classes-sheet desktop-only"}
@@ -234,5 +237,22 @@ export function ClassesSheet({
 				)}
 			</div>
 		</aside>
+	);
+	if (!teacher || !mobile) return sheet;
+	return (
+		<Drawer
+			open
+			onOpenChange={(open) => {
+				if (!open) toggleClasses();
+			}}
+		>
+			<DrawerContent
+				aria-labelledby="classes-sheet-heading"
+				className="class-dialog responsive-drawer teacher-workspace-drawer"
+				container={document.querySelector<HTMLElement>(".app-shell")}
+			>
+				{sheet}
+			</DrawerContent>
+		</Drawer>
 	);
 }

@@ -14,6 +14,7 @@ export function AccountMenu({
 	role,
 	collapsed,
 	container,
+	closeContainer,
 	busy,
 	onSignOut,
 }: {
@@ -24,7 +25,8 @@ export function AccountMenu({
 	active: boolean;
 	role?: string;
 	collapsed?: boolean;
-	container?: RefObject<HTMLDialogElement | null>;
+	container?: RefObject<HTMLElement | null>;
+	closeContainer?: () => void;
 	busy: boolean;
 	onSignOut: () => void;
 }) {
@@ -86,7 +88,7 @@ export function AccountMenu({
 									<Menu.Item
 										className={item}
 										onClick={() => {
-											container?.current?.close();
+											closeContainer?.();
 											navigate("/organization/settings");
 										}}
 									>
@@ -120,7 +122,7 @@ export function AccountMenu({
 							<Menu.Item
 								className={item}
 								onClick={() => {
-									container?.current?.close();
+									closeContainer?.();
 									navigate("/account/settings");
 								}}
 							>

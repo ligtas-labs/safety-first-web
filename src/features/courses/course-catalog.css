@@ -301,19 +301,19 @@
 	}
 
 	.course-list-card {
-		padding: 1rem;
+		padding: var(--spacing-layout-lg);
 	}
 
 	.course-card-details {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.5rem;
+		gap: var(--spacing-layout-sm);
 	}
 
 	.workspace .course-list-card h3 {
 		margin: 0;
-		font-size: 1rem;
+		font-size: var(--text-ui-md);
 	}
 
 	.course-list-card h3 a {
@@ -324,8 +324,16 @@
 		text-underline-offset: 0.2em;
 	}
 
+	.course-list-card h3 a span {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		overflow: hidden;
+		overflow-wrap: anywhere;
+	}
+
 	.course-list-card p {
-		font-size: 0.875rem;
+		font-size: var(--text-ui-sm);
 		color: var(--muted-foreground);
 	}
 }
