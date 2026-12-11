@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
-import { LoadingState } from "@/components/shared/loading";
+import { LoadError, LoadingState } from "@/components/shared/loading";
 import { RecordDate } from "@/components/shared/record-table";
 import { Button } from "@/components/ui";
 import { useTeacherSchoolRequest } from "../hooks/use-organization-admin";
@@ -52,8 +52,18 @@ export function TeacherSchoolRequest({ signOut }: { signOut: () => void }) {
 					Request access
 				</Button>
 			</form>
-			{schools.error && <p role="alert">{schools.error.message}</p>}
-			{requests.error && <p role="alert">{requests.error.message}</p>}
+			{schools.error && (
+				<LoadError
+					message={schools.error.message}
+					onRetry={() => void schools.refetch()}
+				/>
+			)}
+			{requests.error && (
+				<LoadError
+					message={requests.error.message}
+					onRetry={() => void requests.refetch()}
+				/>
+			)}
 			<h2>My Join Requests</h2>
 			<ListFilters
 				label="Search my requests"

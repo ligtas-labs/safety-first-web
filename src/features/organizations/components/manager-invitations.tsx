@@ -49,7 +49,7 @@ export function ManagerInvitationDialog({
 						maxLength={254}
 					/>
 				</div>
-				{send.error && <p role="alert">{send.error.message}</p>}
+
 				<div className="class-dialog-actions">
 					<Button
 						type="button"

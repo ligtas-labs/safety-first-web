@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { notify } from "@/components/shared/notifications";
+import { notify, notifyError } from "@/components/shared/notifications";
 import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/auth-client";
 import type { Org } from "../types/organizations-types";
@@ -68,6 +68,7 @@ export function useManagerInvitations() {
 export function useSchoolChanges() {
 	const cache = useQueryClient();
 	const create = useMutation({
+		onError: notifyError,
 		mutationFn: (fields: FormData) =>
 			api("organization", "POST", Object.fromEntries(fields)),
 		onSuccess: () => {
@@ -76,6 +77,7 @@ export function useSchoolChanges() {
 		},
 	});
 	const setStatus = useMutation({
+		onError: notifyError,
 		mutationFn: (school: School) =>
 			api(`organization/${school.id}/status`, "PATCH", {
 				disabled: !school.disabledAt,
@@ -98,6 +100,7 @@ export function useSchoolChanges() {
 export function useInviteManager() {
 	const cache = useQueryClient();
 	return useMutation({
+		onError: notifyError,
 		mutationFn: ({ schoolId, email }: { schoolId: string; email: string }) =>
 			api(`organization/${schoolId}/manager-invitations`, "POST", { email }),
 		onSuccess: () => notify("Invitation sent."),
@@ -108,6 +111,7 @@ export function useInviteManager() {
 export function useManagerInvitationChange() {
 	const cache = useQueryClient();
 	return useMutation({
+		onError: notifyError,
 		mutationFn: ({ invitation, action }: InvitationChange) => {
 			const path = `organization/${invitation.organizationId}/manager-invitations`;
 			return action === "Revoke"
@@ -127,12 +131,14 @@ export function useManagerInvitationChange() {
 export function useSchoolMemberChanges() {
 	const cache = useQueryClient();
 	const invite = useMutation({
+		onError: notifyError,
 		mutationFn: (email: string) =>
 			api("organization/invitations", "POST", { email }),
 		onSuccess: () => notify("Teacher invitation sent."),
 		onSettled: () => cache.invalidateQueries({ queryKey: keys.activity }),
 	});
 	const update = useMutation({
+		onError: notifyError,
 		mutationFn: (member: Member) =>
 			api(`organization/members/${member.id}/status`, "PATCH", {
 				disabled: !member.suspended,
@@ -168,7 +174,7 @@ export function useSchoolMemberChanges() {
 				cache.invalidateQueries({ queryKey: keys.activity }),
 			]);
 		},
-		onError: (error) => notify(error.message, "error"),
+		onError: notifyError,
 	});
 	return { invite, update, bulkUpdate };
 }
@@ -215,7 +221,7 @@ export function useTeacherSchoolRequest() {
 			notify("Teacher join request submitted.");
 			return Promise.all([cache.invalidateQueries({ queryKey }), refresh()]);
 		},
-		onError: (error) => notify(error.message, "error"),
+		onError: notifyError,
 	});
 	return { schools, requests, send, refresh };
 }
@@ -243,7 +249,7 @@ export function useTeacherRequestDecision() {
 			notify(
 				approved ? "Teacher request approved." : "Teacher request declined.",
 			),
-		onError: (error) => notify(error.message, "error"),
+		onError: notifyError,
 		onSettled: () =>
 			Promise.all([
 				cache.invalidateQueries({ queryKey: keys.requests }),

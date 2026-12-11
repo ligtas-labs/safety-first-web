@@ -121,7 +121,7 @@ export function PlatformOrganizationsPage() {
 					}}
 				>
 					<OrganizationFields />
-					{create.error && <p role="alert">{create.error.message}</p>}
+
 					<div className="class-dialog-actions">
 						<Button
 							type="button"
@@ -158,7 +158,7 @@ export function PlatformOrganizationsPage() {
 						? "Staff and students can access this organization again."
 						: "Staff and students will lose online access to this organization."}
 				</p>
-				{setStatus.error && <p role="alert">{setStatus.error.message}</p>}
+
 				<div className="class-dialog-actions">
 					<Button
 						variant="outline"

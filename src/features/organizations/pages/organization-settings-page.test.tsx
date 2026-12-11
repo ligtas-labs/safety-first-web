@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 
@@ -16,6 +17,8 @@ vi.mock(
 
 test("a manager opens organization settings from the account menu without loading them on the dashboard", async () => {
 	mocks.api.mockImplementation(async (path) => {
+		if (path === "organization/invitations")
+			throw new Error("Invitation email is unavailable.");
 		if (path === "account")
 			return {
 				status: "active",
@@ -60,9 +63,11 @@ test("a manager opens organization settings from the account menu without loadin
 	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Sample Teacher" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Sample Teacher" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await screen.findByRole("heading", {
@@ -113,6 +118,25 @@ test("a manager opens organization settings from the account menu without loadin
 		screen.getByRole("button", { name: "Actions for Sample Student" }),
 	).toBeDefined();
 	expect(screen.getByRole("button", { name: "Invite teacher" })).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Invite teacher" }));
+	const invitation = within(
+		await screen.findByRole("dialog", { name: "Invite Teacher" }),
+	);
+	await user.type(
+		invitation.getByLabelText("Teacher email"),
+		"teacher@example.test",
+	);
+	await user.click(invitation.getByRole("button", { name: "Send invitation" }));
+	expect(
+		await screen.findByText("Invitation email is unavailable."),
+	).toBeDefined();
+	expect(invitation.queryByRole("alert")).toBeNull();
+	expect(invitation.getByLabelText("Teacher email")).toHaveProperty(
+		"value",
+		"teacher@example.test",
+	);
+	await user.click(invitation.getByRole("button", { name: "Cancel" }));
+
 	await user.click(screen.getByRole("link", { name: "Requests" }));
 	expect(
 		await screen.findByRole("heading", { name: "Teacher Join Requests" }),

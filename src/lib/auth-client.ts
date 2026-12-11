@@ -9,21 +9,22 @@ export const auth = url
 export class ApiError extends Error {
 	readonly status: number;
 	readonly retryAfter?: number;
-	constructor(status: number, retryAfter?: number) {
+	constructor(status: number, retryAfter?: number, detail?: string) {
 		super(
-			status === 429
-				? retryAfter
-					? `Too many requests. Try again in ${retryAfter} ${retryAfter === 1 ? "second" : "seconds"}.`
-					: "Too many requests. Wait a moment and try again."
-				: status === 401
-					? "Please sign in again."
-					: status === 403
-						? "You do not have access to this action."
-						: status === 409
-							? "Your account already has a different membership or this request has changed."
-							: status === 400
-								? "Check your details or code and try again."
-								: "The service is unavailable. Try again.",
+			detail ??
+				(status === 429
+					? retryAfter
+						? `Too many requests. Try again in ${retryAfter} ${retryAfter === 1 ? "second" : "seconds"}.`
+						: "Too many requests. Wait a moment and try again."
+					: status === 401
+						? "Please sign in again."
+						: status === 403
+							? "You do not have access to this action."
+							: status === 409
+								? "Your account already has a different membership or this request has changed."
+								: status === 400
+									? "Check your details or code and try again."
+									: "The service is unavailable. Try again."),
 		);
 		this.status = status;
 		this.retryAfter = retryAfter;
@@ -83,7 +84,24 @@ export async function api<T>(
 				Math.max(rateLimitUntil.get(endpoint) ?? 0, deadline),
 			);
 		}
-		throw new ApiError(response.status, delay);
+		const invitationUnavailable =
+			response.status === 503 &&
+			method === "POST" &&
+			(path === "organization/invitations" ||
+				/^organization\/[^/]+\/manager-invitations$/.test(path));
+		const problem: unknown = invitationUnavailable
+			? await response.json().catch(() => null)
+			: null;
+		const detail =
+			problem &&
+			typeof problem === "object" &&
+			"detail" in problem &&
+			typeof problem.detail === "string"
+				? problem.detail
+				: invitationUnavailable
+					? "Invitation email is unavailable. Try again in a moment."
+					: undefined;
+		throw new ApiError(response.status, delay, detail);
 	}
 	const text = await response.text();
 	return (text ? JSON.parse(text) : undefined) as T;

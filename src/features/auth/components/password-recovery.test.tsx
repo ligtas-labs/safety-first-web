@@ -42,9 +42,9 @@ test("shows a recovery service error and allows another request", async () => {
 	await user.type(screen.getByLabelText("Email"), "sam@example.test");
 	const submit = screen.getByRole("button", { name: "Forgot password" });
 	await user.click(submit);
-	expect((await screen.findByRole("alert")).textContent).toBe(
-		"Recovery is temporarily unavailable.",
-	);
+	expect(
+		await screen.findByText("Recovery is temporarily unavailable."),
+	).toBeDefined();
 	await user.click(submit);
 	expect(
 		await screen.findByText(/If the address has an account/),

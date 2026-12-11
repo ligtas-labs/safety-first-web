@@ -64,3 +64,21 @@ test("shows a rate-limit message when Retry-After is unavailable", async () => {
 		message: "Too many requests. Wait a moment and try again.",
 	});
 });
+
+test("shows the reason for an unavailable invitation email", async () => {
+	vi.stubEnv("VITE_NEON_AUTH_URL", "https://auth.example.test");
+	getSession.mockResolvedValue({
+		data: { user: { id: "manager" }, session: { token: "fixture" } },
+	});
+	const detail =
+		"The email provider could not deliver the invitation. Try sending it again.";
+	vi.stubGlobal(
+		"fetch",
+		vi.fn().mockResolvedValue(Response.json({ detail }, { status: 503 })),
+	);
+	const { api } = await import("./auth-client");
+	await expect(api("organization/invitations", "POST")).rejects.toMatchObject({
+		status: 503,
+		message: detail,
+	});
+});

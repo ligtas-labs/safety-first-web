@@ -1,5 +1,6 @@
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowLeft } from "lucide-react";
+import { useErrorToast } from "@/components/shared/notifications";
 import { Button, Input } from "@/components/ui";
 import {
 	InputOTP,
@@ -78,6 +79,8 @@ export function SignIn(options: SignInFlowOptions) {
 			</a>
 		);
 	}
+
+	useErrorToast(failed ? message : undefined);
 
 	return (
 		<AuthLayout>
@@ -291,12 +294,8 @@ export function SignIn(options: SignInFlowOptions) {
 							)}
 						</form.Field>
 					)}
-					{message && (
-						<p
-							className="auth-message"
-							data-error={failed || undefined}
-							role={failed ? "alert" : "status"}
-						>
+					{message && !failed && (
+						<p className="auth-message" role="status">
 							{message}
 						</p>
 					)}

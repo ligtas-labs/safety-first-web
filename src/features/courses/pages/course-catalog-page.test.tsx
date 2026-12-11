@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
@@ -26,9 +27,11 @@ test("redirects the old teacher classes route to My Courses", async () => {
 	);
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/courses"));
@@ -75,9 +78,11 @@ test("a teacher opens My Courses and starts a class from a course card without o
 	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Sample Teacher" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Sample Teacher" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	const user = userEvent.setup();
@@ -146,9 +151,11 @@ test("the course catalog pages by offset and resets when the page size changes",
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	const pager = within(
@@ -240,23 +247,22 @@ test("course catalog shows a skeleton during loading and recovers from a failed 
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	expect(await screen.findByText("Loading courses...")).toBeDefined();
 	expect(screen.queryByRole("table", { name: "All courses" })).toBeNull();
 	rejectFirst(new ApiError(500));
-	expect(await screen.findByRole("alert")).toHaveProperty(
-		"textContent",
-		"Courses could not be loaded.",
-	);
+	expect(await screen.findByText("Courses could not be loaded.")).toBeDefined();
 	await user.click(screen.getByRole("button", { name: "Retry" }));
 	expect(
 		await screen.findByRole("link", { name: "Recovered course" }),
 	).toBeDefined();
-	expect(screen.queryByRole("alert")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
 
 test("a manager can unpublish from the course row menu after confirming", async () => {
@@ -284,9 +290,11 @@ test("a manager can unpublish from the course row menu after confirming", async 
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 
@@ -345,9 +353,11 @@ test("mobile catalog groups course filters behind one button", async () => {
 		});
 		render(
 			<QueryClientProvider client={new QueryClient()}>
-				<AuthProvider>
-					<Dashboard name="Casey" />
-				</AuthProvider>
+				<Notifications>
+					<AuthProvider>
+						<Dashboard name="Casey" />
+					</AuthProvider>
+				</Notifications>
 			</QueryClientProvider>,
 		);
 		const user = userEvent.setup();

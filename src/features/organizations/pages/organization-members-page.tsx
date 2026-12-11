@@ -145,7 +145,7 @@ export function OrganizationMembersPage() {
 						required
 						maxLength={254}
 					/>
-					{invite.error && <p role="alert">{invite.error.message}</p>}
+
 					<div className="class-dialog-actions">
 						<Button
 							type="button"
@@ -169,7 +169,7 @@ export function OrganizationMembersPage() {
 					{selected?.suspended ? "Restore" : "Deactivate"} School Access?
 				</h2>
 				{selected && <p>{selected.displayName}</p>}
-				{update.error && <p role="alert">{update.error.message}</p>}
+
 				<div className="class-dialog-actions">
 					<Button
 						variant="outline"

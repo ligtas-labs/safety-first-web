@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react";
 import { LoadingState } from "@/components/shared/loading";
+import { useErrorToast } from "@/components/shared/notifications";
 import { Badge, Button } from "@/components/ui";
 import {
 	AccountMenu,
@@ -100,6 +101,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		forbidden,
 	} = useDashboardQueries(route, { expired, locked, showClasses });
 	const active = user?.status === "active";
+	useErrorToast(
+		unauthorized
+			? undefined
+			: forbidden
+				? detail
+					? "You don't have access to this class."
+					: "You don't have access to this page."
+				: err?.message,
+	);
 
 	const { openCourseForm, dialogProps: courseDialogProps } = useCourseDialog();
 
@@ -139,11 +149,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			<div className="workspace">
 				<DashboardBreadcrumb current="Access Denied" />
 				<h1>Access Denied</h1>
-				<p role="alert">
-					{detail
-						? "You don?t have access to this class."
-						: "You don?t have access to this page."}
-				</p>
 				{detail && (
 					<Button
 						variant="outline"
@@ -423,7 +428,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				</header>
 				{err && (
 					<p role="alert">
-						{err.message}{" "}
 						<Button type="button" onClick={() => cache.invalidateQueries()}>
 							Retry
 						</Button>

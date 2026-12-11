@@ -79,7 +79,7 @@ export function PlatformInvitationsPage() {
 						{selected.invitation.email} · {selected.invitation.organizationName}
 					</p>
 				)}
-				{change.error && <p role="alert">{change.error.message}</p>}
+
 				<div className="class-dialog-actions">
 					<Button variant="outline" onClick={() => dialog.current?.close()}>
 						Cancel

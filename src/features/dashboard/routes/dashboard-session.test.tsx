@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
 import { catalogFixture } from "@/features/courses/test/catalog-fixture";
 import { Dashboard } from "@/features/dashboard";
@@ -25,9 +26,11 @@ test("signing out clears private query data and returns to the sign-in route", a
 	const cache = new QueryClient();
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Sample Student" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Sample Student" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await screen.findByRole("heading", { name: "Welcome, Sample Student" });
@@ -73,14 +76,18 @@ test.each(["classes", "organization/details"])(
 		});
 		render(
 			<QueryClientProvider client={cache}>
-				<AuthProvider>
-					<Dashboard name="Casey" />
-				</AuthProvider>
+				<Notifications>
+					<AuthProvider>
+						<Dashboard name="Casey" />
+					</AuthProvider>
+				</Notifications>
 			</QueryClientProvider>,
 		);
-		expect((await screen.findByRole("alert")).textContent).toContain(
-			isClasses ? "access to this class" : "access to this page",
-		);
+		expect(
+			await screen.findByText(
+				isClasses ? /access to this class/ : /access to this page/,
+			),
+		).toBeDefined();
 		await waitFor(() =>
 			expect(
 				cache.getQueryData([isClasses ? "classes" : "organization-details"]),
@@ -108,9 +115,11 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	mocks.logout.mockRejectedValue(new Error("Offline"));
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
@@ -140,9 +149,11 @@ test.each([
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
@@ -226,9 +237,11 @@ test("superadmins land in Organization Management and open profile settings from
 	const cache = new QueryClient();
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Platform Admin" email="admin@example.test" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Platform Admin" email="admin@example.test" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 
