@@ -79,6 +79,8 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 	);
 	expect(await screen.findByText("No pending requests.")).toBeDefined();
 	await user.click(screen.getByRole("button", { name: "People" }));
+	expect(screen.getByRole("columnheader", { name: "Role" })).toBeDefined();
+	expect(screen.queryByRole("button", { name: "Role" })).toBeNull();
 	await user.click(
 		screen.getByRole("checkbox", { name: "Select all people on this page" }),
 	);

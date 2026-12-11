@@ -204,13 +204,7 @@ export function SchoolMembersTable({
 							active={sort}
 							onSort={onSort}
 						/>
-						<RecordHeader
-							label="Role"
-							icon={Shield}
-							sort="role"
-							active={sort}
-							onSort={onSort}
-						/>
+						<RecordHeader label="Role" icon={Shield} />
 						<RecordHeader label="Status" icon={Circle} />
 						<RecordHeader
 							label="Joined On"

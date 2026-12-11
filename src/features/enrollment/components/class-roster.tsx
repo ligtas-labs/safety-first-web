@@ -76,11 +76,7 @@ export function ClassRoster({
 	);
 	const compare = (left: string, right: string) =>
 		left.localeCompare(right) * (sort.direction === "asc" ? 1 : -1);
-	filtered.sort(
-		(left, right) =>
-			(!requests && sort.key === "role" ? compare(left.role, right.role) : 0) ||
-			compare(left.displayName, right.displayName),
-	);
+	filtered.sort((left, right) => compare(left.displayName, right.displayName));
 	function sortBy(key: string, direction?: CatalogSort["direction"]) {
 		setSort({
 			key,
@@ -231,15 +227,8 @@ export function ClassRoster({
 				)}
 				{mobile && (
 					<RecordSort
-						sort={requests ? { ...sort, key: "name" } : sort}
-						options={
-							requests
-								? [{ key: "name", label: "Name" }]
-								: [
-										{ key: "name", label: "Name" },
-										{ key: "role", label: "Role" },
-									]
-						}
+						sort={sort}
+						options={[{ key: "name", label: "Name" }]}
 						onChange={sortBy}
 					/>
 				)}
@@ -315,9 +304,6 @@ export function ClassRoster({
 									<RecordHeader
 										label={requests ? "Status" : "Role"}
 										icon={Shield}
-										sort={requests ? undefined : "role"}
-										active={sort}
-										onSort={sortBy}
 									/>
 									{!classroom.archived && (
 										<th scope="col" className="record-actions">

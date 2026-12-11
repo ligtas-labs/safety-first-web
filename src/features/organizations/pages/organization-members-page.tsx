@@ -53,7 +53,6 @@ export function OrganizationMembersPage() {
 						options={[
 							{ key: "name", label: "Name" },
 							{ key: "joined", label: "Joined On" },
-							{ key: "role", label: "Role" },
 						]}
 					/>
 				}

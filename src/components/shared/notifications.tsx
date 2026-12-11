@@ -64,10 +64,11 @@ function ToastList() {
 						className="pointer-events-auto flex items-center gap-3 rounded-lg border border-border bg-popover px-4 py-3 text-popover-foreground shadow-lg"
 					>
 						<Toast.Title
+							render={<div />}
 							className={
 								toast.type === "error"
-									? "flex-1 text-sm text-destructive"
-									: "flex-1 text-sm"
+									? "flex-1 text-sm font-normal text-destructive"
+									: "flex-1 text-sm font-normal"
 							}
 						/>
 						<Toast.Close

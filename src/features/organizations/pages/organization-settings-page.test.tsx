@@ -114,6 +114,8 @@ test("a manager opens organization settings from the account menu without loadin
 	await user.click(screen.getByRole("link", { name: "User Management" }));
 	await screen.findByRole("heading", { name: "User Management" });
 	await screen.findByRole("rowheader", { name: /Sample Student/ });
+	expect(screen.getByRole("columnheader", { name: "Role" })).toBeDefined();
+	expect(screen.queryByRole("button", { name: "Role" })).toBeNull();
 	expect(
 		screen.getByRole("button", { name: "Actions for Sample Student" }),
 	).toBeDefined();
