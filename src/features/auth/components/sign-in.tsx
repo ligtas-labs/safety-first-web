@@ -21,7 +21,7 @@ import { SignInButton } from "./sign-in-button";
 import { SignupProgress } from "./signup-progress";
 
 export function SignIn(options: SignInFlowOptions) {
-	const { oauthQuery } = options;
+	const { oauthQuery, invitation } = options;
 	const {
 		mode,
 		setSignupStep,
@@ -53,7 +53,7 @@ export function SignIn(options: SignInFlowOptions) {
 				{label}
 			</>
 		);
-		return oauthQuery ? (
+		return oauthQuery || invitation ? (
 			<Button
 				type="button"
 				variant="link"
@@ -85,25 +85,33 @@ export function SignIn(options: SignInFlowOptions) {
 	return (
 		<AuthLayout>
 			<div className="auth-screen" key={screen}>
-				{mode !== "signin" && (
+				{mode !== "signin" && !invitation && (
 					<div className="auth-back">
 						{accountLink("signin", "Back to sign in", true)}
 					</div>
 				)}
 				{currentStep && <SignupProgress current={currentStep} />}
 				<h1 ref={heading} tabIndex={-1}>
-					{details ? "Set up your profile" : titles[mode]}
+					{invitation && mode === "signup" && !details
+						? "You’re invited"
+						: details
+							? "Set up your profile"
+							: titles[mode]}
 				</h1>
 				{mode === "signin" && (
 					<p className="auth-description">
-						Enter your email and password to continue.
+						{invitation
+							? "Sign in with your invited email to continue."
+							: "Enter your email and password to continue."}
 					</p>
 				)}
 				{mode === "signup" && (
 					<p className="auth-description">
-						{details
-							? "Tell us what to call you and how you plan to use Safety First."
-							: "Start with your email and a password."}
+						{invitation
+							? `Join ${invitation.organizationName} as a ${invitation.role}. Set up your account to continue.`
+							: details
+								? "Tell us what to call you and how you plan to use Safety First."
+								: "Start with your email and a password."}
 					</p>
 				)}
 				{mode === "recover" && (
@@ -162,7 +170,7 @@ export function SignIn(options: SignInFlowOptions) {
 									);
 								}}
 							</form.Field>
-							{!oauthQuery && (
+							{!oauthQuery && !invitation && (
 								<fieldset className="account-types">
 									<legend>Account type</legend>
 									<div className="account-type-options">
@@ -207,6 +215,7 @@ export function SignIn(options: SignInFlowOptions) {
 											className="aria-invalid:border-red-700!"
 											name={field.name}
 											type="email"
+											readOnly={!!invitation}
 											value={field.state.value}
 											onChange={(e) => field.handleChange(e.target.value)}
 											onBlur={field.handleBlur}
@@ -301,7 +310,7 @@ export function SignIn(options: SignInFlowOptions) {
 					)}
 					<SignInButton busy={busy || resending}>
 						{mode === "signup"
-							? details
+							? details || invitation
 								? "Send verification code"
 								: "Continue"
 							: titles[mode]}
@@ -338,7 +347,7 @@ export function SignIn(options: SignInFlowOptions) {
 						)}
 					</div>
 				)}
-				{mode === "signup" && (
+				{(mode === "signup" || (invitation && mode === "recover")) && (
 					<p className="auth-links">
 						Already have an account? {accountLink("signin", "Sign in")}
 					</p>

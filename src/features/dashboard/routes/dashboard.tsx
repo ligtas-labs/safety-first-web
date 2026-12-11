@@ -34,7 +34,6 @@ import {
 	OrganizationSettingsPage,
 	OrganizationSetupPage,
 } from "@/features/organizations";
-import { acceptInvitation } from "@/features/organizations/api/organizations-api";
 import { OrganizationActivity } from "@/features/organizations/components/organization-activity";
 import { TeacherAccess } from "@/features/organizations/components/teacher-access";
 import { OrganizationMembersPage } from "@/features/organizations/pages/organization-members-page";
@@ -121,12 +120,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	const [rosterClassId, setRosterClassId] = useState<string>();
 
-	const [invite, setInvite] = useState(() =>
-		location.pathname === "/invite"
-			? new URLSearchParams(location.hash.slice(1)).get("token")
-			: null,
-	);
-
 	useEffect(() => {
 		if (!active || !teacher || !classList || err) return;
 
@@ -166,30 +159,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	if (!user && !err && !message)
 		return <LoadingState layout="brand" message="Loading your account..." />;
-
-	if (invite && user && user.status !== "platformAdmin") {
-		return (
-			<main className="workspace">
-				<h1>School Invitation</h1>
-				<p>Use the verified email address that received the invitation.</p>
-				{message && <p role="status">{message}</p>}
-				<Button
-					disabled={busy}
-					onClick={async () => {
-						if (
-							await change(acceptInvitation(invite), "Invitation accepted.")
-						) {
-							setInvite(null);
-							navigate("/courses");
-						}
-					}}
-				>
-					Accept invitation
-				</Button>
-				<Button onClick={signOut}>Sign out</Button>
-			</main>
-		);
-	}
 
 	if (
 		(user?.status === "needsOrganization" && teacher) ||

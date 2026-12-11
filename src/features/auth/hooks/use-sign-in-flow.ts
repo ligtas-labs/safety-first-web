@@ -62,7 +62,8 @@ function rejectedCredentials(error: unknown) {
 }
 export type SignInFlowOptions = {
 	reset?: boolean;
-	initialMode?: keyof typeof authPaths;
+	initialMode?: keyof typeof authPaths | "verify";
+	invitation?: { email: string; organizationName: string; role: string };
 	onVerified?: () => void;
 	onOAuthSignedIn?: () => void;
 	oauthQuery?: string;
@@ -71,6 +72,7 @@ export type SignInFlowOptions = {
 export function useSignInFlow({
 	reset = false,
 	initialMode = "signin",
+	invitation,
 	onVerified,
 	onOAuthSignedIn,
 	oauthQuery,
@@ -85,7 +87,7 @@ export function useSignInFlow({
 		"student",
 	);
 	const [message, setMessage] = useState("");
-	const [address, setAddress] = useState("");
+	const [address, setAddress] = useState(invitation?.email ?? "");
 	const [busy, setBusy] = useState(false);
 	const [signupVerification, setSignupVerification] = useState(false);
 	const [failed, setFailed] = useState(false);
@@ -107,9 +109,9 @@ export function useSignInFlow({
 		return () => window.clearInterval(interval);
 	}, [mode, resendAvailableAt]);
 	const currentStep: 1 | 2 | 3 | undefined =
-		mode === "signup"
+		mode === "signup" && !invitation
 			? signupStep
-			: mode === "verify" && signupVerification
+			: mode === "verify" && signupVerification && !invitation
 				? 3
 				: undefined;
 	const screen = currentStep ? `signup-${currentStep}` : mode;
@@ -120,7 +122,7 @@ export function useSignInFlow({
 	}, [screen]);
 
 	const form = useForm({
-		defaultValues: authDefaults,
+		defaultValues: { ...authDefaults, email: invitation?.email ?? "" },
 		validationLogic: revalidateLogic(),
 		validators: {
 			onDynamic:
@@ -170,15 +172,16 @@ export function useSignInFlow({
 	async function submit(values: typeof authDefaults) {
 		if (resending) return;
 		const email =
-			mode === "verify" || (mode === "signup" && signupStep === 2)
+			invitation?.email ??
+			(mode === "verify" || (mode === "signup" && signupStep === 2)
 				? address
-				: values.email.trim();
+				: values.email.trim());
 		const password = values.password;
 		const name = values.name.trim();
 		setAddress(email);
 		setMessage("");
 		setFailed(false);
-		if (mode === "signup" && signupStep === 1) {
+		if (mode === "signup" && signupStep === 1 && !invitation) {
 			setSignupPassword(password);
 			setSignupStep(2);
 			return;
@@ -195,9 +198,9 @@ export function useSignInFlow({
 				case "signup":
 					result = await signUp(
 						email,
-						signupPassword,
-						name,
-						oauthQuery || location.pathname === "/invite"
+						invitation ? password : signupPassword,
+						invitation ? email.split("@")[0] : name,
+						oauthQuery
 							? location.href
 							: new URL("/sign-in", location.origin).href,
 					);
@@ -249,7 +252,8 @@ export function useSignInFlow({
 				throw new Error(result.error.message || "Request failed. Try again.");
 			}
 			if (mode === "signup") {
-				if (accountType === "teacher") rememberTeacherSignup(email);
+				if (!invitation && accountType === "teacher")
+					rememberTeacherSignup(email);
 				setSignupPassword("");
 				form.reset({ ...authDefaults, email });
 				setSignupVerification(true);
@@ -296,14 +300,17 @@ export function useSignInFlow({
 		}
 	}
 
-	const details = mode === "signup" && signupStep === 2;
+	const details = !invitation && mode === "signup" && signupStep === 2;
 	function goTo(option: keyof typeof authPaths) {
 		setMode(option);
 		setSignupStep(1);
 		setResendAvailableAt(0);
 		setResendSeconds(0);
 		setSignupPassword("");
-		form.reset({ ...authDefaults, email: form.getFieldValue("email") });
+		form.reset({
+			...authDefaults,
+			email: invitation?.email ?? form.getFieldValue("email"),
+		});
 		setSignupVerification(false);
 		setAccountType("student");
 		setMessage("");
