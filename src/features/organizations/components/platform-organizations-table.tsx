@@ -153,12 +153,12 @@ export function PlatformOrganizationsTable({
 	return (
 		<RecordTable aria-label="Organization list" aria-busy={pending}>
 			<colgroup>
-				<col className="w-[25%]" />
+				<col className="w-auto" />
 				<col className="w-[13%]" />
 				<col className="w-[21%]" />
 				<col className="w-[16%]" />
 				<col className="w-[18%]" />
-				<col className="w-[7%]" />
+				<col className="w-20" />
 			</colgroup>
 			<thead>
 				<tr>
@@ -179,7 +179,7 @@ export function PlatformOrganizationsTable({
 						active={sort}
 						onSort={onSort}
 					/>
-					<th scope="col">
+					<th scope="col" className="record-actions">
 						<span className="sr-only">Actions</span>
 					</th>
 				</tr>

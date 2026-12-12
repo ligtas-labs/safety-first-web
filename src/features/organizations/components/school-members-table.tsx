@@ -224,7 +224,7 @@ export function SchoolMembersTable({
 					<col className="w-[23%]" />
 					<col className="w-[14%]" />
 					<col className="w-[19%]" />
-					<col className="w-[7%]" />
+					<col className="w-20" />
 				</colgroup>
 				<thead>
 					<tr>
@@ -247,7 +247,7 @@ export function SchoolMembersTable({
 							active={sort}
 							onSort={onSort}
 						/>
-						<th scope="col">
+						<th scope="col" className="record-actions">
 							<span className="sr-only">Actions</span>
 						</th>
 					</tr>

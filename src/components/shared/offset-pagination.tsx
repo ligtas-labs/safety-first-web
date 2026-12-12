@@ -24,6 +24,7 @@ export function OffsetPagination({
 			<label>
 				Rows per page
 				<select
+					disabled={pending}
 					value={limit}
 					onChange={(event) =>
 						onChange(createOffsetPage(Number(event.target.value)))

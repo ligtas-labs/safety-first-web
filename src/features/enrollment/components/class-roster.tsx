@@ -9,6 +9,7 @@ import {
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import {
 	type CatalogSort,
+	nextSortDirection,
 	RecordActions,
 	RecordHeader,
 	RecordSort,
@@ -80,9 +81,7 @@ export function ClassRoster({
 	function sortBy(key: string, direction?: CatalogSort["direction"]) {
 		setSort({
 			key,
-			direction:
-				direction ??
-				(sort.key === key && sort.direction === "asc" ? "desc" : "asc"),
+			direction: direction ?? nextSortDirection(sort, key),
 		});
 		setPage({ ...page, offset: 0 });
 	}

@@ -23,6 +23,13 @@ export function RecordTable({ className, ...props }: ComponentProps<"table">) {
 
 export type CatalogSort = { key: string; direction: "asc" | "desc" };
 
+export function nextSortDirection(
+	current: CatalogSort | undefined,
+	key: string,
+) {
+	return current?.key === key && current.direction === "asc" ? "desc" : "asc";
+}
+
 export function RecordHeader({
 	label,
 	icon: Icon,
@@ -66,13 +73,14 @@ export function RecordHeader({
 				<button
 					type="button"
 					className="catalog-sort"
+					title={`Sort ${label} ${nextSortDirection(active, sort) === "asc" ? "ascending" : "descending"}`}
 					onClick={() => onSort(sort)}
 				>
 					{title}
 					<Marker
 						size={13}
 						aria-hidden="true"
-						className="shrink-0 text-muted-foreground"
+						className="sort-indicator shrink-0"
 					/>
 				</button>
 			) : (
@@ -114,7 +122,7 @@ export function RecordActions({
 							<Menu.Item
 								key={item.label}
 								onClick={item.action}
-								className={`flex cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm outline-none data-highlighted:bg-muted ${item.destructive ? "text-destructive" : ""}`}
+								className={`flex min-h-11 cursor-pointer items-center gap-2 rounded px-3 py-2 text-sm outline-none data-highlighted:bg-muted ${item.destructive ? "text-destructive" : ""}`}
 							>
 								{Icon && (
 									<Icon size={16} aria-hidden="true" className="shrink-0" />

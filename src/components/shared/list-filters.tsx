@@ -6,6 +6,40 @@ import { fieldLength } from "@/lib/forms/field-lengths";
 
 type SelectFilter = { name: string; label: string; values: readonly string[] };
 
+export function FilterToggle({
+	open,
+	controls,
+	active,
+	onToggle,
+}: {
+	open: boolean;
+	controls: string;
+	active: boolean;
+	onToggle: () => void;
+}) {
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			className="relative"
+			aria-label="Filters"
+			aria-expanded={open}
+			aria-controls={controls}
+			aria-description={active ? "Filters applied" : undefined}
+			onClick={onToggle}
+		>
+			<SlidersHorizontal size={16} aria-hidden="true" />
+			<span className="hidden sm:inline">Filters</span>
+			{active && (
+				<span
+					aria-hidden="true"
+					className="absolute top-1 right-1 size-2 rounded-full bg-foreground"
+				/>
+			)}
+		</Button>
+	);
+}
+
 export function ListFilters({
 	label,
 	filters,
@@ -40,7 +74,7 @@ export function ListFilters({
 						id={`${id}-search`}
 						type="search"
 						aria-label={label}
-						placeholder={label}
+						placeholder={mobile ? "Search" : label}
 						value={search}
 						maxLength={fieldLength.search}
 						showCharacterCount={false}
@@ -61,17 +95,12 @@ export function ListFilters({
 				</form>
 			</div>
 			{mobile && options.length > 0 && (
-				<Button
-					type="button"
-					variant="outline"
-					aria-label="Filters"
-					aria-expanded={open}
-					aria-controls={`${id}-filters`}
-					onClick={() => setOpen(!open)}
-				>
-					<SlidersHorizontal size={16} aria-hidden="true" />
-					<span className="hidden sm:inline">Filters</span>
-				</Button>
+				<FilterToggle
+					open={open}
+					controls={`${id}-filters`}
+					active={options.some(({ name }) => Boolean(filters[name]))}
+					onToggle={() => setOpen(!open)}
+				/>
 			)}
 			{options.length > 0 && (
 				<div

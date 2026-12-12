@@ -4,7 +4,10 @@ import {
 	createOffsetPage,
 	lastPageOffset,
 } from "@/components/shared/offset-page";
-import type { CatalogSort } from "@/components/shared/record-table";
+import {
+	type CatalogSort,
+	nextSortDirection,
+} from "@/components/shared/record-table";
 import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/auth-client";
 
@@ -64,9 +67,7 @@ export function useOrganizationCatalog<T>(key: string, path: string) {
 	function sortBy(key: string, direction?: CatalogSort["direction"]) {
 		setSort((current) => ({
 			key,
-			direction:
-				direction ??
-				(current.key === key && current.direction === "asc" ? "desc" : "asc"),
+			direction: direction ?? nextSortDirection(current, key),
 		}));
 		setPage((current) => ({ ...current, offset: 0 }));
 	}

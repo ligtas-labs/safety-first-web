@@ -7,16 +7,17 @@ import {
 	Pencil,
 	Plus,
 	Search,
-	SlidersHorizontal,
 	Users,
 } from "lucide-react";
 import { type MouseEventHandler, useState } from "react";
 import { ConfirmAction } from "@/components/shared/confirm-action";
 import { EmptyState } from "@/components/shared/empty-state";
+import { FilterToggle } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import type { createOffsetPage } from "@/components/shared/offset-page";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
 import {
+	nextSortDirection,
 	RecordActions,
 	RecordHeader,
 	RecordTable,
@@ -85,6 +86,10 @@ export function CourseCatalogPage({
 	const [filtersOpen, setFiltersOpen] = useState(false);
 	const [searchInput, setSearchInput] = useState(filters.search);
 	const filtered = Boolean(filters.search) || filters.activity !== "all";
+	const active = {
+		key: filters.sort,
+		direction: filters.direction === "desc" ? "desc" : "asc",
+	} as const;
 	function sortHeader(
 		label: string,
 		icon: LucideIcon,
@@ -97,17 +102,11 @@ export function CourseCatalogPage({
 				icon={icon}
 				sort={sort}
 				className={className}
-				active={{
-					key: filters.sort,
-					direction: filters.direction === "desc" ? "desc" : "asc",
-				}}
+				active={active}
 				onSort={() =>
 					updateFilters({
 						sort,
-						direction:
-							filters.sort === sort && filters.direction === "asc"
-								? "desc"
-								: "asc",
+						direction: nextSortDirection(active, sort),
 					})
 				}
 			/>
@@ -189,7 +188,7 @@ export function CourseCatalogPage({
 							type="search"
 							id="course-catalog-search"
 							aria-label="Search by course name or code"
-							placeholder="Search by name or code"
+							placeholder={mobile ? "Name or code" : "Search by name or code"}
 							value={searchInput}
 							maxLength={fieldLength.search}
 							showCharacterCount={false}
@@ -210,17 +209,12 @@ export function CourseCatalogPage({
 					</form>
 				</div>
 				{mobile && (
-					<Button
-						variant="outline"
-						type="button"
-						aria-label="Filters"
-						aria-expanded={filtersOpen}
-						aria-controls="course-catalog-filters"
-						onClick={() => setFiltersOpen((open) => !open)}
-					>
-						<SlidersHorizontal size={16} aria-hidden="true" />
-						<span className="hidden sm:inline">Filters</span>
-					</Button>
+					<FilterToggle
+						open={filtersOpen}
+						controls="course-catalog-filters"
+						active={filters.activity !== "all"}
+						onToggle={() => setFiltersOpen(!filtersOpen)}
+					/>
 				)}
 				<div
 					id="course-catalog-filters"
