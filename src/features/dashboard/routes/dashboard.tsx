@@ -51,6 +51,7 @@ import { clearFieldError, formValues } from "@/lib/forms/form-validation";
 import { requestedTeacherSignup } from "@/lib/signup-intent";
 import { ClassesSheet } from "../components/classes-sheet";
 import { DashboardBreadcrumb } from "../components/dashboard-breadcrumb";
+import { SchoolAccessUnavailable } from "../components/school-access-unavailable";
 
 import { useDashboardActions } from "../hooks/use-dashboard-actions";
 import { useDashboardQueries } from "../hooks/use-dashboard-queries";
@@ -101,8 +102,13 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		forbidden,
 	} = useDashboardQueries(route, { expired, locked, showClasses, showCourses });
 	const active = user?.status === "active";
+	const schoolDisabled = user?.status === "schoolDisabled";
+	const schoolAccessUnavailable =
+		schoolDisabled ||
+		user?.status === "teacherSuspended" ||
+		user?.status === "studentSuspended";
 	useErrorToast(
-		unauthorized
+		unauthorized || schoolAccessUnavailable
 			? undefined
 			: forbidden
 				? detail
@@ -134,6 +140,15 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	if (unauthorized)
 		return <LoadingState layout="brand" message="Returning to sign-in…" />;
+
+	if (schoolAccessUnavailable)
+		return (
+			<SchoolAccessUnavailable
+				schoolDisabled={schoolDisabled}
+				signOut={signOut}
+				signingOut={locked}
+			/>
+		);
 
 	if (forbidden) {
 		return (
@@ -177,20 +192,6 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				signingOut={locked}
 			/>
 		);
-
-	if (
-		user?.status === "schoolDisabled" ||
-		user?.status === "teacherSuspended" ||
-		user?.status === "studentSuspended"
-	) {
-		return (
-			<main className="workspace">
-				<h1>School Access Suspended</h1>
-				<p>Contact your organization moderator for help.</p>
-				<Button onClick={signOut}>Sign out</Button>
-			</main>
-		);
-	}
 
 	const page = (teacher || isManager ? teacherPages : studentPages).find(
 		(item) => item.path === path,
