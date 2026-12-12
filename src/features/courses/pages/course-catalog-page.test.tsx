@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
@@ -15,8 +16,8 @@ vi.mock(
 	async () => (await import("@/test/auth-client-fixture")).authClientMock,
 );
 
-test("redirects the old teacher classes route to My Courses", async () => {
-	history.replaceState(null, "", "/classes");
+test("redirects the old archived classes route into My Classes", async () => {
+	history.replaceState(null, "", "/archived-classes");
 	mocks.api.mockImplementation(async (path) =>
 		path === "account"
 			? { status: "active", role: "teacher", organization: { name: "School" } }
@@ -26,14 +27,16 @@ test("redirects the old teacher classes route to My Courses", async () => {
 	);
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
-	await waitFor(() => expect(location.pathname).toBe("/courses"));
+	await waitFor(() => expect(location.pathname).toBe("/classes/archived"));
 	expect(
-		await screen.findByRole("heading", { name: "My Courses" }),
+		await screen.findByRole("heading", { name: "My Classes" }),
 	).toBeDefined();
 });
 
@@ -75,9 +78,11 @@ test("a teacher opens My Courses and starts a class from a course card without o
 	});
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Sample Teacher" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Sample Teacher" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	const user = userEvent.setup();
@@ -104,7 +109,7 @@ test("a teacher opens My Courses and starts a class from a course card without o
 		courseTrail.getByRole("link", { name: "My Courses" }).getAttribute("href"),
 	).toBe("/courses");
 	expect(
-		await screen.findByRole("heading", { name: "Class offerings" }),
+		await screen.findByRole("heading", { name: "Class Offerings" }),
 	).toBeDefined();
 	const classCard = within(await screen.findByRole("article"));
 	expect(classCard.getByText("Stub code")).toBeDefined();
@@ -115,7 +120,7 @@ test("a teacher opens My Courses and starts a class from a course card without o
 	await user.click(
 		screen.getByRole("button", { name: "Create class for this course" }),
 	);
-	const form = within(screen.getByRole("dialog", { name: "Create class" }));
+	const form = within(screen.getByRole("dialog", { name: "Create Class" }));
 	expect(form.getByText("Occupational Safety and Health")).toBeDefined();
 	expect(form.queryByLabelText("Course title")).toBeNull();
 });
@@ -146,9 +151,11 @@ test("the course catalog pages by offset and resets when the page size changes",
 	const user = userEvent.setup();
 	render(
 		<QueryClientProvider client={new QueryClient()}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	const pager = within(
@@ -196,7 +203,7 @@ test("the course catalog pages by offset and resets when the page size changes",
 		expect(pager.getByRole("status").textContent).toBe("1–1 of 1"),
 	);
 	await user.selectOptions(
-		screen.getByLabelText("Class activity"),
+		screen.getByLabelText("Class Activity"),
 		"without-classes",
 	);
 	await user.click(screen.getByRole("button", { name: "Course" }));
@@ -240,23 +247,22 @@ test("course catalog shows a skeleton during loading and recovers from a failed 
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	expect(await screen.findByText("Loading courses...")).toBeDefined();
 	expect(screen.queryByRole("table", { name: "All courses" })).toBeNull();
 	rejectFirst(new ApiError(500));
-	expect(await screen.findByRole("alert")).toHaveProperty(
-		"textContent",
-		"Courses could not be loaded.",
-	);
+	expect(await screen.findByText("Courses could not be loaded.")).toBeDefined();
 	await user.click(screen.getByRole("button", { name: "Retry" }));
 	expect(
 		await screen.findByRole("link", { name: "Recovered course" }),
 	).toBeDefined();
-	expect(screen.queryByRole("alert")).toBeNull();
+	expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
 });
 
 test("a manager can unpublish from the course row menu after confirming", async () => {
@@ -267,7 +273,7 @@ test("a manager can unpublish from the course row menu after confirming", async 
 		if (path === "account")
 			return {
 				status: "active",
-				role: "teacher",
+				role: "organization_moderator",
 				organization: { name: "School", isManager: true },
 			};
 		if (path === "courses/course-1/unpublish" && method === "POST") {
@@ -284,14 +290,16 @@ test("a manager can unpublish from the course row menu after confirming", async 
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 
 	const action = await screen.findByRole("button", {
-		name: "More actions for Site safety",
+		name: "Actions for Site safety",
 	});
 	await user.click(action);
 	await user.click(
@@ -336,7 +344,7 @@ test("mobile catalog groups course filters behind one button", async () => {
 			if (path === "account")
 				return {
 					status: "active",
-					role: "teacher",
+					role: "organization_moderator",
 					organization: { name: "School", isManager: true },
 				};
 			if (path.startsWith("courses/catalog?"))
@@ -345,33 +353,32 @@ test("mobile catalog groups course filters behind one button", async () => {
 		});
 		render(
 			<QueryClientProvider client={new QueryClient()}>
-				<AuthProvider>
-					<Dashboard name="Casey" />
-				</AuthProvider>
+				<Notifications>
+					<AuthProvider>
+						<Dashboard name="Casey" />
+					</AuthProvider>
+				</Notifications>
 			</QueryClientProvider>,
 		);
 		const user = userEvent.setup();
 		const cards = within(await screen.findByRole("list", { name: "Courses" }));
+		const actions = cards.getByRole("button", {
+			name: "Actions for Site safety",
+		});
+		await user.click(actions);
+		expect(screen.queryByRole("menuitem", { name: "New Class" })).toBeNull();
 		expect(
-			cards.getByRole("button", { name: "Create class for Site safety" })
-				.textContent,
-		).toContain("New class");
+			await screen.findByRole("menuitem", { name: "Edit Course" }),
+		).toBeDefined();
 		expect(
-			cards.getByRole("button", { name: "Edit course Site safety" })
-				.textContent,
-		).toContain("Edit");
-		expect(
-			cards.getByRole("button", { name: "Unpublish course for Site safety" })
-				.textContent,
-		).toContain("Unpublish");
-		expect(
-			cards.queryByRole("button", { name: "More actions for Site safety" }),
-		).toBeNull();
+			screen.getByRole("menuitem", { name: "Unpublish course" }),
+		).toBeDefined();
+		await user.keyboard("{Escape}");
 
 		const filters = await screen.findByRole("button", { name: "Filters" });
 		expect(filters.getAttribute("aria-expanded")).toBe("false");
 		expect(
-			screen.queryByRole("combobox", { name: "Class activity" }),
+			screen.queryByRole("combobox", { name: "Class Activity" }),
 		).toBeNull();
 		expect(
 			screen.getByRole("searchbox", { name: "Search by course name or code" }),
@@ -380,10 +387,10 @@ test("mobile catalog groups course filters behind one button", async () => {
 		await user.click(filters);
 		expect(filters.getAttribute("aria-expanded")).toBe("true");
 		expect(
-			screen.getByRole("combobox", { name: "Class activity" }),
+			screen.getByRole("combobox", { name: "Class Activity" }),
 		).toBeDefined();
 		expect(
-			screen.getByRole("combobox", { name: "Publication status" }),
+			screen.getByRole("combobox", { name: "Publication Status" }),
 		).toBeDefined();
 		await user.selectOptions(
 			screen.getByRole("combobox", { name: "Sort by" }),

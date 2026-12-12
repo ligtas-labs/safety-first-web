@@ -1,0 +1,95 @@
+﻿@theme {
+	--spacing-layout-sm: 0.5rem;
+	--spacing-layout-md: 0.75rem;
+	--spacing-layout-lg: 1rem;
+	--spacing-layout-xl: 1.25rem;
+	--text-ui-sm: 0.875rem;
+	--text-ui-md: 1rem;
+	--text-ui-lg: 1.125rem;
+	--text-ui-xl: 1.375rem;
+}
+
+body {
+	position: relative;
+}
+
+.drawer-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	background: rgb(0 0 0 / 55%);
+	opacity: calc(1 - var(--drawer-swipe-progress, 0));
+	transition: opacity 200ms ease-out;
+}
+
+.drawer-viewport {
+	position: fixed;
+	inset: 0;
+	z-index: 61;
+	display: flex;
+	align-items: end;
+	pointer-events: none;
+}
+
+.drawer-panel {
+	pointer-events: auto;
+	transform: translate(
+		var(--drawer-swipe-movement-x, 0),
+		var(--drawer-swipe-movement-y, 0)
+	);
+	transition: transform 220ms ease-out;
+}
+
+.drawer-panel[data-swiping],
+.drawer-backdrop[data-swiping] {
+	transition: none;
+}
+
+.drawer-panel[data-direction="down"]:is(
+	[data-starting-style],
+	[data-ending-style]
+) {
+	transform: translateY(100%);
+}
+
+.drawer-panel[data-direction="left"]:is(
+	[data-starting-style],
+	[data-ending-style]
+) {
+	transform: translateX(-100%);
+}
+
+.drawer-backdrop:is([data-starting-style], [data-ending-style]) {
+	opacity: 0;
+}
+
+.drawer-panel.responsive-drawer {
+	position: relative;
+	inset: auto;
+	margin: 0;
+	width: 100%;
+	max-height: calc(100dvh - var(--spacing-layout-lg));
+	border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+	padding: var(--spacing-layout-lg) var(--spacing-layout-xl)
+		max(var(--spacing-layout-xl), env(safe-area-inset-bottom));
+}
+
+.responsive-drawer h2 {
+	font-size: var(--text-ui-xl);
+}
+
+.drawer-handle {
+	width: 2.5rem;
+	height: 0.25rem;
+	margin: 0 auto var(--spacing-layout-md);
+	border-radius: 999px;
+	background: var(--border);
+	touch-action: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.drawer-panel,
+	.drawer-backdrop {
+		transition: none;
+	}
+}

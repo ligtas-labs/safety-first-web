@@ -1,9 +1,28 @@
+import { Ban, Shield, UserCheck, UserRound, UserX } from "lucide-react";
 import { useId, useState } from "react";
 import { ConfirmAction } from "@/components/shared/confirm-action";
 import { EmptyState } from "@/components/shared/empty-state";
+import {
+	createOffsetPage,
+	lastPageOffset,
+} from "@/components/shared/offset-page";
 import { OffsetPagination } from "@/components/shared/offset-pagination";
-import { Button, Input } from "@/components/ui";
+import {
+	type CatalogSort,
+	nextSortDirection,
+	RecordActions,
+	RecordHeader,
+	RecordSort,
+	RecordTable,
+} from "@/components/shared/record-table";
+import {
+	RowCheckbox,
+	SelectionSummary,
+	useRowSelection,
+} from "@/components/shared/row-selection";
+import { Badge, Button, Input } from "@/components/ui";
 import type { ClassRow } from "@/features/classes";
+import { useMobileCatalog } from "@/hooks/use-mobile-catalog";
 
 type Decision = "approve" | "deny" | "revoke";
 
@@ -14,13 +33,21 @@ export function ClassRoster({
 }: {
 	classroom: ClassRow;
 	busy: boolean;
-	decide: (id: string, action: Decision) => void;
+	decide: (
+		id: string | string[],
+		action: Decision,
+	) => Promise<true | undefined>;
 }) {
 	const searchId = useId();
+	const mobile = useMobileCatalog();
 	const [tab, setTab] = useState<"people" | "requests">("people");
 	const [search, setSearch] = useState("");
 	const [role, setRole] = useState("all");
-	const [page, setPage] = useState({ offset: 0, limit: 10 });
+	const [sort, setSort] = useState<CatalogSort>({
+		key: "name",
+		direction: "asc",
+	});
+	const [page, setPage] = useState(createOffsetPage());
 	const requests = tab === "requests" && !classroom.archived;
 	const rows = requests
 		? (classroom.requests ?? []).map((person) => ({
@@ -48,11 +75,92 @@ export function ClassRoster({
 			person.displayName.toLowerCase().includes(searchTerm) &&
 			(requests || role === "all" || person.role === role),
 	);
+	const compare = (left: string, right: string) =>
+		left.localeCompare(right) * (sort.direction === "asc" ? 1 : -1);
+	filtered.sort((left, right) => compare(left.displayName, right.displayName));
+	function sortBy(key: string, direction?: CatalogSort["direction"]) {
+		setSort({
+			key,
+			direction: direction ?? nextSortDirection(sort, key),
+		});
+		setPage({ ...page, offset: 0 });
+	}
 	const offset = Math.min(
 		page.offset,
-		Math.max(0, Math.ceil(filtered.length / page.limit) - 1) * page.limit,
+		lastPageOffset(filtered.length, page.limit),
 	);
 	const visible = filtered.slice(offset, offset + page.limit);
+	const selection = useRowSelection(
+		classroom.archived
+			? []
+			: visible.filter((person) => person.role === "Student"),
+	);
+	type Person = (typeof visible)[number];
+	const checkbox = (person: Person) =>
+		person.role !== "Student" ? null : (
+			<RowCheckbox
+				label={`Select ${person.displayName}`}
+				checked={selection.has(person.id)}
+				onChange={() => selection.toggle(person.id)}
+			/>
+		);
+	const roleBadge = (person: Person) => (
+		<Badge
+			variant={person.role === "Teacher" || requests ? "secondary" : "outline"}
+		>
+			{requests ? "Pending" : person.role}
+		</Badge>
+	);
+	const actions = (person: Person) => {
+		if (classroom.archived || person.role !== "Student") return null;
+		const label = requests ? "Deny enrollment" : "Revoke access";
+		return (
+			<ConfirmAction
+				label={label}
+				subject={person.displayName}
+				description={
+					requests
+						? "This closes the pending enrollment request."
+						: "This student will lose access to the class."
+				}
+				disabled={busy}
+				onConfirm={() => decide(person.id, requests ? "deny" : "revoke")}
+				renderTrigger={(open) => (
+					<RecordActions
+						label={person.displayName}
+						disabled={busy}
+						items={[
+							...(requests
+								? [
+										{
+											label: "Approve enrollment",
+											icon: UserCheck,
+											action: () => decide(person.id, "approve"),
+										},
+									]
+								: []),
+							{
+								label,
+								action: open,
+								destructive: true,
+								icon: requests ? UserX : Ban,
+							},
+						]}
+					/>
+				)}
+			/>
+		);
+	};
+	const listLabel = requests ? "Pending enrollment requests" : "Class members";
+	const bulkActions = (
+		requests ? ["approve", "deny"] : ["revoke"]
+	) as Decision[];
+	const bulkLabels = {
+		approve: "Approve Selected",
+		deny: "Deny Selected",
+		revoke: "Revoke Selected",
+	};
+	const bulkIcons = { approve: UserCheck, deny: UserX, revoke: Ban };
 	return (
 		<section
 			className="class-detail-panel space-y-4"
@@ -116,80 +224,112 @@ export function ClassRoster({
 						</select>
 					</label>
 				)}
+				{mobile && (
+					<RecordSort
+						sort={sort}
+						options={[{ key: "name", label: "Name" }]}
+						onChange={sortBy}
+					/>
+				)}
 			</div>
 			{visible.length ? (
 				<>
-					<div className="overflow-x-auto">
-						<table
-							className="w-full border-collapse text-left text-sm"
-							aria-label={
-								requests ? "Pending enrollment requests" : "Class members"
-							}
-						>
-							<thead className="bg-muted">
+					{!classroom.archived &&
+						visible.some((person) => person.role === "Student") && (
+							<SelectionSummary
+								selection={selection}
+								actions={bulkActions.map((action) => {
+									const Icon = bulkIcons[action];
+									const label = bulkLabels[action];
+									return (
+										<ConfirmAction
+											key={action}
+											label={label}
+											description={`This will ${action} all ${selection.count} selected enrollments.`}
+											disabled={busy}
+											compactTrigger={{
+												icon: <Icon aria-hidden="true" />,
+												label,
+											}}
+											onConfirm={() => {
+												const ids = visible
+													.filter((person) => selection.has(person.id))
+													.map((person) => person.id);
+												void decide(ids, action).then((saved) => {
+													if (saved) selection.clear();
+												});
+											}}
+										/>
+									);
+								})}
+							/>
+						)}
+					{mobile ? (
+						<ul aria-label={listLabel} className="grid gap-3">
+							{visible.map((person) => (
+								<li
+									key={person.id}
+									className="record-card-header rounded-md border border-border bg-card p-3"
+								>
+									<div className="flex min-w-0 items-center gap-1">
+										{!classroom.archived && checkbox(person)}
+										<span className="min-w-0 font-semibold">
+											{person.displayName}
+										</span>
+									</div>
+									<div className="record-card-actions">
+										{roleBadge(person)}
+										{actions(person)}
+									</div>
+								</li>
+							))}
+						</ul>
+					) : (
+						<RecordTable aria-label={listLabel}>
+							<thead>
 								<tr>
-									<th scope="col" className="p-3">
-										Name
-									</th>
-									<th scope="col" className="p-3">
-										{requests ? "Status" : "Role"}
-									</th>
 									{!classroom.archived && (
-										<th scope="col" className="p-3">
-											Actions
+										<th scope="col" className="w-16">
+											<span className="sr-only">Selection</span>
+										</th>
+									)}
+									<RecordHeader
+										label="Name"
+										icon={UserRound}
+										sort="name"
+										active={sort}
+										onSort={sortBy}
+									/>
+									<RecordHeader
+										label={requests ? "Status" : "Role"}
+										icon={Shield}
+									/>
+									{!classroom.archived && (
+										<th scope="col" className="record-actions">
+											<span className="sr-only">Actions</span>
 										</th>
 									)}
 								</tr>
 							</thead>
 							<tbody>
 								{visible.map((person) => (
-									<tr className="border-b hover:bg-muted/50" key={person.id}>
-										<th scope="row" className="break-words p-3 font-medium">
-											{person.displayName}
-										</th>
-										<td className="p-3">
-											{requests ? "Pending" : person.role}
-										</td>
+									<tr
+										key={person.id}
+										data-selected={selection.has(person.id) || undefined}
+									>
 										{!classroom.archived && (
-											<td className="p-3">
-												<div className="flex flex-wrap gap-2">
-													{requests ? (
-														<>
-															<Button
-																size="sm"
-																disabled={busy}
-																aria-label={`Approve enrollment for ${person.displayName}`}
-																onClick={() => decide(person.id, "approve")}
-															>
-																Approve
-															</Button>
-															<ConfirmAction
-																label="Deny enrollment"
-																subject={person.displayName}
-																description="This closes the pending enrollment request."
-																disabled={busy}
-																onConfirm={() => decide(person.id, "deny")}
-															/>
-														</>
-													) : (
-														person.role === "Student" && (
-															<ConfirmAction
-																label="Revoke access"
-																subject={person.displayName}
-																description="This student will lose access to the class."
-																disabled={busy}
-																onConfirm={() => decide(person.id, "revoke")}
-															/>
-														)
-													)}
-												</div>
-											</td>
+											<td className="row-selection-cell">{checkbox(person)}</td>
+										)}
+										<th scope="row">{person.displayName}</th>
+										<td>{roleBadge(person)}</td>
+										{!classroom.archived && (
+											<td className="record-actions">{actions(person)}</td>
 										)}
 									</tr>
 								))}
 							</tbody>
-						</table>
-					</div>
+						</RecordTable>
+					)}
 					<OffsetPagination
 						label="Roster pagination"
 						offset={offset}

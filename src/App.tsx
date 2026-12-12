@@ -7,6 +7,7 @@ import {
 	MobileCallback,
 } from "@/features/mobile-authorization";
 import { usePathname } from "@/hooks/use-pathname";
+import { InvitationPage } from "@/pages/invitation-page";
 import { SignInPage } from "@/pages/sign-in-page";
 import "./App.css";
 
@@ -40,6 +41,7 @@ function Session({ path }: { path: string }) {
 		return <SignIn initialMode="recover" />;
 	if (session.isInitializing && !session.user)
 		return <LoadingState layout="brand" message="Checking your session…" />;
+	if (path === "/invite") return <InvitationPage />;
 	if (expired || !session.user) {
 		return (
 			<SignInPage key={path} signup={path === "/sign-up"} expired={expired} />

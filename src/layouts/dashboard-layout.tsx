@@ -1,5 +1,4 @@
 import {
-	Archive,
 	BookOpen,
 	Building2,
 	ClipboardList,
@@ -7,13 +6,15 @@ import {
 	GraduationCap,
 	House,
 	Layers,
+	Mail,
 	Menu,
 	TrendingUp,
 	Users,
 	X,
 } from "lucide-react";
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { BrandLogo } from "@/components/shared/branding";
+import { Drawer, DrawerContent } from "@/components/ui/drawer";
 import { navigate } from "@/lib/client-navigation";
 
 const overview = { path: "/dashboard", label: "Overview", icon: House };
@@ -27,7 +28,7 @@ export const teacherPages = [
 	overview,
 
 	{ path: "/courses", label: "My Courses", icon: BookOpen },
-	{ path: "/archived-classes", label: "Archived classes", icon: Archive },
+	{ path: "/classes", label: "My Classes", icon: GraduationCap },
 
 	{ path: "/organization/settings", label: "Organization", icon: Building2 },
 	{ path: "/students", label: "Students", icon: Users },
@@ -72,30 +73,60 @@ export const studentPages = [
 
 export function DashboardLayout({
 	teacher,
+	platformAdmin = false,
+	organizationManager = false,
 	path,
 	children,
 	classesPanel,
+	activeSheet,
 	onToggleClasses,
 	account,
 }: {
 	teacher: boolean;
+	platformAdmin?: boolean;
+	organizationManager?: boolean;
 	path: string;
 	children: ReactNode;
 	classesPanel?: ReactNode;
-	onToggleClasses?: () => void;
+	onToggleClasses?: (path: "/classes" | "/courses") => void;
+	activeSheet?: "/classes" | "/courses" | null;
 	account: (
 		collapsed: boolean,
-		container?: RefObject<HTMLDialogElement | null>,
+		container?: RefObject<HTMLElement | null>,
+		closeContainer?: () => void,
 	) => ReactNode;
 }) {
-	const drawer = useRef<HTMLDialogElement>(null);
+	const drawer = useRef<HTMLDivElement>(null);
 	const trigger = useRef<HTMLButtonElement>(null);
-	useEffect(() => {
-		if (drawer.current?.open) drawer.current.close();
-	}, []);
-	const pages = teacher
-		? teacherPages.filter(({ path }) => path !== "/organization/settings")
-		: studentPages;
+	const [drawerOpen, setDrawerOpen] = useState(false);
+	const closeDrawer = () => setDrawerOpen(false);
+	const pages = platformAdmin
+		? [
+				{
+					path: "/organizations",
+					label: "Organization Management",
+					icon: Building2,
+				},
+				{ path: "/invitations", label: "Invitations", icon: Mail },
+			]
+		: organizationManager
+			? [
+					overview,
+					{ path: "/courses", label: "Course Catalog", icon: BookOpen },
+					{
+						path: "/organization/users",
+						label: "User Management",
+						icon: Users,
+					},
+					{
+						path: "/organization/requests",
+						label: "Requests",
+						icon: ClipboardList,
+					},
+				]
+			: teacher
+				? teacherPages.filter(({ path }) => path !== "/organization/settings")
+				: studentPages;
 	function links(rail: boolean) {
 		return (
 			<nav aria-label="Dashboard navigation" className="grid gap-1">
@@ -103,7 +134,9 @@ export function DashboardLayout({
 					const active =
 						path === href ||
 						(href === "/classes" && path.startsWith("/classes/"));
-					const workspaceLink = href === "/classes" || href === "/courses";
+					const workspaceLink =
+						!organizationManager &&
+						(href === "/classes" || href === "/courses");
 					if (workspaceLink && !onToggleClasses) return null;
 					if (workspaceLink && rail) {
 						return (
@@ -111,11 +144,13 @@ export function DashboardLayout({
 								key={href}
 								type="button"
 								className="dashboard-nav-item"
-								aria-expanded={Boolean(classesPanel)}
-								aria-controls={classesPanel ? "classes-sheet" : undefined}
+								aria-expanded={activeSheet === href}
+								aria-controls={
+									activeSheet === href ? "classes-sheet" : undefined
+								}
 								onClick={() => {
-									drawer.current?.close();
-									onToggleClasses?.();
+									closeDrawer();
+									onToggleClasses?.(href);
 								}}
 							>
 								<Icon size={rail ? 25 : 22} aria-hidden="true" />
@@ -139,13 +174,22 @@ export function DashboardLayout({
 								)
 									return;
 								event.preventDefault();
-								if (drawer.current?.open) drawer.current.close();
-								navigate(href);
+								if (drawerOpen) closeDrawer();
+								if (teacher && workspaceLink) onToggleClasses?.(href);
+								else navigate(href);
 							}}
 							className="dashboard-nav-item"
 						>
 							<Icon size={rail ? 25 : 22} aria-hidden="true" />
-							<span>{label}</span>
+							{platformAdmin && href === "/organizations" ? (
+								<span>
+									Organization
+									<br />
+									Management
+								</span>
+							) : (
+								<span>{label}</span>
+							)}
 						</a>
 					);
 				})}
@@ -188,7 +232,7 @@ export function DashboardLayout({
 						ref={trigger}
 						type="button"
 						aria-label="Open navigation"
-						onClick={() => drawer.current?.showModal()}
+						onClick={() => setDrawerOpen(true)}
 						className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sidebar-ring"
 					>
 						<Menu />
@@ -200,30 +244,38 @@ export function DashboardLayout({
 					<div className="min-w-0 flex-1">{children}</div>
 				</div>
 			</div>
-			<dialog
-				ref={drawer}
-				aria-label="Navigation"
-				onClose={() => trigger.current?.focus()}
-				className="fixed inset-y-0 left-0 m-0 h-svh max-h-none w-72 max-w-[90vw] overflow-y-auto bg-sidebar p-4 text-sidebar-foreground backdrop:bg-black/50"
+			<Drawer
+				open={drawerOpen}
+				swipeDirection="left"
+				onOpenChange={setDrawerOpen}
 			>
-				<div className="flex min-h-full flex-col gap-4">
-					<div className="flex items-center justify-between">
-						<BrandLogo className="w-36" />
-						<button
-							type="button"
-							aria-label="Close navigation"
-							onClick={() => drawer.current?.close()}
-							className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sidebar-ring"
-						>
-							<X />
-						</button>
+				<DrawerContent
+					ref={drawer}
+					direction="left"
+					finalFocus={trigger}
+					aria-label="Navigation"
+					container={document.querySelector<HTMLElement>(".app-shell")}
+					className="h-dvh w-72 max-w-[90vw] overflow-y-auto bg-sidebar p-layout-lg text-sidebar-foreground"
+				>
+					<div className="flex min-h-full flex-col gap-4">
+						<div className="flex items-center justify-between">
+							<BrandLogo className="w-36" />
+							<button
+								type="button"
+								aria-label="Close navigation"
+								onClick={closeDrawer}
+								className="grid size-11 place-items-center rounded focus-visible:outline-2 focus-visible:outline-sidebar-ring"
+							>
+								<X />
+							</button>
+						</div>
+						{links(false)}
+						<div className="mt-auto border-t border-sidebar-border pt-3">
+							{account(false, drawer, closeDrawer)}
+						</div>
 					</div>
-					{links(false)}
-					<div className="mt-auto border-t border-sidebar-border pt-3">
-						{account(false, drawer)}
-					</div>
-				</div>
-			</dialog>
+				</DrawerContent>
+			</Drawer>
 		</div>
 	);
 }

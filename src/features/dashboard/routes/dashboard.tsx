@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Plus, X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import {
 	type FormEvent,
 	type MouseEvent,
@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react";
 import { LoadingState } from "@/components/shared/loading";
+import { useErrorToast } from "@/components/shared/notifications";
 import { Badge, Button } from "@/components/ui";
 import {
 	AccountMenu,
@@ -15,10 +16,10 @@ import {
 	updateAccount,
 } from "@/features/account";
 import {
-	ArchivedClassesPage,
 	ClassDetailPage,
 	ClassDialog,
 	StudentClassesPage,
+	TeacherClassesPage,
 	useClassDialog,
 } from "@/features/classes";
 import {
@@ -33,6 +34,11 @@ import {
 	OrganizationSettingsPage,
 	OrganizationSetupPage,
 } from "@/features/organizations";
+import { OrganizationActivity } from "@/features/organizations/components/organization-activity";
+import { TeacherAccess } from "@/features/organizations/components/teacher-access";
+import { OrganizationMembersPage } from "@/features/organizations/pages/organization-members-page";
+import { PlatformDashboard } from "@/features/organizations/pages/platform-dashboard";
+import { TeacherSchoolRequest } from "@/features/organizations/pages/teacher-school-request";
 import { usePathname } from "@/hooks/use-pathname";
 import {
 	DashboardLayout,
@@ -67,8 +73,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		archivePage,
 		courseDetail,
 	} = route;
-	const [classesOpen, setClassesOpen] = useState(false);
-	const showClasses = classesOpen || classList;
+	const [sheet, setSheet] = useState<"/classes" | "/courses" | null>(null);
+	const showClasses = sheet === "/classes" || classList;
+	const showCourses = sheet === "/courses";
 	const {
 		busy,
 		change,
@@ -88,12 +95,21 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		archivedClasses,
 		courses,
 		catalog,
-		directory,
+		organizationDetails,
 		err,
 		unauthorized,
 		forbidden,
-	} = useDashboardQueries(route, { expired, locked, showClasses });
+	} = useDashboardQueries(route, { expired, locked, showClasses, showCourses });
 	const active = user?.status === "active";
+	useErrorToast(
+		unauthorized
+			? undefined
+			: forbidden
+				? detail
+					? "You don't have access to this class."
+					: "You don't have access to this page."
+				: err?.message,
+	);
 
 	const { openCourseForm, dialogProps: courseDialogProps } = useCourseDialog();
 
@@ -105,19 +121,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 	const [rosterClassId, setRosterClassId] = useState<string>();
 
-	const [invite] = useState(() =>
-		location.pathname === "/invite"
-			? new URLSearchParams(location.hash.slice(1)).get("token")
-			: null,
-	);
-
 	useEffect(() => {
-		if (!active || !teacher || !classList || err) return;
-
-		history.replaceState(history.state, "", "/courses");
-
-		window.dispatchEvent(new PopStateEvent("popstate"));
-	}, [active, classList, err, teacher]);
+		if (active && teacher && path === "/archived-classes")
+			navigate("/classes/archived", { replace: true });
+	}, [active, path, teacher]);
 
 	const changeCoursePublication = useCoursePublication(
 		change,
@@ -131,13 +138,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (forbidden) {
 		return (
 			<div className="workspace">
-				<DashboardBreadcrumb current="Access denied" />
-				<h1>Access denied</h1>
-				<p role="alert">
-					{detail
-						? "You don?t have access to this class."
-						: "You don?t have access to this page."}
-				</p>
+				<DashboardBreadcrumb current="Access Denied" />
+				<h1>Access Denied</h1>
 				{detail && (
 					<Button
 						variant="outline"
@@ -157,29 +159,44 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		return <LoadingState layout="brand" message="Loading your account..." />;
 
 	if (
-		user?.status === "needsOnboarding" &&
-		email &&
-		requestedTeacherSignup(email)
+		(user?.status === "needsOrganization" && teacher) ||
+		(user?.status === "needsOnboarding" &&
+			email &&
+			requestedTeacherSignup(email))
+	) {
+		return <TeacherSchoolRequest signOut={signOut} />;
+	}
+
+	if (user?.status === "platformAdmin")
+		return (
+			<PlatformDashboard
+				path={path}
+				name={name}
+				email={email}
+				signOut={signOut}
+				signingOut={locked}
+			/>
+		);
+
+	if (
+		user?.status === "schoolDisabled" ||
+		user?.status === "teacherSuspended" ||
+		user?.status === "studentSuspended"
 	) {
 		return (
-			<div className="workspace">
-				<section>
-					<header className="workspace-heading">
-						<h1>Teacher access</h1>
-					</header>
-					<p>
-						Ask your organization administrator to provision this email for
-						teacher access, then sign in again.
-					</p>
-					<Button onClick={signOut}>Sign out</Button>
-				</section>
-			</div>
+			<main className="workspace">
+				<h1>School Access Suspended</h1>
+				<p>Contact your organization moderator for help.</p>
+				<Button onClick={signOut}>Sign out</Button>
+			</main>
 		);
 	}
 
-	const page = (teacher ? teacherPages : studentPages).find(
+	const page = (teacher || isManager ? teacherPages : studentPages).find(
 		(item) => item.path === path,
 	);
+	const userManagement = isManager && path === "/organization/users";
+	const teacherRequests = isManager && path === "/organization/requests";
 
 	const selectedClass = [
 		...(classes.data ?? []),
@@ -206,30 +223,36 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			return;
 
 		event.preventDefault();
-
+		setSheet(null);
 		navigate(event.currentTarget.pathname);
 	}
 
-	let heading = page?.label ?? "Page unavailable";
+	let heading = page?.label ?? "Page Unavailable";
 
 	if (!active) {
 		heading = user
 			? teacher
-				? "Set up your organization"
-				: "Choose your organization"
+				? "Set Up Your Organization"
+				: "Choose Your Organization"
 			: "Account";
-	} else if (classList && !teacher) {
+	} else if (classList || (teacher && archivePage)) {
 		heading = "My Classes";
 	} else if (overview || classList) {
-		heading = teacher ? "Teacher dashboard" : "Student dashboard";
+		heading = `Welcome, ${user?.displayName || name}`;
 	} else if (accountSettings) {
-		heading = "Account settings";
-	} else if (teacher && courseDetail) {
-		heading = selectedCourse?.title ?? "Course details";
+		heading = "Account Settings";
+	} else if (isManager && coursesPage) {
+		heading = "Course Catalog";
+	} else if ((teacher || isManager) && courseDetail) {
+		heading = selectedCourse?.title ?? "Course Details";
 	} else if (detail) {
-		heading = selectedClass?.name ?? "Class details";
-	} else if (organizationSettings && teacher) {
-		heading = "Organization management";
+		heading = selectedClass?.name ?? "Class Details";
+	} else if (teacherRequests) {
+		heading = "Requests";
+	} else if (userManagement) {
+		heading = "User Management";
+	} else if (organizationSettings && isManager) {
+		heading = "Organization Management";
 	}
 
 	const breadcrumbParents = [{ label: "Overview", href: "/dashboard" }];
@@ -237,30 +260,16 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (!active || overview) {
 		breadcrumbParents.length = 0;
 		if (active) breadcrumbCurrent = "Overview";
-	} else if (teacher && courseDetail) {
-		breadcrumbParents.push({ label: "My Courses", href: "/courses" });
+	} else if ((teacher || isManager) && courseDetail) {
+		breadcrumbParents.push({
+			label: isManager ? "Course Catalog" : "My Courses",
+			href: "/courses",
+		});
 	} else if (detail) {
-		if (!teacher) {
-			breadcrumbParents.push({ label: "My Classes", href: "/classes" });
-		} else if (selectedClass?.archived) {
-			breadcrumbParents.push({
-				label: "Archived classes",
-				href: "/archived-classes",
-			});
-		} else {
-			breadcrumbParents.push({ label: "My Courses", href: "/courses" });
-			if (selectedClass?.courseId) {
-				const course = courses.data?.find(
-					(item) => item.id === selectedClass.courseId,
-				);
-				breadcrumbParents.push({
-					label: course?.title ?? "Course details",
-					href: `/courses/${encodeURIComponent(selectedClass.courseId)}`,
-				});
-			}
+		breadcrumbParents.push({ label: "My Classes", href: "/classes" });
+		if (teacher && selectedClass?.archived) {
+			breadcrumbParents.push({ label: "Archived", href: "/classes/archived" });
 		}
-	} else if (classList && !teacher) {
-		breadcrumbCurrent = "My Classes";
 	}
 
 	function submitDetails(
@@ -274,20 +283,20 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		if (body) void change(command(body), done);
 	}
 
-	function toggleClasses() {
-		if (classList) {
-			setClassesOpen(false);
+	const activeSheet = sheet ?? (!teacher && classList ? "/classes" : null);
 
-			navigate("/dashboard");
+	function closeSheet() {
+		setSheet(null);
+		if (!teacher && classList) navigate("/dashboard");
+	}
 
-			return;
-		}
-
-		setClassesOpen((open) => !open);
+	function toggleClasses(next: "/classes" | "/courses" = "/classes") {
+		if (activeSheet === next) closeSheet();
+		else setSheet(next);
 	}
 
 	const accountRole = isManager
-		? "Organization manager"
+		? "Organization Moderator"
 		: teacher
 			? "Teacher"
 			: user?.role === "student"
@@ -297,7 +306,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const accountMenu = (
 		collapsed: boolean,
 
-		container?: import("react").RefObject<HTMLDialogElement | null>,
+		container?: import("react").RefObject<HTMLElement | null>,
+		closeContainer?: () => void,
 	) => (
 		<AccountMenu
 			organizationName={user?.organization?.name}
@@ -308,6 +318,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			role={accountRole}
 			collapsed={collapsed}
 			container={container}
+			closeContainer={closeContainer}
 			busy={locked}
 			onSignOut={signOut}
 		/>
@@ -316,20 +327,22 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	return (
 		<DashboardLayout
 			teacher={teacher}
+			organizationManager={isManager}
 			path={overview ? "/dashboard" : path}
-			onToggleClasses={active ? toggleClasses : undefined}
+			activeSheet={activeSheet}
+			onToggleClasses={active && !isManager ? toggleClasses : undefined}
 			classesPanel={
-				active && showClasses ? (
+				active && !isManager && activeSheet ? (
 					<ClassesSheet
+						key={activeSheet}
 						teacher={teacher}
-						toggleClasses={toggleClasses}
-						setClassesOpen={setClassesOpen}
+						showCourses={activeSheet === "/courses"}
+						toggleClasses={closeSheet}
 						courses={courses}
 						classes={classes}
 						archivedClasses={archivedClasses}
 						openWorkspaceLink={openWorkspaceLink}
 						openClassForm={openClassForm}
-						openCourseForm={openCourseForm}
 					/>
 				) : null
 			}
@@ -343,9 +356,9 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				/>
 				<header
 					className={
-						active && teacher && coursesPage
+						active && (teacher || isManager) && coursesPage
 							? "workspace-heading course-catalog-heading"
-							: active && teacher && courseDetail
+							: active && (teacher || isManager) && courseDetail
 								? "workspace-heading course-detail-heading workspace-detail-title"
 								: detail
 									? "workspace-heading workspace-detail-title"
@@ -355,31 +368,28 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					<h1
 						id="workspace-page-heading"
 						title={
-							active && teacher && courseDetail
+							active && (teacher || isManager) && courseDetail
 								? selectedCourse?.title
 								: undefined
 						}
 					>
 						{heading}
 					</h1>
-					{active && teacher && courseDetail && selectedCourse?.code && (
-						<Badge
-							variant="secondary"
-							className="course-detail-code"
-							title={selectedCourse.code}
-						>
-							<span className="course-code-value">{selectedCourse.code}</span>
-						</Badge>
-					)}
-					{active && teacher && coursesPage && (
-						<Button onClick={() => openCourseForm()}>
-							<Plus size={16} aria-hidden="true" /> Add course
-						</Button>
-					)}
+					{active &&
+						(teacher || isManager) &&
+						courseDetail &&
+						selectedCourse?.code && (
+							<Badge
+								variant="secondary"
+								className="course-detail-code"
+								title={selectedCourse.code}
+							>
+								<span className="course-code-value">{selectedCourse.code}</span>
+							</Badge>
+						)}
 				</header>
 				{err && (
 					<p role="alert">
-						{err.message}{" "}
 						<Button type="button" onClick={() => cache.invalidateQueries()}>
 							Retry
 						</Button>
@@ -388,10 +398,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 				{user && !active && (
 					<OrganizationSetupPage
-						teacher={teacher}
-						invite={invite}
 						busy={busy}
-						change={change}
 						submitDetails={submitDetails}
 						name={name}
 						organizations={organizations}
@@ -409,7 +416,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						onSave={(event) => submitDetails(event, updateAccount)}
 					/>
 				)}
-				{active && detail && (
+				{active && !isManager && detail && (
 					<Suspense
 						fallback={<LoadingState layout="detail" message="Loading class…" />}
 					>
@@ -427,48 +434,67 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						/>
 					</Suspense>
 				)}
-				{active && organizationSettings && teacher && (
+				{active && userManagement && <OrganizationMembersPage />}
+				{active && teacherRequests && <TeacherAccess />}
+				{active && isManager && overview && (
+					<OrganizationActivity name={user.organization?.name} />
+				)}
+				{active && organizationSettings && isManager && (
+					<OrganizationSettingsPage
+						busy={busy}
+						organizationDetails={organizationDetails}
+						isManager={isManager}
+						submitDetails={submitDetails}
+					/>
+				)}
+				{active && teacher && !isManager && (classList || archivePage) && (
+					<TeacherClassesPage
+						key={archivePage ? "archived" : "active"}
+						classes={archivePage ? archivedClasses : classes}
+						archived={archivePage}
+						onOpen={openWorkspaceLink}
+					/>
+				)}
+				{active && (teacher || isManager) && coursesPage && (
 					<Suspense
 						fallback={
-							<LoadingState layout="form" message="Loading organization…" />
-						}
-					>
-						<OrganizationSettingsPage
-							busy={busy}
-							directory={directory}
-							isManager={isManager}
-							submitDetails={submitDetails}
-						/>
-					</Suspense>
-				)}
-				{active && teacher && archivePage && (
-					<ArchivedClassesPage archivedClasses={archivedClasses} />
-				)}
-				{active && teacher && coursesPage && (
-					<Suspense
-						fallback={
-							<LoadingState layout="table" message="Loading courses..." />
+							<LoadingState
+								layout="course-records"
+								message="Loading courses..."
+							/>
 						}
 					>
 						<CourseCatalogPage
-							catalog={catalog}
+							data={catalog.query.data}
+							offset={catalog.offset}
+							setPage={catalog.setPage}
+							filters={catalog.filters}
+							updateFilters={catalog.updateFilters}
+							loading={
+								catalog.query.isPending ||
+								(!catalog.query.data && catalog.query.isFetching)
+							}
+							pending={catalog.query.isPlaceholderData}
+							failure={catalog.query.error}
+							onRetry={() => void catalog.query.refetch()}
 							organizationName={user.organization?.name}
 							canEdit={isManager}
+							onAddCourse={isManager ? () => openCourseForm() : undefined}
 							onOpen={openWorkspaceLink}
-							onCreateClass={openClassForm}
+							onCreateClass={isManager ? undefined : openClassForm}
 							onEdit={openCourseForm}
 							busy={busy}
 							onPublicationChange={changeCoursePublication}
 						/>
 					</Suspense>
 				)}
-				{active && teacher && courseDetail && (
+				{active && (teacher || isManager) && courseDetail && (
 					<CourseDetailPage
 						courses={courses}
 						classes={classes}
 						selectedCourse={selectedCourse}
 						courseOfferings={courseOfferings}
-						openClassForm={openClassForm}
+						openClassForm={isManager ? undefined : openClassForm}
 						openCourseForm={openCourseForm}
 						isManager={isManager}
 						busy={busy}
@@ -477,7 +503,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						}
 					/>
 				)}
-				{active && !teacher && (overview || classList) && (
+				{active && !teacher && !isManager && (overview || classList) && (
 					<StudentClassesPage
 						classes={classes}
 						archivedClasses={archivedClasses}
@@ -495,10 +521,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						busy={busy}
 					/>
 				)}
-				{active && teacher && (
+				{active && isManager && (
 					<CourseDialog {...courseDialogProps} change={change} busy={busy} />
 				)}
-				{active && studentsPage && teacher && (
+				{active && studentsPage && teacher && !isManager && (
 					<StudentsPage classes={classes} />
 				)}
 				{active && page && "placeholder" in page && (
@@ -518,8 +544,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active &&
 					!overview &&
 					!detail &&
-					!(teacher && courseDetail) &&
+					!((teacher || isManager) && courseDetail) &&
 					!accountSettings &&
+					!userManagement &&
+					!teacherRequests &&
 					!page && (
 						<section>
 							<p>This page could not be found for your account.</p>

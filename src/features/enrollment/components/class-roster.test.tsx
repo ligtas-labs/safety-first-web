@@ -6,8 +6,8 @@ import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { AuthProvider } from "@/contexts/auth-context";
 import { Dashboard } from "@/features/dashboard";
-
 import { mocks } from "@/test/auth-client-fixture";
+import { ClassRoster } from "./class-roster";
 
 vi.mock(
 	"@/lib/auth-client",
@@ -61,10 +61,16 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 	await user.click(await screen.findByRole("button", { name: /^Students$/ }));
 	await user.click(screen.getByRole("button", { name: "Requests (2)" }));
 	await user.click(
-		screen.getByRole("button", { name: "Approve enrollment for Sam" }),
+		await screen.findByRole("button", { name: "Actions for Sam" }),
 	);
 	await user.click(
-		await screen.findByRole("button", { name: "Deny enrollment for Lee" }),
+		await screen.findByRole("menuitem", { name: "Approve enrollment" }),
+	);
+	await user.click(
+		await screen.findByRole("button", { name: "Actions for Lee" }),
+	);
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Deny enrollment" }),
 	);
 	await user.click(
 		within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -73,8 +79,19 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 	);
 	expect(await screen.findByText("No pending requests.")).toBeDefined();
 	await user.click(screen.getByRole("button", { name: "People" }));
+	expect(screen.getByRole("columnheader", { name: "Role" })).toBeDefined();
+	expect(screen.queryByRole("button", { name: "Role" })).toBeNull();
 	await user.click(
-		await screen.findByRole("button", { name: "Revoke access for Sam" }),
+		screen.getByRole("checkbox", { name: "Select all people on this page" }),
+	);
+	expect(screen.getByText(/selected$/)).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Clear Selection" }));
+	expect(screen.queryByText(/selected$/)).toBeNull();
+	await user.click(
+		await screen.findByRole("button", { name: "Actions for Sam" }),
+	);
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Revoke access" }),
 	);
 	await user.click(
 		within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -87,7 +104,10 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 		undefined,
 	);
 	await user.click(
-		screen.getByRole("button", { name: "Revoke access for Sam" }),
+		await screen.findByRole("button", { name: "Actions for Sam" }),
+	);
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Revoke access" }),
 	);
 	await user.click(
 		within(screen.getByRole("alertdialog")).getByRole("button", {
@@ -96,7 +116,7 @@ test("a teacher can approve, deny, and revoke from the class roster", async () =
 	);
 	await waitFor(() =>
 		expect(
-			screen.queryByRole("button", { name: "Revoke access for Sam" }),
+			screen.queryByRole("button", { name: "Actions for Sam" }),
 		).toBeNull(),
 	);
 	expect(mocks.api).toHaveBeenCalledWith(
@@ -136,8 +156,45 @@ test("a regular teacher sees both roster sections without the organization direc
 	);
 	expect(await screen.findByText("Sam")).toBeDefined();
 	expect(
-		screen.getByRole("heading", { name: "Approved students" }),
+		screen.getByRole("heading", { name: "Approved Students" }),
 	).toBeDefined();
 	expect(screen.getByText("Lee")).toBeDefined();
 	expect(mocks.api).not.toHaveBeenCalledWith("organization/directory");
+});
+
+test("bulk enrollment actions appear beside selection and submit one confirmed batch", async () => {
+	const user = userEvent.setup();
+	const decide = vi.fn(async () => true as const);
+	render(
+		<ClassRoster
+			classroom={{
+				id: "class-1",
+				name: "Site inspection",
+				term: "Term 1",
+				requests: [
+					{ id: "sam", displayName: "Sam" },
+					{ id: "lee", displayName: "Lee" },
+				],
+			}}
+			busy={false}
+			decide={decide}
+		/>,
+	);
+	await user.click(screen.getByRole("button", { name: "Requests (2)" }));
+	expect(screen.queryByRole("button", { name: "Approve Selected" })).toBeNull();
+	await user.click(
+		screen.getByRole("checkbox", { name: "Select all people on this page" }),
+	);
+	const selectionRow = screen.getByText("2 selected").parentElement;
+	if (!selectionRow) throw new Error("Expected the selection toolbar");
+	await user.click(
+		within(selectionRow).getByRole("button", { name: "Approve Selected" }),
+	);
+	expect(decide).not.toHaveBeenCalled();
+	await user.click(
+		within(screen.getByRole("alertdialog")).getByRole("button", {
+			name: "Approve Selected",
+		}),
+	);
+	expect(decide).toHaveBeenCalledExactlyOnceWith(["lee", "sam"], "approve");
 });

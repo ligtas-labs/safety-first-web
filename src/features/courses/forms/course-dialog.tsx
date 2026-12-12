@@ -1,6 +1,11 @@
 import type { RefObject } from "react";
+import {
+	ResponsiveDialog,
+	type ResponsiveDialogHandle,
+} from "@/components/shared/responsive-dialog";
 import { Button, Input } from "@/components/ui";
 import type { SaveChange } from "@/lib/api-command";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { useCourseForm } from "../hooks/use-course-form";
 import type { Course } from "../types/courses-types";
 
@@ -12,7 +17,7 @@ export function CourseDialog({
 	change,
 	busy,
 }: {
-	courseDialog: RefObject<HTMLDialogElement | null>;
+	courseDialog: RefObject<ResponsiveDialogHandle | null>;
 	editingCourse?: Course;
 	courseError: string;
 	setCourseError: (message: string) => void;
@@ -26,13 +31,9 @@ export function CourseDialog({
 		change,
 	});
 	return (
-		<dialog
-			ref={courseDialog}
-			aria-labelledby="create-course-title"
-			className="class-dialog"
-		>
+		<ResponsiveDialog ref={courseDialog} aria-labelledby="create-course-title">
 			<h2 id="create-course-title">
-				{editingCourse ? "Edit course" : "Create course"}
+				{editingCourse ? "Edit Course" : "Create Course"}
 			</h2>
 			<form
 				key={editingCourse?.id ?? "new"}
@@ -46,7 +47,7 @@ export function CourseDialog({
 						id="new-course-title"
 						name="title"
 						defaultValue={editingCourse?.title}
-						maxLength={160}
+						maxLength={fieldLength.courseTitle}
 						required
 					/>
 				</div>
@@ -56,7 +57,7 @@ export function CourseDialog({
 						id="new-course-code"
 						name="code"
 						defaultValue={editingCourse?.code ?? ""}
-						maxLength={40}
+						maxLength={fieldLength.courseCode}
 						placeholder="ENGG 1030"
 					/>
 				</div>
@@ -78,6 +79,6 @@ export function CourseDialog({
 					</Button>
 				</div>
 			</form>
-		</dialog>
+		</ResponsiveDialog>
 	);
 }

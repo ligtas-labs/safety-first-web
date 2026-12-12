@@ -65,6 +65,14 @@
 	margin-block: 1.6rem 0;
 	gap: 1.15rem;
 }
+.auth-form-column .auth-invitation form {
+	display: grid;
+	gap: 1.25rem;
+	margin-top: 1.75rem;
+}
+.auth-invitation .auth-submit {
+	margin-top: 0.25rem;
+}
 .auth-form-column [data-slot="input"] {
 	background: #fff;
 	border-color: #aeb9c5;

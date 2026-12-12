@@ -1,6 +1,8 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useAuth } from "@/contexts/auth-context";
+import { useOffsetPage, usePageBounds } from "@/hooks/use-offset-page";
+import { listFreshnessMs } from "@/lib/query-policy";
 import { getCourseCatalog } from "../api/courses-api";
 
 export type CourseSort = "title" | "code" | "classes";
@@ -13,7 +15,7 @@ export function useCourseCatalog(enabled: boolean) {
 		sort: "title" as CourseSort,
 		direction: "asc",
 	});
-	const [page, setPage] = useState({ offset: 0, limit: 10 });
+	const { page, setPage, resetPage } = useOffsetPage();
 	const { offset, limit } = page;
 	const params = new URLSearchParams({
 		offset: String(offset),
@@ -33,25 +35,13 @@ export function useCourseCatalog(enabled: boolean) {
 			: ["courseCatalog", params.toString()],
 		queryFn: () => getCourseCatalog(params.toString()),
 		placeholderData: keepPreviousData,
+		staleTime: listFreshnessMs,
 		enabled,
 	});
-	const total = query.data?.total;
-	useEffect(() => {
-		if (
-			query.isPlaceholderData ||
-			total === undefined ||
-			offset === 0 ||
-			offset < total
-		)
-			return;
-		setPage({
-			offset: Math.max(0, Math.ceil(total / limit) - 1) * limit,
-			limit,
-		});
-	}, [limit, offset, query.isPlaceholderData, total]);
+	usePageBounds(page, setPage, query);
 	function updateFilters(changes: Partial<typeof filters>) {
 		setFilters((previous) => ({ ...previous, ...changes }));
-		setPage((previous) => ({ ...previous, offset: 0 }));
+		resetPage();
 	}
 	return { query, offset, setPage, filters, updateFilters };
 }

@@ -15,7 +15,7 @@ vi.mock(
 );
 
 test.each([true, false])(
-	"course publishing requires an organization manager (%s)",
+	"course publishing requires an organization moderator (%s)",
 	async (isManager) => {
 		const user = userEvent.setup();
 		const course = { id: "course-1", title: "Site safety" };
@@ -24,7 +24,7 @@ test.each([true, false])(
 			if (path === "account")
 				return {
 					status: "active",
-					role: "teacher",
+					role: isManager ? "organization_moderator" : "teacher",
 					organization: { name: "School", isManager },
 				};
 			if (path === "courses?includeUnpublished=true")
@@ -59,7 +59,7 @@ test.each([true, false])(
 			</QueryClientProvider>,
 		);
 		const actions = within(
-			await screen.findByRole("complementary", { name: "Course actions" }),
+			await screen.findByRole("complementary", { name: "Course Actions" }),
 		);
 		if (!isManager) {
 			expect(
@@ -78,7 +78,7 @@ test.each([true, false])(
 		expect(
 			(
 				await screen.findByRole<HTMLSelectElement>("combobox", {
-					name: "Publication status",
+					name: "Publication Status",
 				})
 			).value,
 		).toBe("unpublished");
@@ -98,7 +98,7 @@ test.each([true, false])(
 		expect(
 			(
 				await screen.findByRole<HTMLSelectElement>("combobox", {
-					name: "Publication status",
+					name: "Publication Status",
 				})
 			).value,
 		).toBe("published");
