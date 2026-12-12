@@ -1,59 +1,19 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LoadingState } from "@/components/shared/loading";
 import { notify, notifyError } from "@/components/shared/notifications";
 import { Button, Input } from "@/components/ui";
 import { useAuth } from "@/contexts/auth-context";
 import { SignIn } from "@/features/auth";
-import {
-	acceptInvitation,
-	getInvitationPreview,
-	type InvitationPreview,
-} from "@/features/organizations/api/organizations-api";
+import { acceptInvitation } from "@/features/organizations/api/organizations-api";
+import { useInvitationPreview } from "@/features/organizations/hooks/use-invitation-preview";
 import { AuthLayout } from "@/layouts/auth-layout";
-import { ApiError } from "@/lib/auth-client";
 import { navigate } from "@/lib/client-navigation";
-
-const validToken = /^[a-f0-9]{64}$/i;
-
-type PreviewState = { token: string; attempt: number } & (
-	| { invitation: InvitationPreview }
-	| { unavailable: boolean }
-);
 
 export function InvitationPage() {
 	const { user, signOut } = useAuth();
 	const token = new URLSearchParams(location.hash.slice(1)).get("token") ?? "";
-	const [preview, setPreview] = useState<PreviewState>();
-	const [attempt, setAttempt] = useState(0);
 	const [busy, setBusy] = useState(false);
-	const valid = validToken.test(token);
-
-	useEffect(() => {
-		if (!valid) return;
-		const controller = new AbortController();
-		void getInvitationPreview(token, controller.signal).then(
-			(invitation) => {
-				if (!controller.signal.aborted)
-					setPreview({ token, attempt, invitation });
-			},
-			(error: unknown) => {
-				if (controller.signal.aborted) return;
-				const unavailable =
-					error instanceof ApiError && [400, 404].includes(error.status);
-				setPreview({ token, attempt, unavailable });
-				if (!unavailable)
-					notifyError(
-						error instanceof Error ? error : "Could not load the invitation.",
-					);
-			},
-		);
-		return () => controller.abort();
-	}, [token, valid, attempt]);
-
-	const current =
-		preview?.token === token && preview.attempt === attempt
-			? preview
-			: undefined;
+	const { valid, current, retry } = useInvitationPreview(token);
 	if (valid && !current) {
 		return <LoadingState layout="brand" message="Checking your invitation…" />;
 	}
@@ -74,14 +34,7 @@ export function InvitationPage() {
 							Ask your school for a new invitation.
 						</p>
 					) : (
-						<Button
-							onClick={() => {
-								setPreview(undefined);
-								setAttempt((count) => count + 1);
-							}}
-						>
-							Retry
-						</Button>
+						<Button onClick={retry}>Retry</Button>
 					)}
 				</div>
 			</AuthLayout>

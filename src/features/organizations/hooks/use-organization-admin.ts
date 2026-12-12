@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { notify, notifyError } from "@/components/shared/notifications";
 import { useAuth } from "@/contexts/auth-context";
 import { api } from "@/lib/auth-client";
+import { activityRefreshMs } from "@/lib/query-policy";
 import type { Org } from "../types/organizations-types";
 import { useOrganizationCatalog } from "./use-organization-catalog";
 
@@ -295,6 +296,6 @@ export function useSchoolActivity() {
 		queryKey: [...keys.activity, subject],
 		queryFn: ({ signal }) =>
 			api<Activity>("organization/activity", "GET", undefined, signal),
-		refetchInterval: 30_000,
+		refetchInterval: activityRefreshMs,
 	});
 }

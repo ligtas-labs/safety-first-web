@@ -3,7 +3,9 @@ import { type MouseEventHandler, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
+import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { buttonVariants } from "@/components/ui/button";
+import { usePagedRows } from "@/hooks/use-offset-page";
 import { ClassCard } from "../components/class-card";
 import type { ClassRow } from "../types/classes-types";
 
@@ -25,6 +27,7 @@ export function TeacherClassesPage({
 				.toLowerCase()
 				.includes(term),
 	);
+	const { items, resetPage, pagination, showPagination } = usePagedRows(rows);
 	const terms = [
 		...new Set(classes.data?.map((row) => row.term).filter(Boolean)),
 	];
@@ -56,9 +59,10 @@ export function TeacherClassesPage({
 				label={archived ? "Search archived classes" : "Search active classes"}
 				filters={filters}
 				options={[{ name: "term", label: "Term", values: terms }]}
-				onChange={(name, value) =>
-					setFilters((current) => ({ ...current, [name]: value }))
-				}
+				onChange={(name, value) => {
+					resetPage();
+					setFilters((current) => ({ ...current, [name]: value }));
+				}}
 			/>
 			{classes.isPending && (
 				<LoadingState
@@ -95,7 +99,7 @@ export function TeacherClassesPage({
 			) : null}
 			{Boolean(rows?.length) && (
 				<div className="class-tile-grid">
-					{rows?.map((classroom) => (
+					{items.map((classroom) => (
 						<ClassCard
 							key={classroom.id}
 							classroom={classroom}
@@ -104,6 +108,9 @@ export function TeacherClassesPage({
 						/>
 					))}
 				</div>
+			)}
+			{showPagination && (
+				<OffsetPagination label="Class pagination" {...pagination} />
 			)}
 		</section>
 	);

@@ -1,26 +1,18 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import {
-	createOffsetPage,
-	lastPageOffset,
-} from "@/components/shared/offset-page";
+import { useState } from "react";
+import type { OffsetPage as CatalogPage } from "@/components/shared/offset-page";
 import {
 	type CatalogSort,
 	nextSortDirection,
 } from "@/components/shared/record-table";
 import { useAuth } from "@/contexts/auth-context";
+import { useOffsetPage, usePageBounds } from "@/hooks/use-offset-page";
 import { api } from "@/lib/auth-client";
-
-export type CatalogPage<T> = {
-	items: T[];
-	offset: number;
-	limit: number;
-	total: number;
-};
+import { listFreshnessMs } from "@/lib/query-policy";
 
 export function useOrganizationCatalog<T>(key: string, path: string) {
 	const subject = useAuth().user?.id;
-	const [page, setPage] = useState(createOffsetPage());
+	const { page, setPage, resetPage } = useOffsetPage();
 	const [sort, setSort] = useState<CatalogSort>({
 		key: "name",
 		direction: "asc",
@@ -42,26 +34,13 @@ export function useOrganizationCatalog<T>(key: string, path: string) {
 		queryFn: ({ signal }) =>
 			api<CatalogPage<T>>(`${path}?${params}`, "GET", undefined, signal),
 		placeholderData: keepPreviousData,
+		staleTime: listFreshnessMs,
 	});
-	const total = query.data?.total;
-	const { limit, offset } = page;
-	useEffect(() => {
-		if (
-			query.isPlaceholderData ||
-			total === undefined ||
-			offset === 0 ||
-			offset < total
-		)
-			return;
-		setPage({
-			offset: lastPageOffset(total, limit),
-			limit,
-		});
-	}, [limit, offset, query.isPlaceholderData, total]);
+	usePageBounds(page, setPage, query);
 
 	function setFilter(name: string, value: string) {
 		setFilters((previous) => ({ ...previous, [name]: value }));
-		setPage((previous) => ({ ...previous, offset: 0 }));
+		resetPage();
 	}
 
 	function sortBy(key: string, direction?: CatalogSort["direction"]) {
@@ -69,7 +48,7 @@ export function useOrganizationCatalog<T>(key: string, path: string) {
 			key,
 			direction: direction ?? nextSortDirection(current, key),
 		}));
-		setPage((current) => ({ ...current, offset: 0 }));
+		resetPage();
 	}
 	return { query, setPage, filters, setFilter, sort, sortBy };
 }

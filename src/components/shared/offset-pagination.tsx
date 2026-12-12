@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui";
-import { createOffsetPage } from "./offset-page";
+import { createOffsetPage, pageSizes } from "./offset-page";
 
 export function OffsetPagination({
 	label = "Course pagination",
@@ -30,9 +30,11 @@ export function OffsetPagination({
 						onChange(createOffsetPage(Number(event.target.value)))
 					}
 				>
-					<option value={10}>10</option>
-					<option value={25}>25</option>
-					<option value={50}>50</option>
+					{pageSizes.map((size) => (
+						<option key={size} value={size}>
+							{size}
+						</option>
+					))}
 				</select>
 			</label>
 			<p role="status">
