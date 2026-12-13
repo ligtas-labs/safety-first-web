@@ -12,9 +12,9 @@ import type { ClassRow } from "../types/classes-types";
 import { showDuplicateStub } from "../utils/stub-code-error";
 
 const decisions = {
-	approve: "Enrollment approved.",
-	deny: "Enrollment denied.",
-	revoke: "Enrollment revoked.",
+	approve: "approved",
+	deny: "denied",
+	revoke: "revoked",
 };
 
 export function useClassDetailActions(
@@ -82,11 +82,11 @@ export function useClassDetailActions(
 		);
 	}
 
-	async function decide(id: string, action: keyof typeof decisions) {
+	async function decide(id: string | string[], action: keyof typeof decisions) {
 		if (!selectedClass) return;
 		return change(
 			decideEnrollment(selectedClass.id, id, action),
-			decisions[action],
+			`${typeof id === "string" ? "Enrollment" : "Selected enrollments"} ${decisions[action]}.`,
 		);
 	}
 

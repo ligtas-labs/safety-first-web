@@ -1,4 +1,5 @@
 import type { FormEvent, RefObject } from "react";
+import type { ResponsiveDialogHandle } from "@/components/shared/responsive-dialog";
 import type { Course } from "@/features/courses";
 import type { SaveChange } from "@/lib/api-command";
 import {
@@ -18,7 +19,7 @@ export function useClassForm({
 	setClassFormCourse,
 	change,
 }: {
-	classDialog: RefObject<HTMLDialogElement | null>;
+	classDialog: RefObject<ResponsiveDialogHandle | null>;
 	teacher: boolean;
 	setCreateClassError: (message: string) => void;
 	classFormCourse?: Course;

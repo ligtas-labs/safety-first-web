@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fieldLength } from "@/lib/forms/field-lengths";
 
 export const authDefaults = {
 	email: "",
@@ -33,7 +34,10 @@ export const authSchemas = {
 			.string()
 			.trim()
 			.min(1, "Enter your display name.")
-			.max(120, "Use 120 characters or fewer."),
+			.max(
+				fieldLength.displayName,
+				`Use ${fieldLength.displayName} characters or fewer.`,
+			),
 	}),
 	recover: base.extend({ email }),
 	reset: base.extend({ password: newPassword }),

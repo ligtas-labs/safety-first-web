@@ -1,6 +1,7 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import type { MouseEventHandler } from "react";
+import { type MouseEventHandler, useState } from "react";
 import { EmptyState } from "@/components/shared/empty-state";
+import { ListFilters } from "@/components/shared/list-filters";
 import { LoadError, LoadingState } from "@/components/shared/loading";
 import { Badge, Button } from "@/components/ui";
 import { ClassCard } from "../components/class-card";
@@ -21,16 +22,26 @@ export function StudentClassesPage({
 	onOpen: MouseEventHandler<HTMLAnchorElement>;
 	toggleClasses: () => void;
 }) {
-	const enrolled = classes.data?.filter((row) => row.status === "approved");
-	const requests = classes.data?.filter(
+	const [filters, setFilters] = useState<Record<string, string>>({});
+	const term = filters.search?.toLowerCase() ?? "";
+	const matches = (row: ClassRow) =>
+		`${row.name} ${row.courseCode ?? ""} ${row.teacherName ?? ""}`
+			.toLowerCase()
+			.includes(term);
+	const current = classes.data?.filter(
+		(row) => matches(row) && (!filters.status || filters.status === row.status),
+	);
+	const enrolled = current?.filter((row) => row.status === "approved");
+	const requests = current?.filter(
 		(row) => row.status === "pending" || row.status === "denied",
 	);
+	const archived = archivedClasses.data?.filter(matches);
 
 	return (
 		<section aria-labelledby="dashboard-classes-heading">
 			<div className="class-section-heading">
 				<h2 id="dashboard-classes-heading">
-					{classList ? "Current classes" : "My classes"}
+					{classList ? "Current Classes" : "My Classes"}
 				</h2>
 				<div className="desktop-only">
 					<Button variant="outline" onClick={toggleClasses}>
@@ -51,6 +62,22 @@ export function StudentClassesPage({
 					)}
 				</div>
 			</div>
+			{classList && (
+				<ListFilters
+					label="Search classes"
+					filters={filters}
+					options={[
+						{
+							name: "status",
+							label: "Status",
+							values: ["approved", "pending", "denied", "archived"],
+						},
+					]}
+					onChange={(name, value) =>
+						setFilters((current) => ({ ...current, [name]: value }))
+					}
+				/>
+			)}
 			{classes.isPending && (
 				<LoadingState layout="cards" message="Loading classes…" />
 			)}
@@ -60,7 +87,7 @@ export function StudentClassesPage({
 					onRetry={() => void classes.refetch()}
 				/>
 			)}
-			{enrolled?.length === 0 && (
+			{enrolled?.length === 0 && !filters.status && (
 				<EmptyState
 					title="No classes yet."
 					description="Use a class code from your instructor to request access."
@@ -80,7 +107,7 @@ export function StudentClassesPage({
 			)}
 			{Boolean(requests?.length) && (
 				<div className="mt-4">
-					<h2>Enrollment requests</h2>
+					<h2>Enrollment Requests</h2>
 					<ul className="grid gap-2">
 						{requests?.map((row) => (
 							<li
@@ -96,9 +123,9 @@ export function StudentClassesPage({
 					</ul>
 				</div>
 			)}
-			{classList && (
+			{classList && (!filters.status || filters.status === "archived") && (
 				<div className="mobile-only student-archived-classes">
-					<h2>Archived classes</h2>
+					<h2>Archived Classes</h2>
 					{archivedClasses.isPending && (
 						<LoadingState layout="cards" message="Loading archived classes?" />
 					)}
@@ -109,10 +136,10 @@ export function StudentClassesPage({
 						/>
 					)}
 					{archivedClasses.data?.length === 0 && (
-						<p>No archived classes yet.</p>
+						<EmptyState title="No archived classes yet." />
 					)}
 					<div className="class-tile-grid">
-						{archivedClasses.data?.map((classroom) => (
+						{archived?.map((classroom) => (
 							<ClassCard
 								key={classroom.id}
 								classroom={classroom}

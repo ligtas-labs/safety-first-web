@@ -6,6 +6,7 @@ import { AuthFieldError } from "./auth-field-error";
 export function PasswordField({
 	current,
 	confirmation = false,
+	confirmationLabel = "Confirm password",
 	action,
 	value,
 	onChange,
@@ -14,6 +15,7 @@ export function PasswordField({
 }: {
 	current: boolean;
 	confirmation?: boolean;
+	confirmationLabel?: string;
 	action?: ReactNode;
 	value: string;
 	onChange: (value: string) => void;
@@ -22,7 +24,7 @@ export function PasswordField({
 }) {
 	const [visible, setVisible] = useState(false);
 	const id = confirmation ? "auth-confirm-password" : "auth-password";
-	const label = confirmation ? "Confirm password" : "Password";
+	const label = confirmation ? confirmationLabel : "Password";
 	return (
 		<div className="password-field">
 			<label htmlFor={id}>{label}</label>

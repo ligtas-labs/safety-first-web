@@ -2,7 +2,7 @@ import { lazy } from "react";
 
 export { ClassDialog } from "./forms/class-dialog";
 export { useClassDialog } from "./hooks/use-class-dialog";
-export { ArchivedClassesPage } from "./pages/archived-classes-page";
+export { TeacherClassesPage } from "./pages/teacher-classes-page";
 export const ClassDetailPage = lazy(() =>
 	import("./pages/class-detail-page").then((module) => ({
 		default: module.ClassDetailPage,

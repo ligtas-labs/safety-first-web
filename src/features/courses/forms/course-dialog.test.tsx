@@ -15,7 +15,7 @@ vi.mock(
 	async () => (await import("@/test/auth-client-fixture")).authClientMock,
 );
 
-test("an organization manager can edit a course and dismiss the save notification", async () => {
+test("an organization moderator can edit a course and dismiss the save notification", async () => {
 	const course = {
 		id: "course-1",
 		title: "Safety essentials",
@@ -24,7 +24,7 @@ test("an organization manager can edit a course and dismiss the save notificatio
 	mocks.api.mockImplementation(async (path, method, body) => {
 		if (path === "account")
 			return {
-				role: "teacher",
+				role: "organization_moderator",
 				status: "active",
 				organization: { name: "School", isManager: true },
 			};
@@ -51,13 +51,14 @@ test("an organization manager can edit a course and dismiss the save notificatio
 	const row = within(
 		await screen.findByRole("row", { name: /Safety essentials/ }),
 	);
-	expect(
-		row.getByRole("button", { name: "Create class for Safety essentials" }),
-	).toBeDefined();
 	await user.click(
-		row.getByRole("button", { name: "Edit course Safety essentials" }),
+		row.getByRole("button", { name: "Actions for Safety essentials" }),
 	);
-	const dialog = within(screen.getByRole("dialog", { name: "Edit course" }));
+	expect(screen.queryByRole("menuitem", { name: "New Class" })).toBeNull();
+	await user.click(
+		await screen.findByRole("menuitem", { name: "Edit Course" }),
+	);
+	const dialog = within(screen.getByRole("dialog", { name: "Edit Course" }));
 	const title = dialog.getByRole("textbox", { name: "Course title" });
 	const code = dialog.getByRole("textbox", { name: /course code/i });
 	expect(title).toHaveProperty("value", "Safety essentials");
@@ -77,7 +78,7 @@ test("an organization manager can edit a course and dismiss the save notificatio
 		await screen.findByRole("link", { name: "Construction safety" }),
 	);
 	const actions = within(
-		await screen.findByRole("complementary", { name: "Course actions" }),
+		await screen.findByRole("complementary", { name: "Course Actions" }),
 	);
 	expect(actions.getByRole("button", { name: "Edit course" })).toBeDefined();
 	expect((await screen.findByText("Course saved.")).getAttribute("role")).toBe(

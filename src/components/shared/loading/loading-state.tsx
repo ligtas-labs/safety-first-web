@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/shared/branding";
 
+import { RecordLoading, type RecordLoadingLayout } from "./record-loading";
+
 const rows = [0, 1, 2, 3, 4, 5] as const;
 
 function Skeleton({ className }: { className: string }) {
@@ -23,7 +25,16 @@ export function LoadingState({
 	count,
 }: {
 	message: string;
-	layout?: "brand" | "page" | "table" | "cards" | "list" | "detail" | "form";
+	layout?:
+		| "brand"
+		| "page"
+		| "table"
+		| "cards"
+		| "list"
+		| "detail"
+		| "form"
+		| "organization-form"
+		| RecordLoadingLayout;
 	count?: number;
 }) {
 	if (layout === "brand") {
@@ -48,6 +59,14 @@ export function LoadingState({
 
 	let placeholder: ReactNode;
 	switch (layout) {
+		case "organization-records":
+		case "member-records":
+		case "course-records":
+		case "invitation-inbox":
+		case "inbox":
+		case "activity":
+			placeholder = <RecordLoading layout={layout} />;
+			break;
 		case "table":
 			placeholder = (
 				<div className="overflow-hidden rounded-md border border-border bg-card">
@@ -119,6 +138,21 @@ export function LoadingState({
 						<Skeleton className="h-5 w-28" />
 						<SkeletonLines count={3} />
 					</div>
+				</div>
+			);
+			break;
+		case "organization-form":
+			placeholder = (
+				<div className="grid gap-4">
+					<div className="grid gap-2">
+						<Skeleton className="h-3 w-32" />
+						<Skeleton className="h-11 w-full" />
+					</div>
+					<div className="grid gap-2">
+						<Skeleton className="h-3 w-24" />
+						<Skeleton className="h-24 w-full" />
+					</div>
+					<Skeleton className="h-10 w-36" />
 				</div>
 			);
 			break;

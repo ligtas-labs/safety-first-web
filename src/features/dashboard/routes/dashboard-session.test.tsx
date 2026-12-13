@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
+import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
 import { catalogFixture } from "@/features/courses/test/catalog-fixture";
 import { Dashboard } from "@/features/dashboard";
@@ -25,12 +26,14 @@ test("signing out clears private query data and returns to the sign-in route", a
 	const cache = new QueryClient();
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Sample Student" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Sample Student" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
-	await screen.findByRole("heading", { name: "Student dashboard" });
+	await screen.findByRole("heading", { name: "Welcome, Sample Student" });
 	expect(cache.getQueryData(["account"])).toBeDefined();
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
@@ -40,7 +43,7 @@ test("signing out clears private query data and returns to the sign-in route", a
 	expect(cache.getQueryData(["classes"])).toBeUndefined();
 });
 
-test.each(["classes", "organization/directory"])(
+test.each(["classes", "organization/details"])(
 	"hides cached records after %s access is revoked",
 	async (resource) => {
 		const cache = new QueryClient({
@@ -53,13 +56,13 @@ test.each(["classes", "organization/directory"])(
 			isClasses ? "/classes/private" : "/organization/settings",
 		);
 		cache.setQueryData(
-			[isClasses ? "classes" : "directory"],
+			[isClasses ? "classes" : "organization-details"],
 			isClasses
 				? [{ id: "private", name: "Private class", term: "Fall" }]
 				: {
-						organization: { name: "Private school", description: "" },
-						people: [],
-						classes: [],
+						id: "private",
+						name: "Private school",
+						description: "",
 					},
 		);
 		mocks.api.mockImplementation(async (path) => {
@@ -67,23 +70,27 @@ test.each(["classes", "organization/directory"])(
 			if (path.startsWith("courses/catalog?")) return catalogFixture(path, []);
 			return {
 				status: "active",
-				role: "teacher",
-				organization: { isManager: true },
+				role: isClasses ? "teacher" : "organization_moderator",
+				organization: { isManager: !isClasses },
 			};
 		});
 		render(
 			<QueryClientProvider client={cache}>
-				<AuthProvider>
-					<Dashboard name="Casey" />
-				</AuthProvider>
+				<Notifications>
+					<AuthProvider>
+						<Dashboard name="Casey" />
+					</AuthProvider>
+				</Notifications>
 			</QueryClientProvider>,
 		);
-		expect((await screen.findByRole("alert")).textContent).toContain(
-			isClasses ? "access to this class" : "access to this page",
-		);
+		expect(
+			await screen.findByText(
+				isClasses ? /access to this class/ : /access to this page/,
+			),
+		).toBeDefined();
 		await waitFor(() =>
 			expect(
-				cache.getQueryData([isClasses ? "classes" : "directory"]),
+				cache.getQueryData([isClasses ? "classes" : "organization-details"]),
 			).toBeUndefined(),
 		);
 		expect(mocks.logout).not.toHaveBeenCalled();
@@ -103,19 +110,21 @@ test("an expired API session clears protected data and redirects to sign-in", as
 	const cache = new QueryClient({
 		defaultOptions: { queries: { retry: false } },
 	});
-	cache.setQueryData(["directory"], { private: true });
+	cache.setQueryData(["organization-details"], { private: true });
 	mocks.api.mockRejectedValue(new ApiError(401));
 	mocks.logout.mockRejectedValue(new Error("Offline"));
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
 	expect(history.state.sessionExpired).toBe(true);
-	expect(cache.getQueryData(["directory"])).toBeUndefined();
+	expect(cache.getQueryData(["organization-details"])).toBeUndefined();
 });
 
 test.each([
@@ -140,11 +149,156 @@ test.each([
 	});
 	render(
 		<QueryClientProvider client={cache}>
-			<AuthProvider>
-				<Dashboard name="Casey" />
-			</AuthProvider>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Casey" />
+				</AuthProvider>
+			</Notifications>
 		</QueryClientProvider>,
 	);
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
 	expect(cache.getQueryData([key])).toBeUndefined();
+});
+
+test("superadmins land in Organization Management and open profile settings from the avatar", async () => {
+	history.replaceState(null, "", "/dashboard");
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account") return { status: "platformAdmin" };
+		if (path === "organization/catalog?offset=0&limit=10") {
+			return {
+				items: [
+					{
+						id: "school",
+						name: "Sample school",
+						description: "",
+						disabledAt: null,
+						activeTeachers: 3,
+						activeStudents: 12,
+						createdAt: "2026-12-11T00:00:00Z",
+						managers: [{ id: "manager", name: "Sample Manager" }],
+					},
+					{
+						id: "unassigned",
+						name: "Unassigned school",
+						description: "",
+						disabledAt: null,
+						activeTeachers: 0,
+						activeStudents: 0,
+						createdAt: "2026-12-11T00:00:00Z",
+						managers: [],
+					},
+				],
+				total: 11,
+				offset: 0,
+				limit: 10,
+			};
+		}
+		if (path === "organization/catalog?offset=10&limit=10") {
+			return {
+				items: [
+					{
+						id: "other",
+						name: "Second school",
+						description: "",
+						disabledAt: "2026-12-10",
+						activeTeachers: 0,
+						activeStudents: 0,
+						createdAt: "2026-12-11T00:00:00Z",
+						managers: [],
+					},
+				],
+				total: 11,
+				offset: 10,
+				limit: 10,
+			};
+		}
+		if (path === "organization/manager-invitations?offset=0&limit=10") {
+			return {
+				items: [
+					{
+						id: "invite",
+						email: "manager@example.test",
+						organizationId: "school",
+						organizationName: "Sample school",
+						organizationDisabled: false,
+						expiresAt: "2026-12-20T12:00:00Z",
+						sentAt: "2026-12-17T12:00:00Z",
+						deliveryFailed: false,
+						status: "pending",
+					},
+				],
+				offset: 0,
+				limit: 10,
+				total: 1,
+			};
+		}
+		return [];
+	});
+	const cache = new QueryClient();
+	render(
+		<QueryClientProvider client={cache}>
+			<Notifications>
+				<AuthProvider>
+					<Dashboard name="Platform Admin" email="admin@example.test" />
+				</AuthProvider>
+			</Notifications>
+		</QueryClientProvider>,
+	);
+
+	await screen.findByRole("heading", { name: "Organization Management" });
+	await waitFor(() => expect(location.pathname).toBe("/organizations"));
+	const schoolRow = within(
+		await screen.findByRole("row", { name: /Sample school/ }),
+	);
+	expect(screen.getByText("Sample Manager")).toBeTruthy();
+	expect(schoolRow.getByText("teachers").textContent).toBe("3 teachers");
+	expect(schoolRow.getByText("students").textContent).toBe("12 students");
+	expect(
+		schoolRow.getByRole("button", { name: "Actions for Sample school" }),
+	).toBeDefined();
+	expect(
+		screen.getAllByRole("link", { name: "Organization Management" }).length,
+	).toBeGreaterThan(0);
+	expect(screen.queryByRole("link", { name: "My Classes" })).toBeNull();
+	expect(mocks.api).not.toHaveBeenCalledWith("account/organizations");
+	const user = userEvent.setup();
+	await user.click(
+		screen.getByRole("button", {
+			name: "Actions for Unassigned school",
+		}),
+	);
+	await user.click(
+		await screen.findByRole("menuitem", {
+			name: "Invite Organization Moderator",
+		}),
+	);
+	await screen.findByRole("dialog", { name: "Invite Organization Moderator" });
+	expect(screen.getByRole("button", { name: "Send invitation" })).toBeDefined();
+	await user.click(screen.getByRole("button", { name: "Close" }));
+	await user.click(screen.getByRole("button", { name: "Next page" }));
+	await screen.findByRole("rowheader", { name: "Second school" });
+	expect(
+		screen.getByRole("button", {
+			name: "Actions for Second school",
+		}),
+	).toBeTruthy();
+	await user.click(screen.getByRole("link", { name: "Invitations" }));
+	await screen.findByRole("heading", { name: "Invitations" });
+	expect(location.pathname).toBe("/invitations");
+	expect(
+		within(screen.getByRole("navigation", { name: "Breadcrumb" }))
+			.getByRole("link", { name: "Organization Management" })
+			.getAttribute("href"),
+	).toBe("/organizations");
+	await screen.findByRole("heading", { name: "manager@example.test" });
+	expect(
+		screen.getByRole("button", {
+			name: "Revoke invitation for manager@example.test",
+		}),
+	).toBeTruthy();
+	await user.click(screen.getByRole("button", { name: "Account menu" }));
+	await user.click(await screen.findByRole("menuitem", { name: "Profile" }));
+	await screen.findByRole("heading", { name: "Account Settings" });
+	expect(screen.getByDisplayValue("Platform Admin")).toBeTruthy();
+	expect(screen.getByText("admin@example.test")).toBeTruthy();
 });
