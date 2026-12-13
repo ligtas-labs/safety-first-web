@@ -19,6 +19,7 @@ export function useTeacherCourses(teacherId: string) {
 
 	const courses = useQuery({
 		queryKey,
+		refetchOnMount: "always",
 		queryFn: ({ signal }) =>
 			api<TeacherCourseOption[]>(path, "GET", undefined, signal),
 	});
@@ -47,6 +48,7 @@ export function useCourseTeachers(courseId: string) {
 	const path = `courses/${courseId}/teachers`;
 	const teachers = useQuery({
 		queryKey: ["course-teachers", subject, courseId],
+		refetchOnMount: "always",
 		queryFn: async ({ signal }) => {
 			const members = await api<
 				{ id: string; displayName: string; email: string; assigned: boolean }[]
@@ -81,6 +83,7 @@ export function useBulkCourseAssignment(teacherIds: string[]) {
 	const subject = useAuth().user?.id;
 	const courses = useQuery({
 		queryKey: ["bulk-course-options", subject],
+		refetchOnMount: "always",
 		queryFn: async ({ signal }) => {
 			const list = await api<Omit<TeacherCourseOption, "assigned">[]>(
 				"courses",

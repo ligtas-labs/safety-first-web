@@ -34,9 +34,14 @@ function AssignmentPicker({
 	removalOnly?: boolean;
 }) {
 	const [search, setSearch] = useState("");
-	const [selected, setSelected] = useState(() =>
-		courses.filter((course) => course.assigned).map(({ id }) => id),
-	);
+	const [edits, setEdits] = useState<Record<string, boolean>>({});
+	const selected = courses
+		.filter(({ id, assigned, unpublished }) =>
+			assigned || (!removalOnly && !unpublished)
+				? (edits[id] ?? assigned)
+				: false,
+		)
+		.map(({ id }) => id);
 	const searchId = useId();
 	const maximum = requireSelection ? 100 : 500;
 	const query = search.trim().toLowerCase();
@@ -48,7 +53,7 @@ function AssignmentPicker({
 		<form
 			onSubmit={(event) => {
 				event.preventDefault();
-				onSave(selected);
+				if (!busy && selected.length <= maximum) onSave(selected);
 			}}
 		>
 			<div className="grid gap-2">
@@ -81,12 +86,12 @@ function AssignmentPicker({
 												(!course.assigned &&
 													(removalOnly || course.unpublished))))
 									}
-									onChange={() => {
-										setSelected((current) =>
-											current.includes(course.id)
-												? current.filter((id) => id !== course.id)
-												: [...current, course.id],
-										);
+									onChange={(event) => {
+										const checked = event.currentTarget.checked;
+										setEdits((current) => ({
+											...current,
+											[course.id]: checked,
+										}));
 									}}
 								/>
 								<span className="min-w-0 flex-1">
@@ -127,6 +132,7 @@ function AssignmentPicker({
 					type="submit"
 					disabled={
 						busy ||
+						selected.length > maximum ||
 						courses.length === 0 ||
 						(requireSelection && selected.length === 0)
 					}
@@ -233,6 +239,8 @@ function AssignmentDialog({
 	const dialog = useRef<ResponsiveDialogHandle>(null);
 	const headingId = useId();
 	const descriptionId = useId();
+	const ready = options.isFetchedAfterMount && !!options.data;
+	const loading = options.isPending || (!ready && options.isFetching);
 
 	function close() {
 		dialog.current?.close();
@@ -250,20 +258,20 @@ function AssignmentDialog({
 			<p id={descriptionId} className="mb-3 break-words text-muted-foreground">
 				{description}
 			</p>
-			{options.isPending && (
+			{loading && (
 				<LoadingState layout="list" message="Loading assignments..." />
 			)}
-			{options.isError && (
+			{options.isError && !loading && (
 				<LoadError
 					message={options.error.message}
 					onRetry={() => void options.refetch()}
 				/>
 			)}
-			{options.data && (
+			{ready && options.data && (
 				<AssignmentPicker
 					courses={options.data}
 					itemLabel={itemLabel}
-					busy={busy}
+					busy={busy || options.isFetching || options.isError}
 					onCancel={close}
 					onSave={(ids) => {
 						if (!requireSelection || ids.length) onSave(ids, close);
@@ -272,7 +280,7 @@ function AssignmentDialog({
 					removalOnly={removalOnly}
 				/>
 			)}
-			{!options.data && (
+			{!ready && (
 				<Button type="button" variant="outline" onClick={close}>
 					Close
 				</Button>
