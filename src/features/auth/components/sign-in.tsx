@@ -1,5 +1,6 @@
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { ArrowLeft } from "lucide-react";
+import { useErrorToast } from "@/components/shared/notifications";
 import { Button, Input } from "@/components/ui";
 import {
 	InputOTP,
@@ -7,6 +8,7 @@ import {
 	InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { AuthLayout } from "@/layouts/auth-layout";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import {
 	authPaths,
 	type SignInFlowOptions,
@@ -20,7 +22,7 @@ import { SignInButton } from "./sign-in-button";
 import { SignupProgress } from "./signup-progress";
 
 export function SignIn(options: SignInFlowOptions) {
-	const { oauthQuery } = options;
+	const { oauthQuery, invitation } = options;
 	const {
 		mode,
 		setSignupStep,
@@ -52,7 +54,7 @@ export function SignIn(options: SignInFlowOptions) {
 				{label}
 			</>
 		);
-		return oauthQuery ? (
+		return oauthQuery || invitation ? (
 			<Button
 				type="button"
 				variant="link"
@@ -79,28 +81,41 @@ export function SignIn(options: SignInFlowOptions) {
 		);
 	}
 
+	useErrorToast(failed ? message : undefined);
+
 	return (
 		<AuthLayout>
-			<div className="auth-screen" key={screen}>
-				{mode !== "signin" && (
+			<div
+				className={invitation ? "auth-screen auth-invitation" : "auth-screen"}
+				key={screen}
+			>
+				{mode !== "signin" && !invitation && (
 					<div className="auth-back">
 						{accountLink("signin", "Back to sign in", true)}
 					</div>
 				)}
 				{currentStep && <SignupProgress current={currentStep} />}
 				<h1 ref={heading} tabIndex={-1}>
-					{details ? "Set up your profile" : titles[mode]}
+					{invitation && mode === "signup" && !details
+						? "You’re invited"
+						: details
+							? "Set up your profile"
+							: titles[mode]}
 				</h1>
 				{mode === "signin" && (
 					<p className="auth-description">
-						Enter your email and password to continue.
+						{invitation
+							? "Sign in with your invited email to continue."
+							: "Enter your email and password to continue."}
 					</p>
 				)}
 				{mode === "signup" && (
 					<p className="auth-description">
-						{details
-							? "Tell us what to call you and how you plan to use Safety First."
-							: "Start with your email and a password."}
+						{invitation
+							? `Join ${invitation.organizationName} as a ${invitation.role}. Set up your account to continue.`
+							: details
+								? "Tell us what to call you and how you plan to use Safety First."
+								: "Start with your email and a password."}
 					</p>
 				)}
 				{mode === "recover" && (
@@ -145,7 +160,7 @@ export function SignIn(options: SignInFlowOptions) {
 											<label htmlFor="auth-name">Display name</label>
 											<Input
 												id="auth-name"
-												maxLength={120}
+												maxLength={fieldLength.displayName}
 												className="aria-invalid:border-red-700!"
 												name={field.name}
 												value={field.state.value}
@@ -159,7 +174,7 @@ export function SignIn(options: SignInFlowOptions) {
 									);
 								}}
 							</form.Field>
-							{!oauthQuery && (
+							{!oauthQuery && !invitation && (
 								<fieldset className="account-types">
 									<legend>Account type</legend>
 									<div className="account-type-options">
@@ -204,6 +219,7 @@ export function SignIn(options: SignInFlowOptions) {
 											className="aria-invalid:border-red-700!"
 											name={field.name}
 											type="email"
+											readOnly={!!invitation}
 											value={field.state.value}
 											onChange={(e) => field.handleChange(e.target.value)}
 											onBlur={field.handleBlur}
@@ -232,7 +248,7 @@ export function SignIn(options: SignInFlowOptions) {
 										<InputOTP
 											id="auth-otp"
 											name="otp"
-											maxLength={6}
+											maxLength={fieldLength.verificationCode}
 											value={field.state.value}
 											onChange={field.handleChange}
 											onBlur={field.handleBlur}
@@ -280,6 +296,9 @@ export function SignIn(options: SignInFlowOptions) {
 								<PasswordField
 									current={false}
 									confirmation
+									confirmationLabel={
+										invitation ? "Confirm Password" : undefined
+									}
 									value={field.state.value}
 									onChange={field.handleChange}
 									onBlur={field.handleBlur}
@@ -291,18 +310,14 @@ export function SignIn(options: SignInFlowOptions) {
 							)}
 						</form.Field>
 					)}
-					{message && (
-						<p
-							className="auth-message"
-							data-error={failed || undefined}
-							role={failed ? "alert" : "status"}
-						>
+					{message && !failed && (
+						<p className="auth-message" role="status">
 							{message}
 						</p>
 					)}
 					<SignInButton busy={busy || resending}>
 						{mode === "signup"
-							? details
+							? details || invitation
 								? "Send verification code"
 								: "Continue"
 							: titles[mode]}
@@ -339,7 +354,7 @@ export function SignIn(options: SignInFlowOptions) {
 						)}
 					</div>
 				)}
-				{mode === "signup" && (
+				{(mode === "signup" || (invitation && mode === "recover")) && (
 					<p className="auth-links">
 						Already have an account? {accountLink("signin", "Sign in")}
 					</p>

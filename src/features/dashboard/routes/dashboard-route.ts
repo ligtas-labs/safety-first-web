@@ -13,13 +13,14 @@ export function getDashboardRoute(path: string) {
 		"/invite",
 	].includes(path);
 
-	const detail = path.startsWith("/classes/");
+	const archivePage =
+		path === "/classes/archived" || path === "/archived-classes";
+
+	const detail = path.startsWith("/classes/") && !archivePage;
 
 	const studentsPage = path === "/students";
 
 	const coursesPage = path === "/courses";
-
-	const archivePage = path === "/archived-classes";
 
 	const courseDetail = path.startsWith("/courses/");
 

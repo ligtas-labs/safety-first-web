@@ -1,7 +1,12 @@
 import type { RefObject } from "react";
+import {
+	ResponsiveDialog,
+	type ResponsiveDialogHandle,
+} from "@/components/shared/responsive-dialog";
 import { Button, Input } from "@/components/ui";
 import type { Course } from "@/features/courses";
 import type { SaveChange } from "@/lib/api-command";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { useClassForm } from "../hooks/use-class-form";
 import { ClassDateFields } from "./class-date-fields";
 
@@ -15,7 +20,7 @@ export function ClassDialog({
 	change,
 	busy,
 }: {
-	classDialog: RefObject<HTMLDialogElement | null>;
+	classDialog: RefObject<ResponsiveDialogHandle | null>;
 	teacher: boolean;
 	createClassError: string;
 	setCreateClassError: (message: string) => void;
@@ -33,13 +38,9 @@ export function ClassDialog({
 		change,
 	});
 	return (
-		<dialog
-			ref={classDialog}
-			aria-labelledby="class-dialog-title"
-			className="class-dialog"
-		>
+		<ResponsiveDialog ref={classDialog} aria-labelledby="class-dialog-title">
 			<h2 id="class-dialog-title">
-				{teacher ? "Create class" : "Request class access"}
+				{teacher ? "Create Class" : "Request Class Access"}
 			</h2>
 			<form
 				id={teacher ? undefined : "class-enrollment-form"}
@@ -55,7 +56,7 @@ export function ClassDialog({
 							<Input
 								id="class-stub"
 								name="stubCode"
-								maxLength={40}
+								maxLength={fieldLength.classStub}
 								placeholder="749"
 							/>
 						</div>
@@ -64,7 +65,12 @@ export function ClassDialog({
 				) : (
 					<div>
 						<label htmlFor="new-class-code">Class code</label>
-						<Input id="new-class-code" name="code" required maxLength={64} />
+						<Input
+							id="new-class-code"
+							name="code"
+							required
+							maxLength={fieldLength.classCode}
+						/>
 					</div>
 				)}
 				{createClassError && (
@@ -85,6 +91,6 @@ export function ClassDialog({
 					</Button>
 				</div>
 			</form>
-		</dialog>
+		</ResponsiveDialog>
 	);
 }

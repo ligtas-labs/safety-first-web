@@ -2,6 +2,7 @@ import { ArrowRight, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import classBanner from "@/assets/auth-construction.webp";
 import { ConfirmAction } from "@/components/shared/confirm-action";
+import { notify } from "@/components/shared/notifications";
 import { Badge, Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
 import type { ClassRow } from "../types/classes-types";
@@ -26,7 +27,6 @@ export function ClassCard({
 	generate?: () => void;
 	replaceCode?: () => void;
 }) {
-	const [copyMessage, setCopyMessage] = useState("");
 	const [expiredDeadline, setExpiredDeadline] = useState<number>();
 	const expiresAt = classroom.codeExpiresAt
 		? Date.parse(classroom.codeExpiresAt)
@@ -153,10 +153,11 @@ export function ClassCard({
 										}
 										try {
 											await navigator.clipboard.writeText(joinCode);
-											setCopyMessage("Join code copied.");
+											notify("Join code copied.");
 										} catch {
-											setCopyMessage(
+											notify(
 												"Copy failed. Select the join code to copy it.",
+												"error",
 											);
 										}
 									}}
@@ -191,7 +192,6 @@ export function ClassCard({
 						onConfirm={replaceCode}
 					/>
 				)}
-				{joinCode && copyMessage && <span role="status">{copyMessage}</span>}
 				{!detail && (
 					<footer className="class-tile-footer">
 						<a

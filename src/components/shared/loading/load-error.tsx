@@ -1,3 +1,4 @@
+import { useErrorToast } from "@/components/shared/notifications";
 import { Button } from "@/components/ui";
 
 export function LoadError({
@@ -7,9 +8,9 @@ export function LoadError({
 	message: string;
 	onRetry: () => void;
 }) {
+	useErrorToast(message);
 	return (
 		<div className="load-error">
-			<p role="alert">{message}</p>
 			<Button type="button" variant="outline" onClick={onRetry}>
 				Retry
 			</Button>

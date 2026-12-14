@@ -1,5 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { notifyError } from "@/components/shared/notifications";
 import { useAuth } from "@/contexts/auth-context";
 import type { SaveChange } from "@/lib/api-command";
 import { ApiError } from "@/lib/auth-client";
@@ -39,17 +40,13 @@ export function useDashboardActions() {
 
 			history.replaceState(null, "", "/sign-in");
 		} catch {
-			setMessage("Session sign-out could not finish. Try again.");
+			notifyError("Session sign-out could not finish. Try again.");
 
 			setLocked(false);
 		}
 	}
 
-	const change: SaveChange = async (
-		command,
-		done = "Saved.",
-		reportError = setMessage,
-	) => {
+	const change: SaveChange = async (command, done = "Saved.", reportError) => {
 		setMessage("");
 
 		setNoticePaused(false);
@@ -84,19 +81,19 @@ export function useDashboardActions() {
 				e.status === 409 &&
 				command.enrollmentDecision
 			) {
-				reportError("This enrollment changed. The roster has been refreshed.");
+				notifyError("This enrollment changed. The roster has been refreshed.");
 			} else if (
 				e instanceof ApiError &&
 				e.status === 404 &&
 				command.enrollmentDecision
 			) {
-				reportError("This enrollment is no longer available.");
+				notifyError("This enrollment is no longer available.");
 			} else {
-				reportError(
-					e instanceof Error ? e.message : "Unable to save.",
-
-					e instanceof ApiError ? e.status : undefined,
-				);
+				const status = e instanceof ApiError ? e.status : undefined;
+				const error = e instanceof Error ? e.message : "Unable to save.";
+				if (reportError && (status === 400 || status === 409))
+					reportError(error, status);
+				else notifyError(error);
 			}
 		} finally {
 			reset();

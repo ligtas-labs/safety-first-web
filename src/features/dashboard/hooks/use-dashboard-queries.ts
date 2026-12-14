@@ -4,7 +4,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { useAccount } from "@/features/account";
 import { useArchivedClasses, useClasses } from "@/features/classes";
 import { useCourseCatalog, useCourses } from "@/features/courses";
-import { useDirectory, useOrganizations } from "@/features/organizations";
+import {
+	useOrganizationDetails,
+	useOrganizations,
+} from "@/features/organizations";
 import { ApiError } from "@/lib/auth-client";
 import type { getDashboardRoute } from "../routes/dashboard-route";
 
@@ -14,7 +17,13 @@ export function useDashboardQueries(
 		expired,
 		locked,
 		showClasses,
-	}: { expired: boolean; locked: boolean; showClasses: boolean },
+		showCourses,
+	}: {
+		expired: boolean;
+		locked: boolean;
+		showClasses: boolean;
+		showCourses: boolean;
+	},
 ) {
 	const cache = useQueryClient();
 	const { expireSession } = useAuth();
@@ -36,14 +45,20 @@ export function useDashboardQueries(
 
 	const teacher = user?.role === "teacher";
 
-	const isManager = !!user?.organization?.isManager;
+	const isManager = user?.role === "organization_moderator";
 
 	const organizations = useOrganizations(
-		!!user && !active && !teacher && !locked,
+		!!user &&
+			!active &&
+			!teacher &&
+			!isManager &&
+			user.status !== "platformAdmin" &&
+			!locked,
 	);
 
 	const classes = useClasses(
 		active &&
+			!isManager &&
 			(detail ||
 				showClasses ||
 				overview ||
@@ -52,18 +67,23 @@ export function useDashboardQueries(
 	);
 
 	const archivedClasses = useArchivedClasses(
-		active && !locked && (detail || (teacher ? archivePage : showClasses)),
+		active && !isManager && !locked && (detail || archivePage || showClasses),
 	);
 
 	const courses = useCourses(
-		active && teacher && (showClasses || courseDetail) && !locked,
+		active &&
+			(teacher || isManager) &&
+			(showCourses || courseDetail) &&
+			!locked,
 		isManager,
 	);
 
-	const catalog = useCourseCatalog(active && teacher && coursesPage && !locked);
+	const catalog = useCourseCatalog(
+		active && (teacher || isManager) && coursesPage && !locked,
+	);
 
-	const directory = useDirectory(
-		teacher && organizationSettings && isManager && !locked,
+	const organizationDetails = useOrganizationDetails(
+		organizationSettings && isManager && !locked,
 	);
 
 	const errors = [
@@ -73,7 +93,7 @@ export function useDashboardQueries(
 
 		classes.isEnabled ? classes.error : null,
 
-		directory.isEnabled ? directory.error : null,
+		organizationDetails.isEnabled ? organizationDetails.error : null,
 	];
 
 	const authorizationErrors = [
@@ -129,7 +149,7 @@ export function useDashboardQueries(
 		archivedClasses,
 		courses,
 		catalog,
-		directory,
+		organizationDetails,
 		err,
 		unauthorized,
 		forbidden,
