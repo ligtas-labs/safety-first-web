@@ -3,24 +3,30 @@ import { OffsetPagination } from "@/components/shared/offset-pagination";
 import { Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
 import { AttemptError } from "../components/attempt-error";
+import { AttemptLoading } from "../components/attempt-loading";
 import { AttemptSummaryCard } from "../components/attempt-summary";
 import { useAttemptHistory } from "../hooks/use-attempts";
-import { progressSearch, useProgressPage } from "../hooks/use-progress-page";
+import { progressSearch } from "../hooks/use-progress-page";
 import type { AttemptPage } from "../types/attempts";
-export function AttemptHistoryPage({ accountId }: { accountId: string }) {
-	const page = useProgressPage();
+export function AttemptHistoryPage({
+	accountId,
+	page,
+}: {
+	accountId: string;
+	page: AttemptPage;
+}) {
 	const query = useAttemptHistory(accountId, page);
 	if (query.error)
 		return (
 			<AttemptError error={query.error} retry={() => void query.refetch()} />
 		);
-	if (!query.data) return <p role="status">Loading attempts…</p>;
+	if (!query.data) return <AttemptLoading />;
 	const { items, total } = query.data;
 	function go(next: AttemptPage) {
 		navigate(`/progress${progressSearch(next)}`);
 	}
 	return (
-		<section className="grid gap-4">
+		<section className="grid min-w-0 grid-cols-1 wrap-anywhere gap-4">
 			<h2 className="font-semibold text-xl">Attempt history</h2>
 			<p>
 				Only you can see this practice here. Syncing does not submit it to a

@@ -16,7 +16,7 @@ export function AttemptSummaryCard({
 }) {
 	const pass = a.passOrRetry === "pass";
 	return (
-		<Card className="gap-4 p-5">
+		<Card className="min-w-0 gap-4 p-4 sm:p-5">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
 					<h3 className="font-semibold text-lg">

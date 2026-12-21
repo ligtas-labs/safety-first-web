@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { ZodError } from "zod";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LoadError } from "@/components/shared/loading/load-error";
 import { useAuth } from "@/contexts/auth-context";
@@ -23,11 +24,9 @@ export function AttemptError({
 				description="This practice record is unavailable for your account."
 			/>
 		);
-	const message = "Could not load practice records.";
-	return (
-		<div>
-			<p>{message}</p>
-			<LoadError message={message} onRetry={retry} />
-		</div>
-	);
+	const message =
+		error instanceof ZodError
+			? "We couldn’t verify the practice data. Try again."
+			: "Could not load practice records.";
+	return <LoadError inline message={message} onRetry={retry} />;
 }

@@ -1,26 +1,29 @@
 import { AssessmentFeedback } from "../components/assessment-feedback";
 import { AttemptError } from "../components/attempt-error";
 import { AttemptLink } from "../components/attempt-link";
+import { AttemptLoading } from "../components/attempt-loading";
 import { AttemptSummaryCard } from "../components/attempt-summary";
 import { useAttemptDetail } from "../hooks/use-attempts";
-import { progressSearch, useProgressPage } from "../hooks/use-progress-page";
+import { progressSearch } from "../hooks/use-progress-page";
+import type { AttemptPage } from "../types/attempts";
 export function AttemptDetailPage({
 	accountId,
 	attemptId,
+	page,
 }: {
+	page: AttemptPage;
 	accountId: string;
 	attemptId: string;
 }) {
-	const page = useProgressPage();
 	const query = useAttemptDetail(accountId, attemptId);
 	if (query.error)
 		return (
 			<AttemptError error={query.error} retry={() => void query.refetch()} />
 		);
 	const a = query.data;
-	if (!a) return <p role="status">Loading attempt…</p>;
+	if (!a) return <AttemptLoading detail />;
 	return (
-		<section className="grid gap-5">
+		<section className="grid min-w-0 grid-cols-1 wrap-anywhere gap-5">
 			<h2 className="font-semibold text-xl">Confirmed practice</h2>
 			<AttemptSummaryCard attempt={a} />
 			{a.retryOfId && a.retryOfId !== a.attemptId && (

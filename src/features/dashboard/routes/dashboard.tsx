@@ -16,7 +16,7 @@ import {
 	AccountSettingsPage,
 	updateAccount,
 } from "@/features/account";
-import { AttemptDetailPage, AttemptHistoryPage } from "@/features/attempts";
+import { AttemptProgress } from "@/features/attempts";
 import {
 	ClassDetailPage,
 	ClassDialog,
@@ -156,7 +156,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (
 		forbidden ||
 		(active &&
-			(route.progress || route.progressAttemptId) &&
+			(route.progress || route.progressAttemptId !== null) &&
 			user.role !== "student")
 	) {
 		return (
@@ -202,7 +202,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		);
 
 	const page = (teacher || isManager ? teacherPages : studentPages).find(
-		(item) => item.path === (route.progressAttemptId ? "/progress" : path),
+		(item) =>
+			item.path === (route.progressAttemptId !== null ? "/progress" : path),
 	);
 	const userManagement = isManager && path === "/organization/users";
 	const teacherRequests = isManager && path === "/organization/requests";
@@ -244,7 +245,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				? "Set Up Your Organization"
 				: "Choose Your Organization"
 			: "Account";
-	} else if (route.progressAttemptId) {
+	} else if (route.progressAttemptId !== null) {
 		heading = "Attempt details";
 	} else if (classList || (teacher && archivePage)) {
 		heading = "My Classes";
@@ -271,10 +272,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (!active || overview) {
 		breadcrumbParents.length = 0;
 		if (active) breadcrumbCurrent = "Overview";
-	} else if (route.progressAttemptId) {
+	} else if (route.progressAttemptId !== null) {
 		breadcrumbParents.push({
 			label: "My Progress",
-			href: `/progress${location.search}`,
+			href: `/progress${typeof window === "undefined" ? "" : window.location.search}`,
 		});
 	} else if ((teacher || isManager) && courseDetail) {
 		breadcrumbParents.push({
@@ -543,14 +544,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active && studentsPage && teacher && !isManager && (
 					<StudentsPage classes={classes} />
 				)}
-				{active && accountId && user.role === "student" && route.progress && (
-					<AttemptHistoryPage accountId={accountId} />
-				)}
 				{active &&
 					accountId &&
 					user.role === "student" &&
-					route.progressAttemptId && (
-						<AttemptDetailPage
+					(route.progress || route.progressAttemptId !== null) && (
+						<AttemptProgress
 							accountId={accountId}
 							attemptId={route.progressAttemptId}
 						/>

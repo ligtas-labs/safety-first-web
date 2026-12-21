@@ -1,2 +1,1 @@
-export { AttemptDetailPage } from "./pages/attempt-detail-page";
-export { AttemptHistoryPage } from "./pages/attempt-history-page";
+export { AttemptProgress } from "./pages/attempt-progress";

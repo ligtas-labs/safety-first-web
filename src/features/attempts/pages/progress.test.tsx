@@ -3,13 +3,14 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
-
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
 import { mocks } from "@/test/auth-client-fixture";
+import { AttemptProgress } from "./attempt-progress";
 
 vi.mock("@/lib/auth-client", async () => {
 	const { authClientMock } = await import("@/test/auth-client-fixture");
@@ -28,6 +29,11 @@ vi.mock("@/lib/auth-client", async () => {
 const id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
 const row = {
 	attemptId: id,
+	clientAttemptId: id,
+	moduleCode: "hot_work",
+	scenarioVariantCode: "hot_work",
+	scenarioVersionNo: 6,
+	retryOfId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
 	moduleTitle: "Hot work",
 	kind: "corrective_retry",
 	passOrRetry: "retry",
@@ -70,7 +76,21 @@ test("lists confirmed attempts and opens saved feedback with the same offset", a
 			: {
 					...row,
 					retryOfId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+					worksheets: {
+						initial: {
+							identified: ["spark"],
+							order: ["spark"],
+							drafts: { spark: {} },
+						},
+						reassessment: { identified: [], order: [], drafts: {} },
+					},
 					assessment: {
+						area_counts: { risk_assessment: 1 },
+						area_points: { risk_assessment: 0 },
+						area_percentages: { risk_assessment: 0 },
+						overall_rating: 2.5,
+						passes: false,
+						status: "confirmed",
 						area_ratings: { risk_assessment: 1 },
 						unmet_conditions: {
 							overall_below_three: true,
@@ -152,9 +172,14 @@ test.each([
 		cache.getQueryData(["attempts", "student-b", "list", 0, 10]),
 	).toBeUndefined();
 });
-test("shows loading while history is pending", async () => {
-	open("/progress", () => new Promise(() => {}));
-	expect(await screen.findByText("Loading attempts…")).toBeTruthy();
+test.each([
+	["/progress", "Loading attempts…"],
+	[`/progress/attempts/${id}`, "Loading attempt…"],
+])("shows a busy skeleton for %s", async (path, message) => {
+	open(path, () => new Promise(() => {}));
+	const status = (await screen.findByText(message)).closest('[role="status"]');
+	expect(status?.getAttribute("aria-busy")).toBe("true");
+	expect(status?.querySelector(".loading-skeleton")).toBeTruthy();
 });
 
 test("changes pages on the same path and clears history on logout", async () => {
@@ -185,3 +210,61 @@ test("changes pages on the same path and clears history on logout", async () => 
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
 	expect(cache.getQueriesData({ queryKey: ["attempts"] })).toHaveLength(0);
 });
+
+test.each(["/progress", `/progress/attempts/${id}`])(
+	"reports invalid server data inline and in a toast for %s",
+	async (path) => {
+		open(path, () =>
+			path === "/progress"
+				? {
+						items: [{ ...row, overallRating: 9 }],
+						total: 1,
+						limit: 10,
+						offset: 0,
+					}
+				: {
+						...row,
+						assessment: {
+							area_ratings: { risk: 9 },
+							unmet_conditions: { areas: [] },
+							items: [],
+						},
+					},
+		);
+		const message = "We couldn’t verify the practice data. Try again.";
+		expect((await screen.findByRole("alert")).textContent).toContain(message);
+		await waitFor(() => expect(screen.getAllByText(message)).toHaveLength(2));
+		expect(screen.queryByText("Hot work")).toBeNull();
+		expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+	},
+);
+test.each([
+	"/progress?offset=-1",
+	"/progress?limit=51",
+	"/progress/attempts/bad-id",
+])(
+	"recovers from invalid links without requesting attempts at %s",
+	async (path) => {
+		const read = vi.fn(() => ({ items: [], total: 0, offset: 0, limit: 10 }));
+		open(path, read);
+		await screen.findByRole("alert");
+		expect(read).not.toHaveBeenCalled();
+		await userEvent.click(
+			screen.getByRole("link", { name: "Return to My Progress" }),
+		);
+		await screen.findByText("No synced attempts yet");
+	},
+);
+
+test.each([null, id])(
+	"server output contains only a loading state for %s",
+	(attemptId) => {
+		const html = renderToString(
+			<AttemptProgress accountId="private-student" attemptId={attemptId} />,
+		);
+		expect(html).toContain("loading-skeleton");
+		expect(html).not.toContain("private-student");
+		expect(html).not.toContain(id);
+		expect(mocks.api).not.toHaveBeenCalled();
+	},
+);

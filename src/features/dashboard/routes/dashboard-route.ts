@@ -24,10 +24,10 @@ export function getDashboardRoute(path: string) {
 
 	const courseDetail = path.startsWith("/courses/");
 
-	const progressAttemptId =
-		/^\/progress\/attempts\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})$/i.exec(
-			path,
-		)?.[1] ?? null;
+	const prefix = "/progress/attempts/";
+	const progressAttemptId = path.startsWith(prefix)
+		? path.slice(prefix.length)
+		: null;
 	return {
 		progress: path === "/progress",
 		progressAttemptId,

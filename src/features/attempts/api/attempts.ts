@@ -1,26 +1,31 @@
-import type { OffsetPage } from "@/components/shared/offset-page";
 import { api } from "@/lib/auth-client";
-import type {
-	AttemptDetail,
-	AttemptPage,
-	AttemptSummary,
+import {
+	type AttemptPage,
+	detailSchema,
+	historySchema,
 } from "../types/attempts";
-export function listAttempts(
+
+export async function listAttempts(
 	{ offset, limit }: AttemptPage,
 	signal: AbortSignal,
 ) {
-	return api<OffsetPage<AttemptSummary>>(
+	const response = await api<unknown>(
 		`attempts?offset=${offset}&limit=${limit}`,
 		"GET",
 		undefined,
 		signal,
 	);
+	return historySchema.parse(response);
 }
-export function getAttempt(id: string, signal: AbortSignal) {
-	return api<AttemptDetail>(
+
+export async function getAttempt(id: string, signal: AbortSignal) {
+	const response = await api<unknown>(
 		`attempts/${encodeURIComponent(id)}`,
 		"GET",
 		undefined,
 		signal,
 	);
+	return detailSchema
+		.refine((row) => row.attemptId.toLowerCase() === id.toLowerCase())
+		.parse(response);
 }
