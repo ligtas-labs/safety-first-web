@@ -10,11 +10,13 @@ import {
 import { LoadingState } from "@/components/shared/loading";
 import { useErrorToast } from "@/components/shared/notifications";
 import { Badge, Button } from "@/components/ui";
+import { useAuth } from "@/contexts/auth-context";
 import {
 	AccountMenu,
 	AccountSettingsPage,
 	updateAccount,
 } from "@/features/account";
+import { AttemptDetailPage, AttemptHistoryPage } from "@/features/attempts";
 import {
 	ClassDetailPage,
 	ClassDialog,
@@ -61,6 +63,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const cache = useQueryClient();
 
 	const path = usePathname();
+	const accountId = useAuth().user?.id;
 
 	const route = getDashboardRoute(path);
 	const {
@@ -150,7 +153,12 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 			/>
 		);
 
-	if (forbidden) {
+	if (
+		forbidden ||
+		(active &&
+			(route.progress || route.progressAttemptId) &&
+			user.role !== "student")
+	) {
 		return (
 			<div className="workspace">
 				<DashboardBreadcrumb current="Access Denied" />
@@ -194,7 +202,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 		);
 
 	const page = (teacher || isManager ? teacherPages : studentPages).find(
-		(item) => item.path === path,
+		(item) => item.path === (route.progressAttemptId ? "/progress" : path),
 	);
 	const userManagement = isManager && path === "/organization/users";
 	const teacherRequests = isManager && path === "/organization/requests";
@@ -225,7 +233,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 
 		event.preventDefault();
 		setSheet(null);
-		navigate(event.currentTarget.pathname);
+		navigate(event.currentTarget.pathname + event.currentTarget.search);
 	}
 
 	let heading = page?.label ?? "Page Unavailable";
@@ -236,6 +244,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				? "Set Up Your Organization"
 				: "Choose Your Organization"
 			: "Account";
+	} else if (route.progressAttemptId) {
+		heading = "Attempt details";
 	} else if (classList || (teacher && archivePage)) {
 		heading = "My Classes";
 	} else if (overview || classList) {
@@ -261,6 +271,11 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	if (!active || overview) {
 		breadcrumbParents.length = 0;
 		if (active) breadcrumbCurrent = "Overview";
+	} else if (route.progressAttemptId) {
+		breadcrumbParents.push({
+			label: "My Progress",
+			href: `/progress${location.search}`,
+		});
 	} else if ((teacher || isManager) && courseDetail) {
 		breadcrumbParents.push({
 			label: isManager ? "Course Catalog" : "My Courses",
@@ -528,6 +543,18 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				{active && studentsPage && teacher && !isManager && (
 					<StudentsPage classes={classes} />
 				)}
+				{active && accountId && user.role === "student" && route.progress && (
+					<AttemptHistoryPage accountId={accountId} />
+				)}
+				{active &&
+					accountId &&
+					user.role === "student" &&
+					route.progressAttemptId && (
+						<AttemptDetailPage
+							accountId={accountId}
+							attemptId={route.progressAttemptId}
+						/>
+					)}
 				{active && page && "placeholder" in page && (
 					<section>
 						<p>
