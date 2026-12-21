@@ -1,5 +1,4 @@
 import { LoadingState } from "@/components/shared/loading";
-import { useErrorToast } from "@/components/shared/notifications";
 import { Button } from "@/components/ui";
 import { useAuth } from "@/contexts/auth-context";
 import { SignIn } from "@/features/auth";
@@ -14,7 +13,6 @@ export function MobileAuthorization() {
 		consent,
 		query,
 	);
-	useErrorToast(error || undefined);
 	if (!query) return <p role="alert">Start sign-in from the Android app.</p>;
 	if (session.isInitializing && !session.user)
 		return <LoadingState layout="brand" message="Checking session…" />;
@@ -31,6 +29,7 @@ export function MobileAuthorization() {
 		<AuthLayout>
 			<div className="auth-authorization">
 				<h1>Continue to Safety First</h1>
+				{error && <p role="alert">{error}</p>}
 				<p className="auth-description">
 					You’re signed in as {session.user.email}.
 				</p>
