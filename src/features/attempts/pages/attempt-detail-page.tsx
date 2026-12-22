@@ -30,7 +30,7 @@ export function AttemptDetailPage({
 				<AttemptLink
 					href={`/progress/attempts/${a.retryOfId}${progressSearch(page)}`}
 				>
-					Previous attempt
+					Original attempt
 				</AttemptLink>
 			)}
 			<AssessmentFeedback assessment={a.assessment} />

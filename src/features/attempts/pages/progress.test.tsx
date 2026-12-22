@@ -115,7 +115,7 @@ test("lists confirmed attempts and opens saved feedback with the same offset", a
 	await userEvent.click(link);
 	expect(await screen.findByText("Missed hazard.")).toBeTruthy();
 	expect(
-		screen.getByRole("link", { name: /Previous attempt/ }).getAttribute("href"),
+		screen.getByRole("link", { name: /Original attempt/ }).getAttribute("href"),
 	).toContain("dddddddd");
 	expect(location.search).toBe("?offset=10&limit=10");
 	history.back();
