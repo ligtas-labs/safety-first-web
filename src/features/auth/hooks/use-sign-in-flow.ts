@@ -44,21 +44,24 @@ function needsEmailVerification(error: unknown): boolean {
 	);
 }
 
-function rejectedCredentials(error: unknown) {
-	if (!error || typeof error !== "object") return false;
+function signInError(error: unknown, mobile: boolean) {
 	const response = error as {
 		status?: number;
 		statusCode?: number;
 		code?: string;
-	};
-	const status = response.status ?? response.statusCode;
-	return (
-		status === 400 ||
-		status === 401 ||
-		status === 403 ||
-		response.code === "INVALID_EMAIL_OR_PASSWORD" ||
-		response.code === "INVALID_PASSWORD"
-	);
+	} | null;
+	const status = response?.status ?? response?.statusCode;
+	if (
+		response?.code === "INVALID_EMAIL_OR_PASSWORD" ||
+		response?.code === "INVALID_PASSWORD" ||
+		(!response?.code && status === 401)
+	) {
+		return "Invalid email or password.";
+	}
+	if (mobile && (status === 400 || response?.code === "INVALID_REQUEST")) {
+		return "Could not verify this sign-in request. Return to the Android app and start sign-in again.";
+	}
+	return "Sign-in is temporarily unavailable. Check your connection and try again.";
 }
 export type SignInFlowOptions = {
 	reset?: boolean;
@@ -242,11 +245,7 @@ export function useSignInFlow({
 				}
 				if (mode === "signin") {
 					setFailed(true);
-					setMessage(
-						rejectedCredentials(result.error)
-							? "Invalid email or password."
-							: "Sign-in is temporarily unavailable. Check your connection and try again.",
-					);
+					setMessage(signInError(result.error, Boolean(oauthQuery)));
 					return;
 				}
 				throw new Error(result.error.message || "Request failed. Try again.");
@@ -288,9 +287,7 @@ export function useSignInFlow({
 			setFailed(true);
 			setMessage(
 				mode === "signin"
-					? rejectedCredentials(error)
-						? "Invalid email or password."
-						: "Sign-in is temporarily unavailable. Check your connection and try again."
+					? signInError(error, Boolean(oauthQuery))
 					: error instanceof Error
 						? error.message
 						: "Unable to connect. Try again.",

@@ -5,6 +5,8 @@ import { authorizeMobile } from "../api/mobile-authorization-api";
 
 export function useMobileAuthorization(consent: boolean, query: string) {
 	const { signOut } = useAuth();
+	const restart =
+		"This request may have expired. Return to the Android app and start sign-in again.";
 	const [error, setError] = useState("");
 	const [busy, setBusy] = useState(false);
 	async function send(accept: boolean) {
@@ -12,11 +14,17 @@ export function useMobileAuthorization(consent: boolean, query: string) {
 		setError("");
 		try {
 			const result = await authorizeMobile(consent, accept, query);
-			if (result.error || !result.data?.url)
-				throw new Error("The sign-in request expired. Start again on Android.");
+			if (result.error || !result.data?.url) throw new Error(restart);
 			navigateOAuth(result.data.url);
 		} catch (e) {
-			setError(e instanceof Error ? e.message : "Unable to continue.");
+			setError(
+				e instanceof Error &&
+					(e.message === restart ||
+						e.message.startsWith("HTTP 400") ||
+						("status" in e && e.status === 400))
+					? restart
+					: "Could not continue. Please try again.",
+			);
 			setBusy(false);
 		}
 	}

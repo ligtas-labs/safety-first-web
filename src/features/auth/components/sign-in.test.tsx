@@ -57,3 +57,19 @@ test("Android browser sign-in resumes the handoff when Neon returns a session wi
 	await user.click(screen.getByRole("button", { name: "Sign in" }));
 	await waitFor(() => expect(onOAuthSignedIn).toHaveBeenCalledOnce());
 });
+
+test.each([
+	[400, "INVALID_REQUEST", "Return to the Android app"],
+	[403, "ORIGIN_NOT_ALLOWED", "Sign-in is temporarily unavailable"],
+	[401, "INVALID_EMAIL_OR_PASSWORD", "Invalid email or password."],
+])("Android sign-in distinguishes %s %s", async (status, code, message) => {
+	const user = userEvent.setup();
+	mocks.verify.mockResolvedValue({ error: { status, code } });
+	renderAuth(<SignIn oauthQuery="state=fixture" />);
+	await user.type(screen.getByLabelText("Email"), "sam@example.test");
+	await user.type(screen.getByLabelText("Password"), "synthetic123");
+	await user.click(screen.getByRole("button", { name: "Sign in" }));
+	expect(
+		await screen.findByText(String(message), { exact: false }),
+	).toBeDefined();
+});

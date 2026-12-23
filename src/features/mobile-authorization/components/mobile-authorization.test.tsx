@@ -93,3 +93,14 @@ test("desktop callback shows manual recovery without attempting navigation", () 
 		screen.queryByRole("button", { name: "Open Safety First" }),
 	).toBeNull();
 });
+
+test("an expired mobile request explains how to restart", async () => {
+	history.replaceState(null, "", "/mobile/login?state=fixture");
+	mocks.fetch.mockRejectedValue(
+		Object.assign(new Error("HTTP 400"), { status: 400 }),
+	);
+	render(<MobileAuthorization />);
+	fireEvent.click(screen.getByRole("button", { name: "Continue to app" }));
+	await screen.findByText(/start sign-in again/i);
+	expect(mocks.navigate).not.toHaveBeenCalled();
+});
