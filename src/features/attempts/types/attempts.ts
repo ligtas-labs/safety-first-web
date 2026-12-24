@@ -33,7 +33,20 @@ const summary = z.object({
 	overallRating: rating,
 	passOrRetry: z.enum(["pass", "retry"]),
 });
+const metric = summary
+	.pick({ attemptId: true, overallRating: true, passOrRetry: true })
+	.nullable();
+const caseProgress = z.object({
+	moduleCode: z.string().min(1),
+	moduleTitle: z.string().trim().min(1),
+	guidedCount: count,
+	baseline: metric,
+	latest: metric,
+	best: metric,
+});
+export type CaseProgress = z.infer<typeof caseProgress>;
 export const historySchema = z.object({
+	progress: z.array(caseProgress).default([]),
 	items: z.array(summary),
 	total: count,
 	offset,
@@ -66,6 +79,7 @@ const assessment = z.object({
 			label: z.string(),
 			earned: count.nullable(),
 			possible: z.int().positive(),
+			essential: z.boolean().optional(),
 			id: z.string().optional(),
 			hazard: z.string().optional(),
 			field: z.string().optional(),

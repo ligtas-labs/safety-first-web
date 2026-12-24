@@ -268,3 +268,48 @@ test.each([null, id])(
 		expect(mocks.api).not.toHaveBeenCalled();
 	},
 );
+
+test("explains an essential miss despite a high Work at Height rating", async () => {
+	const sheet = { identified: [], order: [], drafts: {} };
+	open(`/progress/attempts/${id}`, () => ({
+		...row,
+		moduleTitle: "Work at Height",
+		moduleCode: "work_at_height",
+		scenarioVariantCode: "work_at_height",
+		overallRating: 3.57,
+		kind: "initial",
+		retryOfId: null,
+		worksheets: { initial: sheet, reassessment: sheet },
+		assessment: {
+			status: "confirmed",
+			passes: false,
+			overall_rating: 3.57,
+			area_counts: { identification: 5 },
+			area_points: { identification: 4 },
+			area_percentages: { identification: 80 },
+			area_ratings: { identification: 3 },
+			unmet_conditions: { overall_below_three: false, areas: [] },
+			items: [
+				{
+					stage: "initial",
+					area: "identification",
+					label: "Site inspection",
+					earned: 0,
+					possible: 1,
+					essential: true,
+				},
+				{
+					stage: "reassessment",
+					area: "identification",
+					label: "Updated inspection",
+					earned: 1,
+					possible: 1,
+					essential: true,
+				},
+			],
+		},
+	}));
+	expect(await screen.findByText("Essential requirement missed")).toBeTruthy();
+	expect(screen.getByText("Initial feedback")).toBeTruthy();
+	expect(screen.getByText("Reassessment feedback")).toBeTruthy();
+});

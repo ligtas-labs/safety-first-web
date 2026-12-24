@@ -5,6 +5,7 @@ import { navigate } from "@/lib/client-navigation";
 import { AttemptError } from "../components/attempt-error";
 import { AttemptLoading } from "../components/attempt-loading";
 import { AttemptSummaryCard } from "../components/attempt-summary";
+import { CaseMetrics } from "../components/case-metrics";
 import { useAttemptHistory } from "../hooks/use-attempts";
 import { progressSearch } from "../hooks/use-progress-page";
 import type { AttemptPage } from "../types/attempts";
@@ -32,9 +33,14 @@ export function AttemptHistoryPage({
 				Only you can see this practice here. Syncing does not submit it to a
 				class.
 			</p>
+			<CaseMetrics progress={query.data.progress} />
 			{!total ? (
 				<EmptyState
-					title="No synced attempts yet"
+					title={
+						query.data.progress.length
+							? "No graded attempts yet"
+							: "No synced attempts yet"
+					}
 					description="Complete and sync practice in the Android app to see it here."
 				/>
 			) : !items.length ? (

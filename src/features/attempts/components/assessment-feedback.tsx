@@ -48,6 +48,13 @@ export function AssessmentFeedback({
 											? "Not applicable"
 											: `${item.earned} / ${item.possible}`}
 									</span>
+									{item.essential &&
+										item.earned !== null &&
+										item.earned < item.possible && (
+											<p className="font-semibold">
+												Essential requirement missed
+											</p>
+										)}
 									{item.feedback && <p>{item.feedback}</p>}
 								</li>
 							))}
