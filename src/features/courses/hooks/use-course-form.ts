@@ -1,4 +1,5 @@
 import type { FormEvent, RefObject } from "react";
+import type { ResponsiveDialogHandle } from "@/components/shared/responsive-dialog";
 import type { SaveChange } from "@/lib/api-command";
 import {
 	clearFieldError,
@@ -14,7 +15,7 @@ export function useCourseForm({
 	setCourseError,
 	change,
 }: {
-	courseDialog: RefObject<HTMLDialogElement | null>;
+	courseDialog: RefObject<ResponsiveDialogHandle | null>;
 	editingCourse?: Course;
 	setCourseError: (message: string) => void;
 	change: SaveChange;

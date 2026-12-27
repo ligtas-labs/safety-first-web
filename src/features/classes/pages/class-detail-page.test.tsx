@@ -106,11 +106,11 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 		</QueryClientProvider>,
 	);
 	const settings = await screen.findByRole("complementary", {
-		name: "Class settings",
+		name: "Class Settings",
 	});
 	const edit = within(settings);
 	expect(edit.queryByRole("textbox", { name: "Class name" })).toBeNull();
-	expect(screen.getByRole("region", { name: "Class access" })).toBeDefined();
+	expect(screen.getByRole("region", { name: "Class Access" })).toBeDefined();
 	const stubCode = edit.getByRole("textbox", { name: /stub code/i });
 	expect(stubCode).toHaveProperty("value", "123");
 	expect(edit.getByLabelText("Start date")).toHaveProperty(
@@ -163,10 +163,10 @@ test("a teacher can edit, archive and republish a class opened directly", async 
 	await user.click(
 		within(screen.getByRole("navigation", { name: "Breadcrumb" })).getByRole(
 			"link",
-			{ name: "Archived classes" },
+			{ name: "Archived" },
 		),
 	);
-	expect(location.pathname).toBe("/archived-classes");
+	expect(location.pathname).toBe("/classes/archived");
 	await user.click(
 		await screen.findByRole("link", { name: "View class details" }),
 	);
@@ -226,7 +226,7 @@ test("students can open archived class details without teacher actions", async (
 	);
 	expect(await screen.findByText("Archived · Read-only")).toBeDefined();
 	expect(screen.queryByRole("button", { name: "Republish class" })).toBeNull();
-	expect(screen.queryByRole("link", { name: "Archived classes" })).toBeNull();
+	expect(screen.queryByRole("link", { name: "Archived" })).toBeNull();
 	expect(
 		screen.queryByRole("button", { name: "Approve enrollment" }),
 	).toBeNull();

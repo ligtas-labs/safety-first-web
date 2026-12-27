@@ -8,6 +8,7 @@ import {
 	screen,
 } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { Notifications } from "@/components/shared/notifications";
 import { ClassCard } from "./class-card";
 
 const start = new Date("2027-01-01T00:00:00Z");
@@ -64,6 +65,31 @@ test("copy checks the expiry again before writing to the clipboard", () => {
 		expect(
 			screen.getByRole("button", { name: "Renew join code" }),
 		).toBeDefined();
+	} finally {
+		if (original) Object.defineProperty(navigator, "clipboard", original);
+		else Reflect.deleteProperty(navigator, "clipboard");
+	}
+});
+
+test("copying a valid class code shows a dismissible toast", async () => {
+	const writeText = vi.fn().mockResolvedValue(undefined);
+	const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+	Object.defineProperty(navigator, "clipboard", {
+		configurable: true,
+		value: { writeText },
+	});
+	try {
+		render(
+			<Notifications>
+				<ClassCard classroom={classroom} teacher detail />
+			</Notifications>,
+		);
+		await act(async () =>
+			fireEvent.click(screen.getByRole("button", { name: "Copy join code" })),
+		);
+		expect(writeText).toHaveBeenCalledWith("DEMO3401");
+		expect(screen.getByText("Join code copied.")).toBeDefined();
+		expect(screen.getByLabelText("Dismiss toast")).toBeDefined();
 	} finally {
 		if (original) Object.defineProperty(navigator, "clipboard", original);
 		else Reflect.deleteProperty(navigator, "clipboard");

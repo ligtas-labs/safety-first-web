@@ -6,6 +6,7 @@ import {
 	CardFooter,
 	CardHeader,
 } from "@/components/ui/card";
+import { fieldLength } from "@/lib/forms/field-lengths";
 import { AccountAvatar } from "../components/account-avatar";
 
 export function AccountSettingsPage({
@@ -13,6 +14,7 @@ export function AccountSettingsPage({
 	email,
 	role,
 	organization,
+	profileDescription = "Choose the name others see in your classes.",
 	busy,
 	onInput,
 	onSave,
@@ -21,6 +23,7 @@ export function AccountSettingsPage({
 	email?: string;
 	role: string;
 	organization?: string;
+	profileDescription?: string;
 	busy: boolean;
 	onInput: FormEventHandler<HTMLFormElement>;
 	onSave: FormEventHandler<HTMLFormElement>;
@@ -34,9 +37,7 @@ export function AccountSettingsPage({
 			>
 				<CardHeader>
 					<h2 id="account-profile-heading">Profile</h2>
-					<p className="text-sm text-muted-foreground">
-						Choose the name others see in your classes.
-					</p>
+					<p className="text-sm text-muted-foreground">{profileDescription}</p>
 				</CardHeader>
 				<form
 					className="account-profile-form"
@@ -50,7 +51,7 @@ export function AccountSettingsPage({
 							id="account-display-name"
 							name="displayName"
 							defaultValue={name}
-							maxLength={120}
+							maxLength={fieldLength.displayName}
 							required
 						/>
 					</CardContent>
@@ -68,7 +69,7 @@ export function AccountSettingsPage({
 			>
 				<CardHeader className="flex flex-row items-center gap-3">
 					<AccountAvatar name={name} size="small" />
-					<h2 id="account-details-heading">Account details</h2>
+					<h2 id="account-details-heading">Account Details</h2>
 				</CardHeader>
 				<CardContent>
 					<dl className="account-details-list">

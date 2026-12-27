@@ -76,7 +76,7 @@ test("an expired session removes the signed-in dashboard", async () => {
 	const { rerender } = render(<App />);
 	await screen.findByRole(
 		"heading",
-		{ name: "Student dashboard" },
+		{ name: "Welcome, Synthetic Student" },
 		{ timeout: 4_000 },
 	);
 	mock.user = null;
@@ -84,6 +84,6 @@ test("an expired session removes the signed-in dashboard", async () => {
 	await screen.findByRole("heading", { name: "Sign in" });
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
 	expect(
-		screen.queryByRole("heading", { name: "Student dashboard" }),
+		screen.queryByRole("heading", { name: "Welcome, Synthetic Student" }),
 	).toBeNull();
 });

@@ -1,3 +1,4 @@
+import type { OffsetPage } from "@/components/shared/offset-page";
 import { apiCommand } from "@/lib/api-command";
 import { api } from "@/lib/auth-client";
 import type { Course } from "../types/courses-types";
@@ -9,12 +10,7 @@ export function getCourses(isManager: boolean) {
 }
 
 type CatalogItem = Course & { activeClassCount: number };
-type CatalogPage = {
-	items: CatalogItem[];
-	total: number;
-	offset: number;
-	limit: number;
-};
+type CatalogPage = OffsetPage<CatalogItem>;
 
 export function getCourseCatalog(params: string) {
 	return api<CatalogPage>(`courses/catalog?${params}`);

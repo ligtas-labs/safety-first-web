@@ -1,5 +1,6 @@
 import { Input } from "@/components/ui";
 import { CharacterLimit } from "@/components/ui/character-limit";
+import { fieldLength } from "@/lib/forms/field-lengths";
 
 export function OrganizationFields({
 	organization,
@@ -9,19 +10,19 @@ export function OrganizationFields({
 	return (
 		<>
 			<div>
-				<label htmlFor="dashboard-field-1">Organization name</label>
+				<label htmlFor="dashboard-field-1">Organization Name</label>
 				<Input
 					id="dashboard-field-1"
 					required
 					name="name"
-					maxLength={160}
+					maxLength={fieldLength.organizationName}
 					defaultValue={organization?.name}
 				/>
 			</div>
 			<div>
 				<label htmlFor="dashboard-field-2">Description</label>
 				<CharacterLimit
-					maxLength={2000}
+					maxLength={fieldLength.organizationDescription}
 					defaultValue={organization?.description}
 				>
 					{(describedBy) => (
@@ -30,7 +31,7 @@ export function OrganizationFields({
 							aria-describedby={describedBy}
 							required
 							name="description"
-							maxLength={2000}
+							maxLength={fieldLength.organizationDescription}
 							defaultValue={organization?.description}
 						/>
 					)}

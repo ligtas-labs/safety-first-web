@@ -97,7 +97,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for the Linear issue workflow, testing e
 
 ## Authentication
 
-Set VITE_NEON_AUTH_URL to the public Neon Auth base URL for the same branch as the API. Set VITE_API_BASE_URL to the API origin. Local builds read these variables at build time. Container builds accept both as build arguments.
+Set `VITE_NEON_AUTH_URL` to the public Neon Auth base URL for the same branch as the API. Set `VITE_API_BASE_URL` to the API origin. Local builds read these variables at build time. Container builds take the same values through the `PUBLIC_NEON_ENDPOINT` and `VITE_API_BASE_URL` build arguments.
 
 ### Android App Links
 

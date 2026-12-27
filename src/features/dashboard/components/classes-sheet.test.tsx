@@ -40,11 +40,11 @@ test.each(["student", "teacher"])(
 		);
 		expect(
 			await screen.findByRole("heading", {
-				name: role === "student" ? "Student dashboard" : "Teacher dashboard",
+				name: "Welcome, Casey",
 			}),
 		).toBeDefined();
 		if (role === "student") {
-			expect(screen.getByRole("heading", { name: "My classes" })).toBeDefined();
+			expect(screen.getByRole("heading", { name: "My Classes" })).toBeDefined();
 		} else {
 			expect(screen.getByRole("button", { name: "My Courses" })).toBeDefined();
 			expect(
@@ -71,7 +71,7 @@ test.each(["student", "teacher"])(
 			breadcrumb.getByRole("link", { name: "Overview" }).getAttribute("href"),
 		).toBe("/dashboard");
 		expect(
-			within(screen.getByRole("region", { name: "Account details" })).getByText(
+			within(screen.getByRole("region", { name: "Account Details" })).getByText(
 				"user@example.test",
 			),
 		).toBeDefined();
@@ -85,3 +85,75 @@ test.each(["student", "teacher"])(
 		);
 	},
 );
+
+test("teachers can browse assigned courses and active or archived classes in separate sheets", async () => {
+	mocks.api.mockImplementation(async (path) => {
+		if (path === "account")
+			return {
+				status: "active",
+				role: "teacher",
+				organization: { name: "School" },
+			};
+		if (path === "courses")
+			return [{ id: "assigned", title: "Assigned Safety Course" }];
+		if (path === "classes")
+			return [{ id: "active", name: "Active Class", term: "Term 1" }];
+		if (path === "classes?archived=true")
+			return [
+				{
+					id: "archived",
+					name: "Archived Class",
+					term: "Term 1",
+					archived: true,
+				},
+			];
+		return [];
+	});
+	const user = userEvent.setup();
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
+		</QueryClientProvider>,
+	);
+	await user.click(await screen.findByRole("button", { name: "My Courses" }));
+	const courses = within(
+		await screen.findByRole("complementary", { name: "My Courses" }),
+	);
+	expect(
+		await courses.findByRole("link", { name: "Assigned Safety Course" }),
+	).toBeDefined();
+
+	expect(courses.queryByRole("searchbox")).toBeNull();
+	await user.click(screen.getByRole("button", { name: "My Classes" }));
+	const classes = within(
+		await screen.findByRole("complementary", { name: "My Classes" }),
+	);
+	expect(
+		await classes.findByRole("link", { name: /Active Class/ }),
+	).toBeDefined();
+	expect(
+		await classes.findByRole("link", { name: /Archived Class/ }),
+	).toBeDefined();
+	expect(classes.queryByRole("searchbox")).toBeNull();
+	expect(
+		classes.getByRole("heading", { name: "Archived Classes" }),
+	).toBeDefined();
+	expect(
+		screen.queryByRole("complementary", { name: "My Courses" }),
+	).toBeNull();
+	await user.click(classes.getByRole("button", { name: "View all classes" }));
+	await screen.findByRole("heading", { name: "My Classes" });
+	expect(location.pathname).toBe("/classes");
+	await user.click(
+		within(screen.getByRole("navigation", { name: "Class status" })).getByRole(
+			"link",
+			{ name: "Archived" },
+		),
+	);
+	expect(location.pathname).toBe("/classes/archived");
+	expect(
+		await screen.findByRole("heading", { name: "Archived Class" }),
+	).toBeDefined();
+});
