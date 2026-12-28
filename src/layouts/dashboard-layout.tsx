@@ -67,7 +67,6 @@ export const studentPages = [
 		path: "/progress",
 		label: "My Progress",
 		icon: TrendingUp,
-		placeholder: true,
 	},
 ];
 
@@ -133,6 +132,7 @@ export function DashboardLayout({
 				{pages.map(({ path: href, label, icon: Icon }) => {
 					const active =
 						path === href ||
+						(href === "/progress" && path.startsWith("/progress/attempts/")) ||
 						(href === "/classes" && path.startsWith("/classes/"));
 					const workspaceLink =
 						!organizationManager &&

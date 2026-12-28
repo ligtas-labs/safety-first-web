@@ -24,7 +24,13 @@ export function getDashboardRoute(path: string) {
 
 	const courseDetail = path.startsWith("/courses/");
 
+	const prefix = "/progress/attempts/";
+	const progressAttemptId = path.startsWith(prefix)
+		? path.slice(prefix.length)
+		: null;
 	return {
+		progress: path === "/progress",
+		progressAttemptId,
 		accountSettings,
 		organizationSettings,
 		classList,
