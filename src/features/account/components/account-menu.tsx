@@ -97,7 +97,10 @@ export function AccountMenu({
 											className="shrink-0"
 											aria-hidden="true"
 										/>
-										<span className="flex-1 break-words">
+										<span
+											className="min-w-0 flex-1 truncate"
+											title={organizationName}
+										>
 											{organizationName}
 										</span>
 										<ChevronRight
@@ -113,7 +116,12 @@ export function AccountMenu({
 											className="shrink-0"
 											aria-hidden="true"
 										/>
-										{organizationName}
+										<span
+											className="min-w-0 flex-1 truncate"
+											title={organizationName}
+										>
+											{organizationName}
+										</span>
 									</p>
 								)}
 							</div>
