@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test, vi } from "vitest";
 import { Notifications } from "@/components/shared/notifications";
 import { AuthProvider } from "@/contexts/auth-context";
+import {
+	rememberInvite,
+	takeInvite,
+} from "@/features/classes/utils/class-invite-link";
 import { catalogFixture } from "@/features/courses/test/catalog-fixture";
 import { Dashboard } from "@/features/dashboard";
 import { ApiError } from "@/lib/auth-client";
@@ -22,6 +26,7 @@ test("signing out clears private query data and returns to the sign-in route", a
 			? { status: "active", role: "student", displayName: "Sample Student" }
 			: [],
 	);
+	rememberInvite("?code=OLD");
 	mocks.logout.mockResolvedValue({ error: null });
 	const cache = new QueryClient();
 	render(
@@ -39,6 +44,7 @@ test("signing out clears private query data and returns to the sign-in route", a
 	await user.click(screen.getByRole("button", { name: "Account menu" }));
 	await user.click(await screen.findByRole("menuitem", { name: "Sign out" }));
 	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	expect(takeInvite()).toBeNull();
 	expect(cache.getQueryData(["account"])).toBeUndefined();
 	expect(cache.getQueryData(["classes"])).toBeUndefined();
 });
@@ -301,4 +307,69 @@ test("superadmins land in Organization Management and open profile settings from
 	await screen.findByRole("heading", { name: "Account Settings" });
 	expect(screen.getByDisplayValue("Platform Admin")).toBeTruthy();
 	expect(screen.getByText("admin@example.test")).toBeTruthy();
+});
+
+function renderInvite(role: string, search: string, status = "active") {
+	history.replaceState(null, "", `/classes/join${search}`);
+	const cache = new QueryClient();
+	mocks.api.mockImplementation(async (path) =>
+		path === "account"
+			? { role, status }
+			: path === "classes/join"
+				? { status: "pending" }
+				: [],
+	);
+	render(
+		<QueryClientProvider client={cache}>
+			<AuthProvider>
+				<Dashboard name="Casey" />
+			</AuthProvider>
+		</QueryClientProvider>,
+	);
+	return cache;
+}
+test.each(["teacher", "organization_moderator"])(
+	"an invite gives %s a student-only notice",
+	async (role) => {
+		renderInvite(role, "?code=DEMO3401");
+		expect(await screen.findByText(/only students/i)).toBeDefined();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	},
+);
+test("invalid links offer recovery", async () => {
+	renderInvite("student", "?code=+");
+	expect(await screen.findByText(/invalid class invite/i)).toBeDefined();
+});
+test("onboarding restores an editable invite without submitting it", async () => {
+	const cache = renderInvite("student", "?code=DEMO3401", "needsOnboarding");
+	await screen.findByRole("heading", { name: "Choose Your Organization" });
+	cache.setQueryData(["account"], { role: "student", status: "active" });
+	const code = await screen.findByRole("textbox", { name: "Class code" });
+	expect(code).toHaveProperty("value", "DEMO3401");
+	expect(mocks.api.mock.calls.some(([path]) => path === "classes/join")).toBe(
+		false,
+	);
+	await userEvent.clear(code);
+	await userEvent.type(code, "DEMO3402");
+	await userEvent.click(screen.getByRole("button", { name: "Request access" }));
+	await waitFor(() => expect(location.pathname).toBe("/classes"));
+	expect(mocks.api).toHaveBeenCalledWith("classes/join", "POST", {
+		code: "DEMO3402",
+	});
+});
+
+test("switching invitations replaces the code and cancel discards it", async () => {
+	renderInvite("student", "?code=FIRST");
+	await screen.findByDisplayValue("FIRST");
+	act(() => {
+		history.pushState(null, "", "/classes/join?code=SECOND");
+		window.dispatchEvent(new PopStateEvent("popstate"));
+	});
+	expect(await screen.findByDisplayValue("SECOND")).toBeDefined();
+	await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+	expect(location.pathname).toBe("/classes");
+	expect(location.search).toBe("");
+	expect(mocks.api.mock.calls.some(([path]) => path === "classes/join")).toBe(
+		false,
+	);
 });

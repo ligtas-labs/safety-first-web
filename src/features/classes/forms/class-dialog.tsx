@@ -11,6 +11,8 @@ import { useClassForm } from "../hooks/use-class-form";
 import { ClassDateFields } from "./class-date-fields";
 
 export function ClassDialog({
+	initialCode,
+	onClose,
 	classDialog,
 	teacher,
 	createClassError,
@@ -20,6 +22,8 @@ export function ClassDialog({
 	change,
 	busy,
 }: {
+	initialCode?: string;
+	onClose?: () => void;
 	classDialog: RefObject<ResponsiveDialogHandle | null>;
 	teacher: boolean;
 	createClassError: string;
@@ -38,7 +42,12 @@ export function ClassDialog({
 		change,
 	});
 	return (
-		<ResponsiveDialog ref={classDialog} aria-labelledby="class-dialog-title">
+		<ResponsiveDialog
+			defaultOpen={!!initialCode}
+			onClose={onClose}
+			ref={classDialog}
+			aria-labelledby="class-dialog-title"
+		>
 			<h2 id="class-dialog-title">
 				{teacher ? "Create Class" : "Request Class Access"}
 			</h2>
@@ -67,6 +76,7 @@ export function ClassDialog({
 						<label htmlFor="new-class-code">Class code</label>
 						<Input
 							id="new-class-code"
+							defaultValue={initialCode}
 							name="code"
 							required
 							maxLength={fieldLength.classCode}

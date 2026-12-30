@@ -65,7 +65,7 @@ export function useClassForm({
 					showFieldError(
 						code,
 
-						"Enter a valid join code for an active class in your organization.",
+						"Enter a valid join code for an active class in your organization. Ask your teacher for a new link if the code expired or was replaced.",
 					);
 
 					code.focus();
