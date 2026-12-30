@@ -51,6 +51,6 @@ export function takeInvite() {
 	clearInvite();
 	const valid = codeSchema.safeParse(code).data;
 	return valid
-		? CLASS_JOIN_PATH + "?" + new URLSearchParams({ code: valid })
+		? `${CLASS_JOIN_PATH}?${new URLSearchParams({ code: valid })}`
 		: CLASS_JOIN_PATH;
 }

@@ -95,3 +95,36 @@ test("copying a valid class code shows a dismissible toast", async () => {
 		else Reflect.deleteProperty(navigator, "clipboard");
 	}
 });
+
+test("teachers share an invitation or copy just its URL", async () => {
+	const share = vi.fn(),
+		writeText = vi.fn();
+	vi.stubGlobal("navigator", { share, clipboard: { writeText } });
+	try {
+		const { rerender } = render(
+			<ClassCard classroom={classroom} teacher detail />,
+		);
+		const url = `${location.origin}/classes/join?code=DEMO3401`;
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: "Share" }));
+			fireEvent.click(screen.getByRole("button", { name: "Copy invite link" }));
+		});
+		expect(share).toHaveBeenCalledWith(
+			expect.objectContaining({
+				text: expect.stringContaining("Site Safety"),
+				url,
+			}),
+		);
+		expect(writeText).toHaveBeenCalledWith(url);
+		vi.setSystemTime(expiry);
+		fireEvent.click(screen.getByRole("button", { name: "Share" }));
+		expect(share).toHaveBeenCalledTimes(1);
+		expect(screen.queryByText("Copy invite link")).toBeNull();
+		rerender(
+			<ClassCard classroom={{ ...classroom, archived: true }} teacher detail />,
+		);
+		expect(screen.queryByText("Share")).toBeNull();
+	} finally {
+		vi.unstubAllGlobals();
+	}
+});

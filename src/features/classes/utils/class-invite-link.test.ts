@@ -16,7 +16,7 @@ test("invite links survive encoding and social tracking", () => {
 	const url = buildClassInviteLink("https://example.test", " A+B&1 ");
 	expect(url).toBe("https://example.test/classes/join?code=A%2BB%261");
 	expect(
-		parseClassInviteSearch(new URL(url).search + "&fbclid=x&utm_source=y"),
+		parseClassInviteSearch(`${new URL(url).search}&fbclid=x&utm_source=y`),
 	).toBe("A+B&1");
 });
 test.each([
@@ -26,7 +26,7 @@ test.each([
 	"?code=%00X",
 	"?code=X%0A",
 	"?code=A&code=B",
-	"?code=" + "a".repeat(65),
+	`?code=${"a".repeat(65)}`,
 ])("rejects malformed invites %s", (search) =>
 	expect(parseClassInviteSearch(search)).toBeNull(),
 );
