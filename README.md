@@ -76,6 +76,14 @@ The smoke test verifies the starter's visible counter interaction without a back
 
 Use kebab-case filenames ending in `-page.tsx` for route screens in `src/pages/`. Keep route selection in `src/App.tsx` and persistent shells in `src/layouts/`. Use the `@/` alias to import from `src/` across layers. Group product components, styles, validation and tests under `src/features/<feature>/`. Use explicit named exports in each feature?s `index.ts` for cross-folder imports. Import sibling files directly inside the feature. Keep reusable primitives in `src/components/ui/` and shared groups in `src/components/shared/`. Preserve existing URLs and deep-link refresh. [React + Vite folder structure guide](https://sandeshrathnayake.medium.com/mastering-modern-react-vite-folder-structure-a-production-ready-guide-for-scalable-applications-9ad8e233f8b9)
 
+## Class invite links
+
+Teachers can open Class Access and copy an invite link or use Share on supported devices. The share message includes the class name. Anyone with the link can read its code, so send it to the intended group. Replace the join code to invalidate old links.
+
+Students can open `/classes/join?code=DEMO3401` in the web app. Sign-in resumes the invite in the same browser tab. Opening a link never submits a request. Use a synthetic class to check the editable code, Cancel, Request access, and the expired-code error.
+
+The production build creates `dist/class-invite.html` for Nginx to serve at the exact join path. Set the HTTPS build argument `PUBLIC_WEB_ORIGIN` (CI variable `STAGING_WEB_URL` for staging) for the public preview image. It defaults to the production site. Render `docs/class-invite-preview.html` at 1200 × 630 to refresh `public/class-invite.jpg`. Verify the deployed invitation returns HTML with the Open Graph tags before JavaScript runs, and the absolute image URL returns a JPEG. Check the actual shared link in Messenger after deployment.
+
 ## Deployment
 
 ```sh
