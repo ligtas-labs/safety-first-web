@@ -87,3 +87,18 @@ test("an expired session removes the signed-in dashboard", async () => {
 		screen.queryByRole("heading", { name: "Welcome, Synthetic Student" }),
 	).toBeNull();
 });
+
+test("a signed-out invite survives account creation and sign-in", async () => {
+	history.replaceState(null, "", "/classes/join?code=DEMO3401&fbclid=x");
+	const view = render(<App />);
+	await waitFor(() => expect(location.pathname).toBe("/sign-in"));
+	view.unmount();
+	history.replaceState(null, "", "/sign-up");
+	mock.user = { id: "invite", name: "Student", email: "invite@example.test" };
+	render(<App />);
+	await waitFor(() =>
+		expect(location.pathname + location.search).toBe(
+			"/classes/join?code=DEMO3401",
+		),
+	);
+});

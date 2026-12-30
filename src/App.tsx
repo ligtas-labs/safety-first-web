@@ -3,10 +3,17 @@ import { LoadingState } from "@/components/shared/loading";
 import { AuthProvider, useAuth } from "@/contexts/auth-context";
 import { authConfigured, SignIn } from "@/features/auth";
 import {
+	CLASS_JOIN_PATH,
+	clearInvite,
+	rememberInvite,
+	takeInvite,
+} from "@/features/classes/utils/class-invite-link";
+import {
 	MobileAuthorization,
 	MobileCallback,
 } from "@/features/mobile-authorization";
 import { usePathname } from "@/hooks/use-pathname";
+import { navigate } from "@/lib/client-navigation";
 import { InvitationPage } from "@/pages/invitation-page";
 import { SignInPage } from "@/pages/sign-in-page";
 import "./App.css";
@@ -25,14 +32,22 @@ function Session({ path }: { path: string }) {
 			)
 		)
 			return;
-		if (session.user && ["/", "/sign-in", "/sign-up"].includes(path))
-			history.replaceState(null, "", "/dashboard");
+		if (location.pathname !== path) return;
+		if (path === CLASS_JOIN_PATH) {
+			if (session.user) clearInvite();
+			else if (!session.isPending) rememberInvite(location.search);
+		}
+		if (
+			session.user &&
+			["/", "/sign-in", "/sign-up", "/dashboard"].includes(path)
+		)
+			navigate(takeInvite() ?? "/dashboard", { replace: true });
 		if (
 			!session.user &&
 			!session.isPending &&
 			!["/", "/sign-in", "/sign-up"].includes(path)
 		)
-			history.replaceState(null, "", "/sign-in");
+			navigate("/sign-in", { replace: true });
 	}, [expired, path, session.user, session.isPending]);
 	if (["/mobile/login", "/mobile/consent"].includes(path))
 		return <MobileAuthorization />;
