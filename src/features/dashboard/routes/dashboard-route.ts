@@ -16,7 +16,8 @@ export function getDashboardRoute(path: string) {
 	const archivePage =
 		path === "/classes/archived" || path === "/archived-classes";
 
-	const detail = path.startsWith("/classes/") && !archivePage;
+	const joinClassLink = path === "/classes/join";
+	const detail = path.startsWith("/classes/") && !archivePage && !joinClassLink;
 
 	const studentsPage = path === "/students";
 
@@ -25,6 +26,7 @@ export function getDashboardRoute(path: string) {
 	const courseDetail = path.startsWith("/courses/");
 
 	return {
+		joinClassLink,
 		accountSettings,
 		organizationSettings,
 		classList,

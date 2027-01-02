@@ -12,6 +12,12 @@ import {
 	signInWithEmail,
 } from "@/features/auth/api/auth-api";
 
+import {
+	CLASS_JOIN_PATH,
+	clearInvite,
+} from "@/features/classes/utils/class-invite-link";
+import { navigate } from "@/lib/client-navigation";
+
 type SessionState = ReturnType<ReturnType<typeof requireAuth>["useSession"]>;
 
 const AuthContext = createContext<{
@@ -43,6 +49,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 	}, []);
 
 	const signOut = useCallback(async () => {
+		clearInvite();
+		if (location.pathname === CLASS_JOIN_PATH)
+			navigate("/dashboard", { replace: true });
 		const result = await auth.signOut();
 		if (result?.error) throw new Error("Could not sign out. Please retry.");
 	}, [auth]);

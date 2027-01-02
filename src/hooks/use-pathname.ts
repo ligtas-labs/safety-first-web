@@ -5,6 +5,10 @@ function subscribe(listener: () => void) {
 	return () => window.removeEventListener("popstate", listener);
 }
 
+export function useSearch() {
+	return useSyncExternalStore(subscribe, () => location.search);
+}
+
 export function usePathname() {
 	return useSyncExternalStore(subscribe, () => location.pathname);
 }

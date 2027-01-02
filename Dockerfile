@@ -7,6 +7,7 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 # Vite embeds this public endpoint in the browser bundle.
 ARG PUBLIC_NEON_ENDPOINT
+ARG PUBLIC_WEB_ORIGIN
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 RUN export VITE_NEON_AUTH_URL="$PUBLIC_NEON_ENDPOINT" \

@@ -1,4 +1,4 @@
-import { ArrowRight, Copy } from "lucide-react";
+import { ArrowRight, Copy, Link2, Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import classBanner from "@/assets/auth-construction.webp";
 import { ConfirmAction } from "@/components/shared/confirm-action";
@@ -7,6 +7,7 @@ import { Badge, Button } from "@/components/ui";
 import { navigate } from "@/lib/client-navigation";
 import type { ClassRow } from "../types/classes-types";
 import { formatClassDates } from "../utils/class-dates";
+import { buildClassInviteLink } from "../utils/class-invite-link";
 
 export function ClassCard({
 	classroom,
@@ -56,6 +57,36 @@ export function ClassCard({
 
 	const joinCode =
 		showTeacherCode && !codeExpired ? (code ?? classroom.joinCode) : undefined;
+
+	async function sendInvite(share: boolean) {
+		if (!joinCode) return;
+		if (expiresAt <= Date.now()) {
+			setExpiredDeadline(expiresAt);
+			return;
+		}
+		try {
+			const url = buildClassInviteLink(location.origin, joinCode);
+			if (share) {
+				await navigator.share({
+					title: "Safety First class invitation",
+					text: `Join my ${classroom.name} class on Safety First! Tap the link to request access.`,
+					url,
+				});
+			} else {
+				await navigator.clipboard.writeText(url);
+				notify("Invite link copied.");
+			}
+		} catch (error) {
+			if (share && error instanceof Error && error.name === "AbortError")
+				return;
+			notify(
+				share
+					? "Sharing failed. Try Copy invite link."
+					: "Could not copy the link. Share the class code instead.",
+				"error",
+			);
+		}
+	}
 	return (
 		<article className={detail ? "workspace-row" : "workspace-row class-tile"}>
 			{!detail && (
@@ -164,6 +195,24 @@ export function ClassCard({
 								>
 									<Copy size={16} aria-hidden="true" />
 								</Button>
+								<Button
+									type="button"
+									variant="outline"
+									onClick={() => void sendInvite(false)}
+								>
+									<Link2 aria-hidden="true" size={16} />
+									Copy invite link
+								</Button>
+								{typeof navigator.share === "function" && (
+									<Button
+										type="button"
+										variant="outline"
+										onClick={() => void sendInvite(true)}
+									>
+										<Share2 aria-hidden="true" size={16} />
+										Share
+									</Button>
+								)}
 							</div>
 						) : (
 							<p>

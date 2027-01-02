@@ -22,6 +22,7 @@ import {
 	TeacherClassesPage,
 	useClassDialog,
 } from "@/features/classes";
+import { parseClassInviteSearch } from "@/features/classes/utils/class-invite-link";
 import {
 	CourseCatalogPage,
 	CourseDetailPage,
@@ -39,7 +40,7 @@ import { TeacherAccess } from "@/features/organizations/components/teacher-acces
 import { OrganizationMembersPage } from "@/features/organizations/pages/organization-members-page";
 import { PlatformDashboard } from "@/features/organizations/pages/platform-dashboard";
 import { TeacherSchoolRequest } from "@/features/organizations/pages/teacher-school-request";
-import { usePathname } from "@/hooks/use-pathname";
+import { usePathname, useSearch } from "@/hooks/use-pathname";
 import {
 	DashboardLayout,
 	studentPages,
@@ -63,6 +64,10 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 	const path = usePathname();
 
 	const route = getDashboardRoute(path);
+	const search = useSearch();
+	const inviteCode = route.joinClassLink
+		? parseClassInviteSearch(search)
+		: null;
 	const {
 		accountSettings,
 		organizationSettings,
@@ -236,6 +241,8 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 				? "Set Up Your Organization"
 				: "Choose Your Organization"
 			: "Account";
+	} else if (route.joinClassLink) {
+		heading = "Class invitation";
 	} else if (classList || (teacher && archivePage)) {
 		heading = "My Classes";
 	} else if (overview || classList) {
@@ -514,14 +521,43 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 						toggleClasses={toggleClasses}
 					/>
 				)}
-				{active && (
-					<ClassDialog
-						{...classDialogProps}
-						teacher={teacher}
-						change={change}
-						busy={busy}
-					/>
-				)}
+				{active &&
+					route.joinClassLink &&
+					(user.role !== "student" || !inviteCode) && (
+						<section>
+							<p role="alert">
+								{user.role !== "student"
+									? "Only students can request class access."
+									: "Invalid class invite. Ask your teacher for a new link or enter a class code from My Classes."}
+							</p>
+							<Button
+								onClick={() =>
+									navigate(
+										user.role === "student" ? "/classes" : "/dashboard",
+										{ replace: true },
+									)
+								}
+							>
+								{user.role === "student" ? "My Classes" : "Back to overview"}
+							</Button>
+						</section>
+					)}
+				{active &&
+					(!route.joinClassLink || (user.role === "student" && inviteCode)) && (
+						<ClassDialog
+							key={inviteCode ? `invite:${inviteCode}` : "manual"}
+							initialCode={inviteCode ?? undefined}
+							onClose={
+								route.joinClassLink
+									? () => navigate("/classes", { replace: true })
+									: undefined
+							}
+							{...classDialogProps}
+							teacher={teacher}
+							change={change}
+							busy={busy}
+						/>
+					)}
 				{active && isManager && (
 					<CourseDialog {...courseDialogProps} change={change} busy={busy} />
 				)}
@@ -543,6 +579,7 @@ export function Dashboard({ name, email }: { name: string; email?: string }) {
 					</section>
 				)}
 				{active &&
+					!route.joinClassLink &&
 					!overview &&
 					!detail &&
 					!((teacher || isManager) && courseDetail) &&
